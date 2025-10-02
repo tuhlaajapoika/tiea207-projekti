@@ -60,6 +60,7 @@ secrets {
 }
 
 dependencies {
+    implementation(libs.play.services.location)
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(libs.androidx.core.ktx)
     implementation(composeBom)
