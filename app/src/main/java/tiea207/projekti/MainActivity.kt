@@ -66,8 +66,9 @@ class MainActivity : ComponentActivity() {
         }
 
         locationClient = LocationServices.getFusedLocationProviderClient(this)
+
         db = UsersDatabaseHelper(this)
-        db.insertUser("test", "test")
+        db.insertUser("user", "user@example.com")
 
         enableEdgeToEdge()
         setContent {

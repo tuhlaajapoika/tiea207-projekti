@@ -39,4 +39,10 @@ class UsersDatabaseHelper(context: Context) :
         db.close()
     }
 
+    fun addUser(username: String, email: String) {
+        insertUser(username, email)
+    }
+
 }
+
+data class User(val username: String, val email: String)
