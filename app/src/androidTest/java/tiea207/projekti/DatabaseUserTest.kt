@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 import org.junit.Assert.*
-import tiea207.projekti.services.users.AppDatabase
+import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.users.User
 
 @RunWith(AndroidJUnit4::class)
