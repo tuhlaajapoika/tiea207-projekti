@@ -36,9 +36,11 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.rememberCameraPositionState
+import tiea207.projekti.services.users.UsersDatabaseHelper
 import tiea207.projekti.ui.theme.ProjektiTheme
 
 lateinit var locationClient: FusedLocationProviderClient
+lateinit var db: UsersDatabaseHelper
 
 class MainActivity : ComponentActivity() {
 
@@ -64,6 +66,9 @@ class MainActivity : ComponentActivity() {
         }
 
         locationClient = LocationServices.getFusedLocationProviderClient(this)
+
+        db = UsersDatabaseHelper(this)
+        db.insertUser("user", "user@example.com")
 
         enableEdgeToEdge()
         setContent {
