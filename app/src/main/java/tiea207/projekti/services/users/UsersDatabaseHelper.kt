@@ -1,4 +1,4 @@
-package tiea207.projekti.services
+package tiea207.projekti.services.users
 
 import android.content.ContentValues
 import android.content.Context
@@ -39,10 +39,4 @@ class UsersDatabaseHelper(context: Context) :
         db.close()
     }
 
-    fun addUser(username: String, email: String) {
-        insertUser(username, email)
-    }
-
 }
-
-data class User(val username: String, val email: String)
