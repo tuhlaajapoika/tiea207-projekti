@@ -1,32 +1,35 @@
 package tiea207.projekti
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -75,13 +78,14 @@ class MainActivity : ComponentActivity() {
             ProjektiTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    // androidx.compose.material3 appBars are window insent aware
                     bottomBar = { BottomBarExample() }) { innerPadding ->
-                    Column {
+                    Column(modifier = Modifier.padding(innerPadding)) {
                         Greeting(
                             name = "Android",
-                            modifier = Modifier.padding(innerPadding)
+                            modifier = Modifier.consumeWindowInsets(innerPadding).fillMaxWidth()
                         )
-                        GoogleMapView()
+                        GoogleMapView(modifier = Modifier.consumeWindowInsets(innerPadding))
                     }
                 }
             }
@@ -107,9 +111,9 @@ fun GreetingPreview() {
     }
 }
 
-@SuppressLint("MissingPermission")
+@RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
 @Composable
-fun GoogleMapView() {
+fun GoogleMapView(modifier: Modifier) {
     val cameraPositionState = rememberCameraPositionState()
     cameraPositionState.position = CameraPosition.fromLatLngZoom(LatLng(62.24, 25.75), 10f)
 
@@ -122,35 +126,83 @@ fun GoogleMapView() {
         }
 
     GoogleMap(
-        modifier = Modifier.fillMaxSize(),
-        cameraPositionState = cameraPositionState,
+        modifier = modifier.fillMaxSize(),
+        cameraPositionState = cameraPositionState
     )
 }
 
 // https://developer.android.com/develop/ui/compose/components/icon-button#basic-example
+// TODO: Labels are clipping at 200% scale
 @Composable
 fun BottomBarExample() {
     BottomAppBar(
         modifier = Modifier.fillMaxWidth(),
         actions = {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalIconButton(onClick = { /* do something */ }) {
-                    Icon(Icons.Default.Star, contentDescription = "Localized description")
-                }
-                FilledTonalIconButton(
-                    onClick = { /* do something */ }, // onClick >> change to FilledIconButton for eg.
-                    modifier = Modifier.size(60.dp)
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Localized description")
+                    FilledTonalIconButton(
+                        onClick = { /* do something */ },
+                        //modifier = Modifier.size(40.dp),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Icon(Icons.Default.Star, contentDescription = "Favourites")
+                    }
+                    Text(
+                        text = "Favourites", style = TextStyle(
+                            platformStyle = PlatformTextStyle(
+                                includeFontPadding = false
+                            )
+                        )
+                    )
                 }
-                FilledTonalIconButton(onClick = { /* do something */ }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.List,
-                        contentDescription = "Localized description"
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    FilledTonalIconButton(
+                        onClick = { /* do something */ }, // onClick >> change to FilledIconButton for eg.
+                        //modifier = Modifier.padding(vertical = 12.dp),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Record Trail")
+                    }
+                    Text(
+                        text = "Record", style = TextStyle(
+                            platformStyle = PlatformTextStyle(
+                                includeFontPadding = false
+                            )
+                        )
+                    )
+                }
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    FilledTonalIconButton(
+                        onClick = { /* do something */ },
+                        //modifier = Modifier.size(40.dp),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.List,
+                            contentDescription = "List trails",
+                        )
+                    }
+                    Text(
+                        text = "List", style = TextStyle(
+                            platformStyle = PlatformTextStyle(
+                                includeFontPadding = false
+                            )
+                        )
                     )
                 }
             }
