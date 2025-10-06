@@ -11,6 +11,10 @@ TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 - [Coding conventions, kotlinlang.org](https://kotlinlang.org/docs/coding-conventions.html)
 - [Coding style-guide](https://developer.android.com/kotlin/style-guide)
 
+#### Networking
+
+- [Perform network operations overview](https://developer.android.com/develop/connectivity/network-ops)
+
 ### Jetpack / UI
 
 - [Virallinen Jetpack Compose Tutorial](https://developer.android.com/develop/ui/compose/tutorial)
