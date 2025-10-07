@@ -11,10 +11,13 @@ import androidx.annotation.RequiresPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.FiberManualRecord
@@ -83,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     Column(modifier = Modifier.padding(innerPadding)) {
                         Greeting(
                             name = "Android",
-                            modifier = Modifier.consumeWindowInsets(innerPadding).fillMaxWidth()
+                            modifier = Modifier.consumeWindowInsets(innerPadding)
                         )
                         GoogleMapView(modifier = Modifier.consumeWindowInsets(innerPadding))
                     }
@@ -98,7 +101,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
     Column {
         Text(
             text = "Hello $name!",
-            modifier = modifier
+            modifier = modifier.fillMaxWidth()
         )
     }
 }
@@ -134,11 +137,14 @@ fun GoogleMapView(modifier: Modifier) {
 }
 
 // https://developer.android.com/develop/ui/compose/components/icon-button#basic-example
-// TODO: Labels are clipping at 200% scale
 @Composable
 fun BottomBarExample() {
     BottomAppBar(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.consumeWindowInsets(
+            androidx.compose.foundation.layout.WindowInsets.safeContent.only(
+                WindowInsetsSides.Horizontal
+            )
+        ),
         actions = {
             Row(
                 modifier = Modifier
@@ -148,6 +154,7 @@ fun BottomBarExample() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
+                    modifier = Modifier.weight(0.33f),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -156,7 +163,7 @@ fun BottomBarExample() {
                         //modifier = Modifier.size(40.dp),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Icon(Icons.Default.Star, contentDescription = "Favourites")
+                        Icon(Icons.Default.Star, contentDescription = "Show favourites")
                     }
                     Text(
                         text = "Favourites", style = TextStyle(
@@ -167,6 +174,7 @@ fun BottomBarExample() {
                     )
                 }
                 Column(
+                    modifier = Modifier.weight(0.33f),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -175,7 +183,7 @@ fun BottomBarExample() {
                         //modifier = Modifier.padding(vertical = 12.dp),
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Record Trail")
+                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Record trail")
                     }
                     Text(
                         text = "Record", style = TextStyle(
@@ -186,6 +194,7 @@ fun BottomBarExample() {
                     )
                 }
                 Column(
+                    modifier = Modifier.weight(0.33f),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
