@@ -115,14 +115,16 @@ fun GreetingPreview() {
 @Composable
 fun GoogleMapView(modifier: Modifier) {
     val cameraPositionState = rememberCameraPositionState()
-    cameraPositionState.position = CameraPosition.fromLatLngZoom(LatLng(62.24, 25.75), 10f)
+    cameraPositionState.position = CameraPosition.fromLatLngZoom(LatLng(62.24, 25.75), 15f)
 
     locationClient.lastLocation
         .addOnSuccessListener { location: Location? ->
-            cameraPositionState.position = CameraPosition.fromLatLngZoom(
-                LatLng(location!!.latitude, location.longitude),
-                15f
-            )
+            if (location != null) {
+                cameraPositionState.position = CameraPosition.fromLatLngZoom(
+                    LatLng(location.latitude, location.longitude),
+                    15f
+                )
+            }
         }
 
     GoogleMap(
