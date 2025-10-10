@@ -42,6 +42,10 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.rememberCameraPositionState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import tiea207.projekti.services.LipasHttpClient
 import tiea207.projekti.services.users.UsersDatabaseHelper
 import tiea207.projekti.ui.theme.ProjektiTheme
 
@@ -72,6 +76,11 @@ class MainActivity : ComponentActivity() {
         }
 
         locationClient = LocationServices.getFusedLocationProviderClient(this)
+        var arvo: String = "";
+        GlobalScope.launch(Dispatchers.IO) {
+            val httpRequest = LipasHttpClient()
+//            httpRequest.getExample()
+        }
 
         db = UsersDatabaseHelper(this)
         db.insertUser("user", "user@example.com")
@@ -85,7 +94,7 @@ class MainActivity : ComponentActivity() {
                     bottomBar = { BottomBarExample() }) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
                         Greeting(
-                            name = "Android",
+                            name = arvo,
                             modifier = Modifier.consumeWindowInsets(innerPadding)
                         )
                         GoogleMapView(modifier = Modifier.consumeWindowInsets(innerPadding))
