@@ -20,6 +20,7 @@ TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 - [Virallinen Jetpack Compose Tutorial](https://developer.android.com/develop/ui/compose/tutorial)
 - [Jetpack Compose dokumentaatio](https://developer.android.com/develop/ui/compose/documentation)
     - [Thinking in Compose](https://developer.android.com/develop/ui/compose/mental-model)
+- [Compose Samples](https://github.com/android/compose-samples)
 - [Compose Basics - Youtube Playlist](https://www.youtube.com/playlist?list=PLWz5rJ2EKKc-CG9riunK996aI6cRhXFDC)
 - [Material Design](https://m3.material.io/develop/android/jetpack-compose)
 - [Material Icons](https://fonts.google.com/icons)
