@@ -1,7 +1,6 @@
 package tiea207.projekti
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
@@ -32,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.PlatformTextStyle
@@ -51,10 +51,12 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.LipasHttpClient
 import tiea207.projekti.services.users.UsersDatabaseHelper
+import tiea207.projekti.ui.rememberPolkuAppState
 import tiea207.projekti.ui.theme.ProjektiTheme
+import tiea207.projekti.ui.PolkuApp
 
-lateinit var locationClient: FusedLocationProviderClient
-lateinit var db: UsersDatabaseHelper
+internal lateinit var locationClient: FusedLocationProviderClient
+internal lateinit var db: UsersDatabaseHelper
 
 class MainActivity : ComponentActivity() {
 
@@ -87,18 +89,24 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ProjektiTheme {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    // androidx.compose.material3 appBars are window insent aware
-                    bottomBar = { BottomBarExample() }) { innerPadding ->
-                    Column(modifier = Modifier.padding(innerPadding)) {
-                        Greeting(
-                            name = "Android",
-                            modifier = Modifier.consumeWindowInsets(innerPadding)
-                        )
-                        GoogleMapView(modifier = Modifier.consumeWindowInsets(innerPadding))
-                    }
+                val appState = rememberPolkuAppState()
+
+                CompositionLocalProvider() {
+                    PolkuApp(appState)
                 }
+
+//                Scaffold(
+//                    modifier = Modifier.fillMaxSize(),
+//                    // androidx.compose.material3 appBars are window insent aware
+//                    bottomBar = { BottomBarExample() }) { innerPadding ->
+//                    Column(modifier = Modifier.padding(innerPadding)) {
+//                        Greeting(
+//                            name = "Android",
+//                            modifier = Modifier.consumeWindowInsets(innerPadding)
+//                        )
+//                        GoogleMapView(modifier = Modifier.consumeWindowInsets(innerPadding))
+//                    }
+//                }
             }
         }
     }
@@ -118,7 +126,6 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 //    }
 
     Column {
-
         Text(
             text = "Hello $placeholderValue!",
             modifier = modifier.fillMaxWidth()
