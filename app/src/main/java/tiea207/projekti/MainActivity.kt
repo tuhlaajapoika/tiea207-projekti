@@ -1,6 +1,7 @@
 package tiea207.projekti
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
@@ -29,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.PlatformTextStyle
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
+import androidx.lifecycle.LiveData
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.model.CameraPosition
@@ -76,11 +80,6 @@ class MainActivity : ComponentActivity() {
         }
 
         locationClient = LocationServices.getFusedLocationProviderClient(this)
-        var arvo: String = "";
-        GlobalScope.launch(Dispatchers.IO) {
-            val httpRequest = LipasHttpClient()
-//            httpRequest.getExample()
-        }
 
         db = UsersDatabaseHelper(this)
         db.insertUser("user", "user@example.com")
@@ -94,7 +93,7 @@ class MainActivity : ComponentActivity() {
                     bottomBar = { BottomBarExample() }) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
                         Greeting(
-                            name = arvo,
+                            name = "Android",
                             modifier = Modifier.consumeWindowInsets(innerPadding)
                         )
                         GoogleMapView(modifier = Modifier.consumeWindowInsets(innerPadding))
@@ -107,9 +106,21 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun Greeting(name: String, modifier: Modifier = Modifier) {
+    val (placeholderValue, setPlaceholderValue) = remember { mutableStateOf(name) }
+
+    /*
+    For testing
+    Note this requests data from lipas every time the app is launched
+     */
+//    GlobalScope.launch(Dispatchers.IO) {
+//        val httpRequest = LipasHttpClient()
+//        setPlaceholderValue("${httpRequest.getExample().items[0].name} (päivitetty http GET pyynnön perusteella)")
+//    }
+
     Column {
+
         Text(
-            text = "Hello $name!",
+            text = "Hello $placeholderValue!",
             modifier = modifier.fillMaxWidth()
         )
     }

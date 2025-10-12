@@ -9,6 +9,7 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Serializer
@@ -50,7 +51,7 @@ data class LipasResponse(
 data class SportSite(
     @SerialName("lipas-id")
     val lipasId: Long,
-    val properties: Properties? = null,
+    val properties: Properties,
     val name: String,
     val location: Location,
     val owner: String,
@@ -58,10 +59,8 @@ data class SportSite(
 
 @Serializable
 data class Properties(
-    @SerialName("free-use?")
-    val freeUse: Boolean,
     @SerialName("route-length-km")
-    val length: Double,
+    val routeLength: Double,
 )
 
 @Serializable
@@ -79,7 +78,8 @@ data class Geometries(
 
 @Serializable
 data class Feature(
-    val geometry: List<Geometry>
+    val geometry: Geometry,
+    val type: String
 )
 
 @Serializable
