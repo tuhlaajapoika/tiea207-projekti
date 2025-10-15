@@ -90,10 +90,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ProjektiTheme {
                 val appState = rememberPolkuAppState()
-
-                CompositionLocalProvider() {
-                    PolkuApp(appState)
-                }
+                PolkuApp(appState)
 
 //                Scaffold(
 //                    modifier = Modifier.fillMaxSize(),
