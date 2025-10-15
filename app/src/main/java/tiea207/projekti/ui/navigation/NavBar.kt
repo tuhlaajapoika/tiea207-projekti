@@ -23,6 +23,9 @@ import tiea207.projekti.ui.PolkuAppState
 import tiea207.projekti.ui.rememberPolkuAppState
 import tiea207.projekti.ui.theme.ProjektiTheme
 
+/**
+ * Composable for navigation bar which iterates TopLevelDestinations.
+ */
 @Composable
 fun NavBar(
     modifier: Modifier = Modifier,
@@ -34,6 +37,9 @@ fun NavBar(
     var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
 
     Scaffold(
+        // Consume only horizontal WindowInsets (safeContent) so that in landscape mode
+        // navigation bar is centered (status bar inset in portrait mode for eg.).
+        // See WindowInsets.safeContent
         modifier = modifier.consumeWindowInsets(
             WindowInsets.safeContent.only(
                 WindowInsetsSides.Horizontal
@@ -64,12 +70,13 @@ fun NavBar(
     }
 }
 
+
+// TODO: Fix appState param for @Preview
 @Preview()
 @Composable
 fun NavBarPreview() {
     ProjektiTheme {
-        val appState = rememberPolkuAppState()
-        NavBar(modifier = Modifier, appState, TopLevelDestination.RECORD)
+        NavBar(modifier = Modifier, appState = rememberPolkuAppState(), TopLevelDestination.RECORD)
     }
 }
 

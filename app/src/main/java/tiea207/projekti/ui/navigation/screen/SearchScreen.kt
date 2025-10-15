@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
+/**
+ * Composable that displays the main UI content for Search screen.
+ */
 @Composable
 internal fun SearchScreen(modifier: Modifier = Modifier) {
     Box(

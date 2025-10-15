@@ -21,12 +21,16 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import tiea207.projekti.ui.navigation.NavBar
 import tiea207.projekti.ui.navigation.TopLevelDestination
 
+/**
+ * Base composable for the application's main UI components.
+ */
 @Composable
 fun PolkuApp(
     appState: PolkuAppState,
     modifier: Modifier = Modifier,
     windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfo(),
 ) {
+    // Select main startup screen
     val startDestination = TopLevelDestination.RECORD
 
     Scaffold(
@@ -48,6 +52,8 @@ fun PolkuApp(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .windowInsetsPadding(
+                    // safeDrawing prevents drawing over System UI or device cutout etc.
+                    // Here only horizontal dimensions are taken in account.
                     WindowInsets.safeDrawing.only(
                         WindowInsetsSides.Horizontal,
                     ),

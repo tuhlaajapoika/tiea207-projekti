@@ -70,11 +70,18 @@ class PolkuAppState(
                 restoreState = true
             }
 
-            when (topLevelDestination) {
-                TopLevelDestination.SEARCH -> navController.navigate(route = topLevelDestination.route)
-                TopLevelDestination.RECORD -> navController.navigate(route = topLevelDestination.route)
-                TopLevelDestination.TRAIL_LIST -> navController.navigate(route = topLevelDestination.route)
+            for (tld in topLevelDestinations) {
+                if (tld.ordinal == topLevelDestination.ordinal) {
+                    navController.navigate(route = topLevelDestination.route)
+                }
             }
+
+            // For code review readability, lines above iterate the following:
+            // when (topLevelDestination) {
+            //     TopLevelDestination.SEARCH -> navController.navigate(route = topLevelDestination.route)
+            //     TopLevelDestination.RECORD -> navController.navigate(route = topLevelDestination.route)
+            //     TopLevelDestination.TRAIL_LIST -> navController.navigate(route = topLevelDestination.route)
+            // }
         }
     }
 }

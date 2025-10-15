@@ -11,19 +11,25 @@ import tiea207.projekti.ui.navigation.screen.ListScreen
 import tiea207.projekti.ui.navigation.screen.RecordScreen
 import tiea207.projekti.ui.navigation.screen.SearchScreen
 
-@RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
+
+/**
+ * Main navigation stack provider.
+ *
+ * Creates NavGraph for main screens
+ */
 @Composable
 fun PolkuNavHost(
     modifier: Modifier,
     appState: PolkuAppState,
     startTopLevelDestination: TopLevelDestination,
 ) {
+    val topLevelDestinations: List<TopLevelDestination> = TopLevelDestination.entries
     val navController = appState.navController
     NavHost(
         navController = navController,
         startDestination = startTopLevelDestination.route
     ) {
-        TopLevelDestination.entries.forEach { destination ->
+        topLevelDestinations.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
                     TopLevelDestination.SEARCH -> SearchScreen()

@@ -6,6 +6,11 @@ import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.graphics.vector.ImageVector
 
+/**
+ * Represents the primary top-level navigation destinations within the application.
+ *
+ * This class defines main screens used for a navigation bar, a navigation rail etc.
+ */
 enum class TopLevelDestination(
     val route: String,
     var label: String,

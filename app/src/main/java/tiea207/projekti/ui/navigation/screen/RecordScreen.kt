@@ -19,7 +19,9 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
 import tiea207.projekti.locationClient
 
-@RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
+/**
+ * Composable that displays the main UI content for Record screen.
+ */
 @Composable
 internal fun RecordScreen(modifier: Modifier = Modifier) {
     Box(
@@ -27,10 +29,14 @@ internal fun RecordScreen(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         //Text("Map Screen")
+        // TODO: move Google Maps to a separate file
         GoogleMapView(modifier)
     }
 }
 
+/**
+ * Composable that displays Google Maps in UI
+ */
 @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
 @Composable
 fun GoogleMapView(

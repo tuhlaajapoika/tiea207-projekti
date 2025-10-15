@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
+/**
+ * Composable that displays the main UI content for List screen.
+ */
 @Composable
 internal fun ListScreen(modifier: Modifier = Modifier) {
     Box(
