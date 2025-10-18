@@ -16,6 +16,12 @@ composeBom = "2025.10.00"
 googleMapsCompose = "6.12.1"
 material = "1.9.3"
 materialIcons = "1.7.8"
+roomCompiler = "2.5.0"
+roomKtx = "2.8.2"
+roomGuava = "2.8.2"
+roomPaging = "2.8.2"
+roomRuntime = "2.8.2"
+roomTesting = "2.8.2"
 secretsGradlePlugin = "2.0.1"
 playServicesLocation = "21.3.0"
 navigationRuntimeKtx = "2.9.5"
@@ -23,6 +29,10 @@ navigationCompose = "2.9.5"
 adaptive = "1.1.0"
 
 [libraries]
+androidx-room-compiler = { module = "androidx.room:room-compiler", version = "2.8.2" }
+androidx-room-paging = { module = "androidx.room:room-paging", version.ref = "roomPaging" }
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntime" }
+androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "roomTesting" }
 google-maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "googleMapsCompose" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -46,6 +56,8 @@ ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "k
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktorClientContentNegotiation" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktorClientCore" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorSerializationKotlinxJson" }
+room-guava = { module = "androidx.room:room-guava", version.ref = "roomGuava" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomKtx" }
 secrets-gradle-plugin = { module = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin:secrets-gradle-plugin", version.ref = "secretsGradlePlugin" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 androidx-navigation-runtime-ktx = { group = "androidx.navigation", name = "navigation-runtime-ktx", version.ref = "navigationRuntimeKtx" }

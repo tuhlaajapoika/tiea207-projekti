@@ -14,15 +14,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
-import tiea207.projekti.services.users.UsersDatabaseHelper
 import tiea207.projekti.ui.PolkuApp
 import tiea207.projekti.ui.rememberPolkuAppState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.theme.ProjektiTheme
 
 internal lateinit var locationClient: FusedLocationProviderClient
-internal lateinit var db: UsersDatabaseHelper
 
 class MainActivity : ComponentActivity() {
 
@@ -49,8 +54,19 @@ class MainActivity : ComponentActivity() {
 
         locationClient = LocationServices.getFusedLocationProviderClient(this)
 
-        db = UsersDatabaseHelper(this)
-        db.insertUser("user", "user@example.com")
+        val db = Room.databaseBuilder(
+            this,
+            AppDatabase::class.java, "db"
+        ).enableMultiInstanceInvalidation().build()
+        val trailDao = db.trailDao()
+
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                deleteDatabase("db") // TODO: remove this line
+                val trail = Trail(1, "Test", "Tester")
+                trailDao.insertAll(trail)
+            }
+        }
 
         enableEdgeToEdge()
         setContent {
@@ -77,15 +93,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Greeting(name: String, modifier: Modifier = Modifier) {
     val (placeholderValue, setPlaceholderValue) = remember { mutableStateOf(name) }
-
-    /*
-    For testing
-    Note this requests data from lipas every time the app is launched
-     */
-//    GlobalScope.launch(Dispatchers.IO) {
-//        val httpRequest = LipasHttpClient()
-//        setPlaceholderValue("${httpRequest.getExample().items[0].name} (päivitetty http GET pyynnön perusteella)")
-//    }
 
     Column {
         Text(
