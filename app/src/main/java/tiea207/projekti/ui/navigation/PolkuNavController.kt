@@ -1,7 +1,5 @@
 package tiea207.projekti.ui.navigation
 
-import android.Manifest
-import androidx.annotation.RequiresPermission
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -15,7 +13,7 @@ import tiea207.projekti.ui.navigation.screen.SearchScreen
 /**
  * Main navigation stack provider.
  *
- * Creates NavGraph for main screens
+ * Creates NavGraph for main screens. (work in progress)
  */
 @Composable
 fun PolkuNavHost(

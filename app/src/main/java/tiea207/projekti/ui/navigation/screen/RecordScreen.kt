@@ -29,7 +29,7 @@ internal fun RecordScreen(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         //Text("Map Screen")
-        // TODO: move Google Maps to a separate file
+        // TODO: move Google Maps to a separate file or function?
         GoogleMapView(modifier)
     }
 }

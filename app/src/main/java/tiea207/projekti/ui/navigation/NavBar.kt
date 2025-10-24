@@ -24,7 +24,7 @@ import tiea207.projekti.ui.rememberPolkuAppState
 import tiea207.projekti.ui.theme.ProjektiTheme
 
 /**
- * Composable for navigation bar which iterates TopLevelDestinations.
+ * Composable for navigation bar that iterates TopLevelDestinations.
  */
 @Composable
 fun NavBar(
@@ -65,6 +65,8 @@ fun NavBar(
                 }
             }
         }
+        // TODO: pass PolkuNavHost as a parameter to NavBar?
+        // Not working without PolkuNavHost()
     ) { contentPadding ->
         PolkuNavHost(modifier = Modifier.padding(contentPadding), appState, destination)
     }

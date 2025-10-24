@@ -57,14 +57,12 @@ class PolkuAppState(
     fun navigateToTopLevelDestination(topLevelDestination: TopLevelDestination) {
         trace("Navigation: ${topLevelDestination.name}") {
             val topLevelNavOptions = navOptions {
-                // Pop up to the start destination of the graph to
-                // avoid building up a large stack of destinations
-                // on the back stack as users select items
+                // Pop up to the start destination of the graph to avoid building up
+                // a large stack of destinations on the back stack as users select items
                 popUpTo(navController.graph.findStartDestination().id) {
                     saveState = true
                 }
-                // Avoid multiple copies of the same destination when
-                // reselecting the same item
+                // Avoid multiple copies of the same destination when reselecting the same item
                 launchSingleTop = true
                 // Restore state when reselecting a previously selected item
                 restoreState = true
@@ -86,27 +84,11 @@ class PolkuAppState(
     }
 }
 
+// Not in use currently.
 private val NavGraph.startDestination: NavDestination?
     get() = findNode(startDestinationId)
 
+// Not in use currently.
 private tailrec fun findStartDestination(graph: NavDestination): NavDestination {
     return if (graph is NavGraph) findStartDestination(graph.startDestination!!) else graph
 }
-
-///**
-// * Stores information about navigation events to be used with JankStats
-// */
-//@Composable
-//private fun NavigationTrackingSideEffect(navController: NavHostController) {
-//    TrackDisposableJank(navController) { metricsHolder ->
-//        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
-//            metricsHolder.state?.putState("Navigation", destination.route.toString())
-//        }
-//
-//        navController.addOnDestinationChangedListener(listener)
-//
-//        onDispose {
-//            navController.removeOnDestinationChangedListener(listener)
-//        }
-//    }
-//}
