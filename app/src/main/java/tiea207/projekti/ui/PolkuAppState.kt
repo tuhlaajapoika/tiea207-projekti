@@ -55,6 +55,8 @@ class PolkuAppState(
      * @param topLevelDestination: The destination the app needs to navigate to.
      */
     fun navigateToTopLevelDestination(topLevelDestination: TopLevelDestination) {
+        // trace is a wrapper around Android's native Trace API, it sends signals to the Android
+        // system trace buffer for performance measurements (Android Studio Profiler).
         trace("Navigation: ${topLevelDestination.name}") {
             val topLevelNavOptions = navOptions {
                 // Pop up to the start destination of the graph to avoid building up
@@ -62,24 +64,19 @@ class PolkuAppState(
                 popUpTo(navController.graph.findStartDestination().id) {
                     saveState = true
                 }
-                // Avoid multiple copies of the same destination when reselecting the same item
+                // Avoid multiple copies of the same destination when re-selecting the same item
                 launchSingleTop = true
-                // Restore state when reselecting a previously selected item
+                // Restore state when re-selecting a previously selected item
                 restoreState = true
             }
 
+            // Iterate through destinations and navigate to the correct one.
+            // Passes the correct route and navOptions (set above) as parameters to navController.
             for (tld in topLevelDestinations) {
                 if (tld.ordinal == topLevelDestination.ordinal) {
-                    navController.navigate(route = topLevelDestination.route)
+                    navController.navigate(route = topLevelDestination.route, topLevelNavOptions)
                 }
             }
-
-            // For code review readability, lines above iterate the following:
-            // when (topLevelDestination) {
-            //     TopLevelDestination.SEARCH -> navController.navigate(route = topLevelDestination.route)
-            //     TopLevelDestination.RECORD -> navController.navigate(route = topLevelDestination.route)
-            //     TopLevelDestination.TRAIL_LIST -> navController.navigate(route = topLevelDestination.route)
-            // }
         }
     }
 }
