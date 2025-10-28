@@ -1,7 +1,6 @@
 package tiea207.projekti.ui.navigation.screen
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -21,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.ui.theme.ProjektiTheme
+import tiea207.projekti.ui.viewmodel.DiceUiState
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 /**
@@ -31,27 +31,23 @@ internal fun ListScreen(
     modifier: Modifier = Modifier,
     viewModel: TrailsListViewModel = viewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     LazyColumn(
         modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // TODO: iterate trail items, see bikes example below
-        item { DiceRow(modifier = Modifier, viewModel) }
+        // TODO: iterate items, see bikes example below
+        item { DiceRow(modifier, uiState) }
     }
 }
 
 @Composable
 fun DiceRow(
     modifier: Modifier = Modifier,
-    viewModel: TrailsListViewModel = viewModel()
+    uiState: DiceUiState
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    Card(
-        modifier = Modifier.padding(8.dp),
-        onClick = { viewModel.rollDice() }
-    ) {
+    Card(modifier = Modifier.padding(8.dp)) { //onClick =
         Column(modifier = modifier.padding(16.dp)) {
             Text(text = "First Dice: ${uiState.firstDieValue}")
             Text(text = "Second Dice: ${uiState.secondDieValue}")
