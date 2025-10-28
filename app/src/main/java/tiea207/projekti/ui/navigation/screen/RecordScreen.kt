@@ -7,23 +7,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.safeContent
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.rememberCameraPositionState
 import tiea207.projekti.locationClient
+import tiea207.projekti.ui.viewmodel.RecordViewModel
 
 /**
  * Composable that displays the main UI content for Record screen.
@@ -34,6 +32,7 @@ import tiea207.projekti.locationClient
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
+    viewModel: RecordViewModel = viewModel()
 ) {
 
     Box(
@@ -42,7 +41,8 @@ internal fun RecordScreen(
     ) {
         // TODO: move Google Maps to a separate file
         GoogleMapView(
-            modifier = Modifier
+            modifier = Modifier,
+            cameraPositionState = viewModel.cameraPositionState
         )
     }
 }
@@ -53,7 +53,8 @@ internal fun RecordScreen(
 @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
 @Composable
 fun GoogleMapView(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    cameraPositionState: CameraPositionState
 ) {
     // If uiSettings are changed use 'val uiSettings by remember { mutableStateOf(...) }', otherwise
     // a simple 'remember' is sufficient.
@@ -65,9 +66,6 @@ fun GoogleMapView(
             myLocationButtonEnabled = true
         )
     }
-
-    // Replace with ViewModel's state.
-    val cameraPositionState = rememberCameraPositionState()
 
     /*
      * LaunchedEffect implementation done partly with help of Google Gemini.
