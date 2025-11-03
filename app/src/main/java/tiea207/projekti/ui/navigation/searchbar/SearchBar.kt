@@ -18,12 +18,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import com.google.maps.android.ktx.model.cameraPosition
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.LipasHttpClient
 import tiea207.projekti.services.SportSite
 
 @Composable
-fun SearchBarCompose( modifier: Modifier = Modifier, onPlaceSelected: (SportSite) -> Unit) {
+fun SearchBarCompose(modifier: Modifier = Modifier, onPlaceSelected: (SportSite) -> Unit) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SportSite>>(emptyList()) }
     var isFocused by remember { mutableStateOf(false) }
@@ -42,10 +43,10 @@ fun SearchBarCompose( modifier: Modifier = Modifier, onPlaceSelected: (SportSite
                     coroutineScope.launch {
                         try {
                             val response = lipasClient.getExample()
-                            val filtered = response.items.filter {
-                                it.name.contains(query, ignoreCase = true) ||
-                                        it.location.address.contains(query, ignoreCase = true)
-                            }
+                            val filtered = response.items.filter { // Checks if query is in name or address
+                                    it.name.contains(query, ignoreCase = true) ||
+                                            it.location.address.contains(query, ignoreCase = true)
+                                }
                             results = filtered
                             showDropdown = filtered.isNotEmpty()
                         } catch (e: Exception) {
@@ -69,6 +70,7 @@ fun SearchBarCompose( modifier: Modifier = Modifier, onPlaceSelected: (SportSite
             singleLine = true
         )
 
+        // Opens dropdown menu with search results
         DropdownMenu(
             expanded = isFocused && showDropdown,
             onDismissRequest = { focusManager.clearFocus() },
@@ -80,9 +82,10 @@ fun SearchBarCompose( modifier: Modifier = Modifier, onPlaceSelected: (SportSite
                     text = { Text("${site.name} — ${site.location.address}") },
                     onClick = {
                         query = site.name
-                        onPlaceSelected(site)
                         results = emptyList()
                         focusManager.clearFocus()
+                        showDropdown = false
+                        onPlaceSelected(site)
                     }
                 )
             }
