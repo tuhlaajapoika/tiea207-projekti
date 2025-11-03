@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.Converters
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.theme.ProjektiTheme
 
@@ -57,7 +58,11 @@ class MainActivity : ComponentActivity() {
         val db = Room.databaseBuilder(
             this,
             AppDatabase::class.java, "db"
-        ).enableMultiInstanceInvalidation().build()
+        )
+            .enableMultiInstanceInvalidation()
+            .addTypeConverter(Converters())
+            .build()
+
         val trailDao = db.trailDao()
 
         lifecycleScope.launch {
