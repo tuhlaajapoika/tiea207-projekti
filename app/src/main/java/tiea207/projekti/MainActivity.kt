@@ -1,7 +1,5 @@
 package tiea207.projekti
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import androidx.room.Room
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
@@ -27,32 +30,17 @@ import tiea207.projekti.ui.PolkuApp
 import tiea207.projekti.ui.rememberPolkuAppState
 import tiea207.projekti.ui.theme.ProjektiTheme
 
-internal lateinit var locationClient: FusedLocationProviderClient
-
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ),
-                1
-            )
-        }
+        // Location permission checks moved to RecordScreen.kt
+        // so that checks are made in that Composable only.
 
-        locationClient = LocationServices.getFusedLocationProviderClient(this)
+        // Moved UsersDatabaseHelper to AppContainerImpl, a container
+        // which provides the variables needed across the app.
 
         val db = Room.databaseBuilder(
             this,
@@ -73,23 +61,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        enableEdgeToEdge()
         setContent {
             ProjektiTheme {
                 val appState = rememberPolkuAppState()
                 PolkuApp(appState)
-
-//                Scaffold(
-//                    modifier = Modifier.fillMaxSize(),
-//                    // androidx.compose.material3 appBars are window insent aware
-//                    bottomBar = { BottomBarExample() }) { innerPadding ->
-//                    Column(modifier = Modifier.padding(innerPadding)) {
-//                        Greeting(
-//                            name = "Android",
-//                            modifier = Modifier.consumeWindowInsets(innerPadding)
-//                        )
-//                    }
-//                }
             }
         }
     }

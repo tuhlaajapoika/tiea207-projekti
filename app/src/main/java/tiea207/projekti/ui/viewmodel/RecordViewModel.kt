@@ -1,20 +1,109 @@
 package tiea207.projekti.ui.viewmodel
 
-import androidx.compose.ui.tooling.data.position
+import android.Manifest
+import android.util.Log
+import androidx.annotation.RequiresPermission
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
-class RecordViewModel : ViewModel() {
 
-    // 1. Create and hold the CameraPositionState here.
-    // It is now tied to the ViewModel's lifecycle, not the composable's.
+/**
+ * A ViewModel that handles the state of RecordScreen.
+ *
+ * @param locationClient App's main location client provider
+ */
+class RecordViewModel(
+    private val locationClient: FusedLocationProviderClient
+) : ViewModel() {
+
+    // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
     val cameraPositionState = CameraPositionState()
+
+    // MapProperties for GoogleMap() (location button etc.)
+    private val _mapProperties = MutableStateFlow(MapProperties()) // default props
+    val mapProperties = _mapProperties.asStateFlow()
+
+    private val _mapUiSettings = MutableStateFlow(
+        MapUiSettings(
+            zoomControlsEnabled = true,
+            rotationGesturesEnabled = true,
+            compassEnabled = true,
+            myLocationButtonEnabled = true
+        )
+    )
+    val mapUiSettings = _mapUiSettings.asStateFlow()
+
+    /**
+     * Enables the location layer and fetches the initial position.
+     *
+     * This function will be called by the UI once permissions are granted.
+     */
+    fun onPermissionsGranted() {
+        _mapProperties.value = _mapProperties.value.copy(
+            isMyLocationEnabled = true
+        )
+        getInitialLocation()
+    }
+
+    // For reference only if something is needed during ViewModel init.
+//    init {
+//        // This init block runs ONCE when the ViewModel is created.
+//        fetchInitialLocation() // Do not use, resets the camera position.
+//    }
+
+    @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
+    internal fun getInitialLocation() {
+        // Check if the camera position is (0,0) -> it was restored/reset by recompose etc.
+        if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
+            // Since we are now in a ViewModel, we should use coroutines.
+            viewModelScope.launch {
+                try {
+                    // await() is a suspending extension function for Task<T>
+                    val location = locationClient.lastLocation.await()
+                    val targetLatLng = if (location != null) {
+                        LatLng(location.latitude, location.longitude)
+                    } else {
+                        LatLng(62.24, 25.75) // Default to Jyväskylä
+                    }
+                    cameraPositionState.position = CameraPosition.fromLatLngZoom(targetLatLng, 15f)
+                } catch (e: SecurityException) {
+                    // If permissions are revoked after the check.
+                    // For now, just set the default position
+                    Log.e(
+                        "RecordViewModel",
+                        "Failed to get location due to security exception, default location used.",
+                        e
+                    )
+                    // Disable the location layer for GoogleMap().
+                    _mapProperties.value = _mapProperties.value.copy(
+                        isMyLocationEnabled = false
+                    )
+                    val defaultLatLng = LatLng(62.24, 25.75)
+                    cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
+                } catch (e: Exception) {
+                    // Handle other potential exceptions.
+                    // For now, just set the default position
+                    Log.e("RecordViewModel", "Failed, default location used.", e)
+                    val defaultLatLng = LatLng(62.24, 25.75)
+                    cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
+                }
+            }
+        }
+    }
 
     // You can also add functions here to manipulate the camera from other parts
     // of your app if needed, like from a button click or another event.
-    fun moveToLocation(latLng: LatLng, zoom: Float) {
+    fun setCameraPosition(latLng: LatLng, zoom: Float) {
         cameraPositionState.position = CameraPosition.fromLatLngZoom(latLng, zoom)
     }
 }

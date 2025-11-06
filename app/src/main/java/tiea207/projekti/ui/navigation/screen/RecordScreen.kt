@@ -1,103 +1,145 @@
 package tiea207.projekti.ui.navigation.screen
 
 import android.Manifest
-import android.location.Location
-import androidx.annotation.RequiresPermission
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapUiSettings
-import tiea207.projekti.locationClient
 import tiea207.projekti.ui.viewmodel.RecordViewModel
+import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
  * Composable that displays the main UI content for Record screen.
  * It is responsible for holding the map and related recording controls.
  *
  * @param modifier The modifier passed from the NavHost, containing necessary padding.
+ * @param viewModel ViewModel that has saved state and container variables
  */
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
-    viewModel: RecordViewModel = viewModel()
+    // ViewModelFactory needed to pass the locationClient from AppContainer
+    viewModel: RecordViewModel = viewModel(
+        factory = ViewModelFactory
+    )
 ) {
+    val context = LocalContext.current
 
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        // TODO: move Google Maps to a separate file
-        GoogleMapView(
-            modifier = Modifier,
-            cameraPositionState = viewModel.cameraPositionState
+    // TODO: Move to ViewModel? Runs everytime user navigates back to this screen.
+    var hasPermissions by rememberSaveable {
+        mutableStateOf(
+            // Check initial permission status
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
         )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = { permissions ->
+            // Check if ALL permissions were granted in the dialog
+            hasPermissions = permissions.values.all { it }
+        }
+    )
+
+    // A LaunchedEffect that triggers when `hasPermissions` becomes true
+    LaunchedEffect(hasPermissions) {
+        if (hasPermissions) {
+            // Tell the ViewModel that permissions are granted so that the location layer gets enabled.
+            viewModel.onPermissionsGranted()
+        }
+    }
+
+    // Gets the initial location once and not on every recompose.
+    LaunchedEffect(Unit) {
+        viewModel.getInitialLocation()
+    }
+
+    // Build UI based on the `hasPermissions` state
+    Box(modifier = modifier.fillMaxSize()) {
+        if (hasPermissions) {
+            // PERMISSIONS GRANTED
+            GoogleMapView(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = viewModel
+            )
+        } else {
+            // PERMISSIONS NOT GRANTED
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Location permission is required to use the map.",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp)
+                )
+                Button(onClick = {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }) {
+                    Text("Request Permissions")
+                }
+            }
+        }
     }
 }
 
 /**
  * Composable that displays Google Maps in UI
  */
-@RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
 @Composable
-fun GoogleMapView(
+private fun GoogleMapView(
     modifier: Modifier = Modifier,
-    cameraPositionState: CameraPositionState
+    viewModel: RecordViewModel
 ) {
-    // If uiSettings are changed use 'val uiSettings by remember { mutableStateOf(...) }', otherwise
-    // a simple 'remember' is sufficient.
-    val uiSettings = remember {
-        MapUiSettings(
-            zoomControlsEnabled = true,
-            rotationGesturesEnabled = true,
-            compassEnabled = true,
-            myLocationButtonEnabled = true
-        )
-    }
+    val cameraPositionState = viewModel.cameraPositionState
+    val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle()
+    val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle()
 
-    /*
-     * LaunchedEffect implementation done partly with help of Google Gemini.
-     *
-     * This block will run only ONCE when GoogleMapView enters the screen.
-     * If the location client changes, it will re-run.
-     *
-     * Use Unit if you only want it to run once: LaunchedEffect(Unit) { ... }
-     */
-    LaunchedEffect(locationClient) {
-        locationClient.lastLocation
-            .addOnSuccessListener { location: Location? ->
-                val targetLatLng = if (location != null) {
-                    // Use the actual user location
-                    LatLng(location.latitude, location.longitude)
-                } else {
-                    // Provide a sensible default if location is not available
-                    LatLng(62.24, 25.75) // Jyväskylä
-                }
-                cameraPositionState.position = CameraPosition.fromLatLngZoom(targetLatLng, 15f)
-            }
-            .addOnFailureListener {
-                // Handle the case where location could not be fetched. Sets the default position for now.
-                val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-                cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
-            }
-    }
-
+    // TODO: Test compatibility with other UI elements such as SearchBar.
     GoogleMap(
         modifier = modifier,
         cameraPositionState = cameraPositionState,
-        uiSettings = uiSettings,
+        uiSettings = mapUiSettings,
+        properties = mapProperties, // contains the isMyLocationEnabled flag for the location layer
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
         // Move compass button away from status bar
         contentPadding = PaddingValues(

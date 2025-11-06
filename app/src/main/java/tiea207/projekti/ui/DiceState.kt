@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.viewmodel
+package tiea207.projekti.ui
 
 import java.time.LocalDateTime
 
@@ -63,5 +63,5 @@ data class TestTrail(
 data class DiceUiState(
     val firstDieValue: Int? = null,
     val secondDieValue: Int? = null,
-    val numberOfRolls: Int = 0,
+    val numberOfRolls: Int = 0
 )
