@@ -9,9 +9,10 @@ import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.trails.Trail
 
 // Handles fetching data from LIPAS
-class LipasHttpClient {
+class LipasHttpClient(private val db: AppDatabase) {
     val httpClient = HttpClient(Android) {
         install(HttpTimeout) {
             requestTimeoutMillis = 10000
@@ -27,10 +28,18 @@ class LipasHttpClient {
 
     suspend fun getAll() {}
 
-    suspend fun populateTrailDatabase() {}
-
-    suspend fun populateTrailDatabaseExample() {
-        val page: LipasResponse = httpClient.get("").body()
+    suspend fun populateTrailDatabase() {
+        val response: LipasResponse = getExamplePage()
+        val trails = response.items.map { sportSite ->
+            Trail(
+                lipasId = sportSite.lipasId,
+                name = sportSite.name,
+                properties = sportSite.properties,
+                location = sportSite.location,
+                owner = sportSite.owner
+            )
+        }
+        db.trailDao().insertAll(*trails.toTypedArray())
     }
 
     suspend fun getExamplePage(): LipasResponse {

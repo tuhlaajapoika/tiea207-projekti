@@ -18,14 +18,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
-import tiea207.projekti.ui.PolkuApp
-import tiea207.projekti.ui.rememberPolkuAppState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tiea207.projekti.services.AppDatabase
-import tiea207.projekti.services.Converters
-import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.services.lipas.LipasHttpClient
+import tiea207.projekti.ui.PolkuApp
+import tiea207.projekti.ui.rememberPolkuAppState
 import tiea207.projekti.ui.theme.ProjektiTheme
 
 internal lateinit var locationClient: FusedLocationProviderClient
@@ -60,16 +59,17 @@ class MainActivity : ComponentActivity() {
             AppDatabase::class.java, "db"
         )
             .enableMultiInstanceInvalidation()
-            .addTypeConverter(Converters())
             .build()
 
         val trailDao = db.trailDao()
 
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
-                deleteDatabase("db") // TODO: remove this line
-                val trail = Trail(1, "Test", "Tester")
-                trailDao.insertAll(trail)
+                if (trailDao.getAll().isEmpty()) {
+                    deleteDatabase("db")
+                    val httpClient = LipasHttpClient(db)
+                    httpClient.populateTrailDatabase()
+                }
             }
         }
 
