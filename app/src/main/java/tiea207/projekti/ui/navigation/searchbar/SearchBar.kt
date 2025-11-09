@@ -72,7 +72,7 @@ fun SearchBarCompose(modifier: Modifier = Modifier, onPlaceSelected: (SportSite)
 
         // Opens dropdown menu with search results
         DropdownMenu(
-            expanded = isFocused && showDropdown,
+            expanded = showDropdown,
             onDismissRequest = { focusManager.clearFocus() },
             properties = PopupProperties(focusable = false),
             modifier = Modifier.fillMaxWidth()

@@ -4,7 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.location.Location
 import androidx.annotation.RequiresPermission
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +41,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import tiea207.projekti.locationClient
 import tiea207.projekti.services.SportSite
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
+import kotlin.math.round
 
 /**
  * Composable that displays the main UI content for Record screen.
@@ -49,36 +52,36 @@ import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 @Composable
 internal fun RecordScreen(modifier: Modifier = Modifier) {
     var selectedSite: SportSite? by remember { mutableStateOf(null) }
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(62.24, 25.75), 15f)
-    }
+    val cameraPositionState = rememberCameraPositionState()
     Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
+        modifier = modifier.fillMaxSize()
     ) {
         //Text("Map Screen")
         // TODO: move Google Maps to a separate file or function?
-        SearchBarCompose(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-            onPlaceSelected = { site ->
-                selectedSite = site
-                site.location.geometries.features.firstOrNull()?.geometry?.coordinates?.let { coords ->
-                    val longitude = coords[1]
-                    val latitude = coords[0]
-                    val siteLatLng = LatLng(latitude[0], longitude[0])
-
-                    cameraPositionState.position = CameraPosition.fromLatLngZoom(siteLatLng, 15f)
-                }
-            }
-        )
-
         // TODO: move Google Maps to a separate file
         GoogleMapView(
             modifier = Modifier,
             selectedSite = selectedSite
+        )
+        SearchBarCompose(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            onPlaceSelected = { site ->
+                selectedSite = site
+                site.location.geometries.features.firstOrNull()?.geometry?.coordinates?.let { coords ->
+                    if (coords.size >= 2) {
+                        val longitude = (coords[0][0] as? Number)?.toDouble()
+                        val latitude = (coords[0][1] as? Number)?.toDouble()
+
+                        if (latitude != null && longitude != null) {
+                            val siteLatLng = LatLng(latitude, longitude)
+                            cameraPositionState.position =
+                                CameraPosition.fromLatLngZoom(siteLatLng, 15f)
+                        }
+                    }
+                }
+            }
         )
     }
 }
@@ -90,7 +93,7 @@ internal fun RecordScreen(modifier: Modifier = Modifier) {
 @Composable
 fun GoogleMapView(
     modifier: Modifier = Modifier,
-    selectedSite: SportSite? = null
+    selectedSite: SportSite?
 ) {
     // If uiSettings are changed use 'val uiSettings by remember { mutableStateOf(...) }', otherwise
     // a simple 'remember' is sufficient.
@@ -132,7 +135,6 @@ fun GoogleMapView(
                 cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
             }
     }
-
     GoogleMap(
         modifier = modifier,
         cameraPositionState = cameraPositionState,
@@ -148,26 +150,20 @@ fun GoogleMapView(
     )
     {
         selectedSite?.location?.geometries?.features?.firstOrNull()?.geometry?.coordinates?.let { coords ->
-            val longitude = coords[1]
-            val latitude = coords[0]
-            val siteLatLng = LatLng(latitude[0], longitude[0])
-            Marker(
-                state = MarkerState(position = siteLatLng),
-                title = selectedSite.name,
-                snippet = selectedSite.location.address
-            )
+            if (coords.size >= 2) {
+                val longitude = (coords[0][0] as? Number)?.toDouble()
+                val latitude = (coords[0][1] as? Number)?.toDouble()
+
+                if (latitude != null && longitude != null) {
+                    val siteLatLng = LatLng(latitude, longitude)
+                    Marker(
+                        state = MarkerState(position = siteLatLng),
+                        title = selectedSite.name,
+                        snippet = selectedSite.location.address
+                    )
+                }
+            }
         }
     }
 }
-
-//@SuppressLint("MissingPermission")
-//private fun updateMapToCurrentLocation(cameraPositionState: CameraPositionState) {
-//    locationClient.lastLocation
-//        .addOnSuccessListener { location: Location? ->
-//            if (location != null) {
-//                cameraPositionState.position =
-//                    CameraPosition.fromLatLngZoom(LatLng(location.latitude, location.longitude), 15f)
-//            }
-//       }
-//}
 
