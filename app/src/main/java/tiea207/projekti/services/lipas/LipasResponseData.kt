@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class LipasResponse(
     val items: List<SportSite>,
-    val pagination: Pagination? = null
+    val pagination: Pagination
 )
 
 @Serializable
@@ -23,7 +23,7 @@ data class SportSite(
 @Serializable
 data class Properties(
     @SerialName("route-length-km")
-    val routeLength: Double,
+    val routeLength: Double = 0.0,
 )
 
 @Serializable

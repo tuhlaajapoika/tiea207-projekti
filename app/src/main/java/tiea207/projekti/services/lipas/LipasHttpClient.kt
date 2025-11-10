@@ -10,7 +10,6 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.trails.Trail
-import java.lang.Thread.sleep
 
 // Handles fetching data from LIPAS
 class LipasHttpClient(private val db: AppDatabase) {
@@ -27,27 +26,25 @@ class LipasHttpClient(private val db: AppDatabase) {
         }
     }
 
-    suspend fun getExamplePage(): LipasResponse {
-        val page: LipasResponse =
-            httpClient.get("https://api.lipas.fi/v2/sports-sites?page=1&page-size=10&statuses=active&statuses=out-of-service-temporarily&type-codes=4401")
-                .body()
-        return page
-    }
-
     suspend fun getPage(pageNumber: Int = 1, pageSize: Int = 50): LipasResponse {
-        val page: LipasResponse = httpClient
-            .get(
-                "https://api.lipas.fi/v2/sports-sites?" +
-                        "page=${pageNumber}&" +
-                        "page-size=${pageSize}&" +
-                        "statuses=active&statuses=out-of-service-temporarily&type-codes=4401"
-            )
-            .body()
-        return page
+        val page: LipasResponse
+
+        try {
+            page = httpClient
+                .get(
+                    "https://api.lipas.fi/v2/sports-sites?" +
+                            "page=${pageNumber}&" +
+                            "page-size=${pageSize}&" +
+                            "statuses=active&statuses=out-of-service-temporarily&type-codes=4401"
+                ).body()
+            return page
+        } catch (e: Exception) {
+            error("HTTP GET request failed: $e")
+        }
     }
 
     suspend fun populateTrailDatabase() {
-        for (page in 1..20) {
+        for (page in 1..17) {
             val response: LipasResponse = getPage(page, 100)
             val trails = response.items.map { sportSite ->
                 Trail(
@@ -59,8 +56,11 @@ class LipasHttpClient(private val db: AppDatabase) {
                     favourite = false,
                 )
             }
-            sleep(500)
-            db.trailDao().insertAll(*trails.toTypedArray())
+            try {
+                db.trailDao().insertAll(*trails.toTypedArray())
+            } catch (e: Exception) {
+                error("Database insert failed: $e")
+            }
         }
     }
 }
