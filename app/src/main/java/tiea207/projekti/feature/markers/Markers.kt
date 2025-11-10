@@ -78,7 +78,7 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
     var addRoutePopUp by remember { mutableStateOf(false) }
 
     // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
-    val allMarkers = remember { mutableStateListOf<Marker>() }
+    val allMarkers = viewModel.allMarkers
     var selectedMarker by remember { mutableStateOf<Marker?>(null) }
     // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä
 
@@ -368,26 +368,7 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
         //.clickable(onClick = { viewMarkerListPopUp = true })
     )
 
-    //======================= ALLA LÖYTYY TÄLLÄ HTEKELLÄ MENEVÄ LOOPPERI
-
-    /* TODO: VANHA SCHEDULERILL, EI OK
-    if(!pauseRecording){ //TODO: POISTA, ei schedulereitä composessa, rikkoo logiikan
-        scheduler.scheduleWithFixedDelay({
-            println("Adding new point to list, size before: " + allRoutePoints.size)
-            addPointOnTrack(context) { result ->
-                allRoutePoints.add(result)
-            }
-        }, 0, 10, TimeUnit.SECONDS)
-    }
-    else { // TODO: TÄMÄN VOI MAHD. POISTAA, RIIPPUU TARVITSEEKO TALLETTAA PISTETTÄ NÄKYMÄN VAIHTUESSA
-           // sillä tallentaa tuon kun näkymä suletaan
-        println("Recording on pause, not adding new data points while on another screen \n" +
-                "Adds the current point automatically when recording paused")
-        addPointOnTrack(context) { result ->
-            allRoutePoints.add(result)
-        }
-    }
-    */
+    // TOIMIVA LOOPPERI
 
     LaunchedEffect(pauseRecording) {
         if (!pauseRecording) {
