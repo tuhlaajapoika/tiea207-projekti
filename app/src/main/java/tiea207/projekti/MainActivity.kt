@@ -65,8 +65,8 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
+                deleteDatabase("db")
                 if (trailDao.getAll().isEmpty()) {
-                    deleteDatabase("db")
                     val httpClient = LipasHttpClient(db)
                     httpClient.populateTrailDatabase()
                 }
