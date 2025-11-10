@@ -1,14 +1,15 @@
 package tiea207.projekti.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.ui.DiceState
-import kotlin.random.Random
 
 /**
  * A ViewModel that handles the state of ListScreen.
@@ -22,21 +23,20 @@ class TrailsListViewModel(
     // Expose screen UI state
     private val _uiState = MutableStateFlow(DiceState())
     val uiState: StateFlow<DiceState> = _uiState.asStateFlow()
-    val lipasTrails: List<LipasTrail> = emptyList()
 
-    // Left as reference if something is needed during ViewModel init.
-//    init {
-//        // This init block runs ONCE when the ViewModel is created.
-//    }
+    // Expose Lipas trails as a StateFlow so UI can collect and display names
+    private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+    val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
-    // Handle business logic
-    fun rollDice() {
-        _uiState.update { currentState ->
-            currentState.copy(
-                firstDieValue = Random.nextInt(from = 1, until = 7),
-                secondDieValue = Random.nextInt(from = 1, until = 7),
-                numberOfRolls = currentState.numberOfRolls + 1,
-            )
+    // Load trails from DAO when the ViewModel is created
+    init {
+        viewModelScope.launch {
+            try {
+                val items = lipasTrailDao.getAll()
+                _lipasTrails.value = items
+            } catch (e: Exception) {
+                Log.e("TrailsListViewModel", "Error loading trails", e)
+            }
         }
     }
 }

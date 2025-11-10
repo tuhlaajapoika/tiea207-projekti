@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,30 +35,21 @@ internal fun ListScreen(
         factory = ViewModelFactory
     )
 ) {
+    // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
+    val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
+
     LazyColumn(
         modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        item { DiceRow(modifier = Modifier, viewModel) }
-    }
-}
-
-@Composable
-fun DiceRow(
-    modifier: Modifier = Modifier,
-    viewModel: TrailsListViewModel = viewModel()
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    Card(
-        modifier = Modifier.padding(8.dp),
-        onClick = { viewModel.rollDice() }
-    ) {
-        Column(modifier = modifier.padding(16.dp)) {
-            Text(text = "First Dice: ${uiState.firstDieValue}")
-            Text(text = "Second Dice: ${uiState.secondDieValue}")
-            Text(text = "Rolls #: ${uiState.numberOfRolls}")
+        items(trails) { trail ->
+            val name = trail.name ?: "Unknown"
+            Card(modifier = Modifier.padding(8.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(text = name)
+                }
+            }
         }
     }
 }
