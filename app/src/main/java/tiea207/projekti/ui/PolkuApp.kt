@@ -34,11 +34,7 @@ fun PolkuApp(
     val startDestination = TopLevelDestination.RECORD.route
 
     Scaffold(
-        modifier = modifier.semantics {
-            // For UiAutomator test
-            // @see https://developer.android.com/develop/ui/compose/testing/interoperability#uiautomator-interop
-            testTagsAsResourceId = true
-        },
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background, // Initially: Color.Transparent
         contentColor = MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
