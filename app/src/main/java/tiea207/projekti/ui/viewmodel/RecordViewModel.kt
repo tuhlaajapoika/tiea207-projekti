@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import tiea207.projekti.services.trails.TrailDao
+import tiea207.projekti.services.trails.LipasTrailDao
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -24,7 +24,7 @@ import tiea207.projekti.services.trails.TrailDao
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
-    private val trailDao: TrailDao
+    private val lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
@@ -67,7 +67,7 @@ class RecordViewModel(
     fun testDb() {
         viewModelScope.launch {
             try {
-                val trail_iterator = trailDao.getAll().listIterator()
+                val trail_iterator = lipasTrailDao.getAll().listIterator()
                 val entry = trail_iterator.next()
                 Log.i("TrailsListViewModel", "First db entry: $entry")
             } catch (e: Exception) {

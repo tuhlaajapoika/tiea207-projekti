@@ -9,7 +9,7 @@ import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
-import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.services.trails.LipasTrail
 
 // Handles fetching data from LIPAS
 class LipasHttpClient(private val db: AppDatabase) {
@@ -46,8 +46,8 @@ class LipasHttpClient(private val db: AppDatabase) {
     suspend fun populateTrailDatabase() {
         for (page in 1..17) {
             val response: LipasResponse = getPage(page, 100)
-            val trails = response.items.map { sportSite ->
-                Trail(
+            val lipasTrails = response.items.map { sportSite ->
+                LipasTrail(
                     lipasId = sportSite.lipasId,
                     name = sportSite.name,
                     properties = sportSite.properties,
@@ -57,7 +57,7 @@ class LipasHttpClient(private val db: AppDatabase) {
                 )
             }
             try {
-                db.trailDao().insertAll(*trails.toTypedArray())
+                db.lipasTrailDao().insertAll(*lipasTrails.toTypedArray())
             } catch (e: Exception) {
                 error("Database insert failed: $e")
             }

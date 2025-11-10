@@ -7,7 +7,7 @@ import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Properties
 
 @Entity
-data class Trail(
+data class LipasTrail(
     @PrimaryKey val lipasId: Long,
     @ColumnInfo(name = "name") val name: String?,
     @ColumnInfo(name = "properties") val properties: Properties?,

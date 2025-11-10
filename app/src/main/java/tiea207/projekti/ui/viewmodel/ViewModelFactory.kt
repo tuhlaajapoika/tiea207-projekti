@@ -22,7 +22,7 @@ object ViewModelFactory : ViewModelProvider.Factory {
         if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
             return RecordViewModel(
                 locationClient = container.locationClient,
-                trailDao = container.trailDao
+                lipasTrailDao = container.lipasTrailDao
             ) as T
         }
 
@@ -30,7 +30,7 @@ object ViewModelFactory : ViewModelProvider.Factory {
         if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return TrailsListViewModel(
-                trailDao = container.trailDao
+                lipasTrailDao = container.lipasTrailDao
             ) as T
         }
 

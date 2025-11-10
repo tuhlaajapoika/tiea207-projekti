@@ -14,7 +14,7 @@ data class LipasResponse(
 data class SportSite(
     @SerialName("lipas-id")
     val lipasId: Long,
-    val properties: Properties,
+    val properties: Properties? = null,
     val name: String,
     val location: Location,
     val owner: String,
