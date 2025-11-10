@@ -60,7 +60,7 @@ class RecordViewModel(
     // Left as reference if something is needed during ViewModel init.
     init {
         // This init block runs ONCE when the ViewModel is created.
-        testDb()
+        //testDb()
         // Do not call getInitialLocation() here as it resets the camera position.
     }
 
@@ -78,7 +78,6 @@ class RecordViewModel(
         }
     }
 
-    @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     internal fun getInitialLocation() {
         // Check if the position is (0,0) which means it was restored/reset by recompose etc.
         if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
