@@ -1,8 +1,13 @@
 package tiea207.projekti.ui
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
@@ -29,11 +34,7 @@ fun PolkuApp(
     val startDestination = TopLevelDestination.RECORD.route
 
     Scaffold(
-        modifier = modifier.semantics {
-            // For UiAutomator test
-            // @see https://developer.android.com/develop/ui/compose/testing/interoperability#uiautomator-interop
-            testTagsAsResourceId = true
-        },
+        modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background, // Initially: Color.Transparent
         contentColor = MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -45,13 +46,13 @@ fun PolkuApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding),
-            // More testing is required to determine if the following lines are necessary.
+                // More testing is required to determine if the following lines are necessary.
 //                .consumeWindowInsets(contentPadding)
 //                .windowInsetsPadding(
 //                    // safeDrawing prevents drawing over System UI or device cutout etc.
 //                    // Here only horizontal dimensions are taken in account.
 //                    WindowInsets.safeDrawing.only(
-//                        WindowInsetsSides.Horizontal,
+//                        WindowInsetsSides.Horizontal
 //                    ),
 //                ),
             appState,

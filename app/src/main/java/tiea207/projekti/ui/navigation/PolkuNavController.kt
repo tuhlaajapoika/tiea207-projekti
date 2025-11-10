@@ -5,10 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import tiea207.projekti.ui.PolkuAppState
-import tiea207.projekti.ui.navigation.screen.ListScreen
-import tiea207.projekti.ui.navigation.screen.RecordScreen
-import tiea207.projekti.ui.navigation.screen.SearchScreen
-
+import tiea207.projekti.ui.screen.ListScreen
+import tiea207.projekti.ui.screen.RecordScreen
 
 /**
  * Provides the navigation graph for the main application screens.
@@ -33,7 +31,7 @@ fun PolkuNavHost(
         TopLevelDestination.entries.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
-                    TopLevelDestination.SEARCH -> SearchScreen(modifier = modifier)
+                    //TopLevelDestination.SEARCH -> SearchScreen(modifier = modifier)
                     TopLevelDestination.RECORD -> RecordScreen(modifier = modifier)
                     TopLevelDestination.TRAIL_LIST -> ListScreen(modifier = modifier)
                 }
