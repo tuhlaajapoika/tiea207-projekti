@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-
 /**
  * A ViewModel that handles the state of RecordScreen.
  *
@@ -29,7 +28,8 @@ class RecordViewModel(
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
     val cameraPositionState = CameraPositionState()
 
-    // MapProperties for GoogleMap() (location button etc.)
+    // MapProperties for GoogleMap()
+    // It's needed for enabling location overlay: myLocationButton, blue location indicator etc.
     private val _mapProperties = MutableStateFlow(MapProperties()) // default props
     val mapProperties = _mapProperties.asStateFlow()
 
@@ -55,17 +55,18 @@ class RecordViewModel(
         getInitialLocation()
     }
 
-    // For reference only if something is needed during ViewModel init.
+    // Left as reference if something is needed during ViewModel init.
 //    init {
 //        // This init block runs ONCE when the ViewModel is created.
-//        fetchInitialLocation() // Do not use, resets the camera position.
+//        doSomething()
+//        // Do not call getInitialLocation() here as it resets the camera position.
 //    }
 
     @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     internal fun getInitialLocation() {
-        // Check if the camera position is (0,0) -> it was restored/reset by recompose etc.
+        // Check if the position is (0,0) which means it was restored/reset by recompose etc.
         if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
-            // Since we are now in a ViewModel, we should use coroutines.
+            // Use coroutines in a ViewModel to prevent blocking.
             viewModelScope.launch {
                 try {
                     // await() is a suspending extension function for Task<T>
@@ -73,11 +74,11 @@ class RecordViewModel(
                     val targetLatLng = if (location != null) {
                         LatLng(location.latitude, location.longitude)
                     } else {
-                        LatLng(62.24, 25.75) // Default to Jyväskylä
+                        LatLng(62.24, 25.75) // Jyväskylä
                     }
                     cameraPositionState.position = CameraPosition.fromLatLngZoom(targetLatLng, 15f)
                 } catch (e: SecurityException) {
-                    // If permissions are revoked after the check.
+                    // Catch SecurityException if permissions are somehow revoked after the check.
                     // For now, just set the default position
                     Log.e(
                         "RecordViewModel",
@@ -88,21 +89,25 @@ class RecordViewModel(
                     _mapProperties.value = _mapProperties.value.copy(
                         isMyLocationEnabled = false
                     )
-                    val defaultLatLng = LatLng(62.24, 25.75)
+                    val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
                     cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
                 } catch (e: Exception) {
                     // Handle other potential exceptions.
                     // For now, just set the default position
                     Log.e("RecordViewModel", "Failed, default location used.", e)
-                    val defaultLatLng = LatLng(62.24, 25.75)
+                    val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
                     cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
                 }
             }
         }
     }
 
-    // You can also add functions here to manipulate the camera from other parts
-    // of your app if needed, like from a button click or another event.
+    /**
+     * Sets GoogleMap camera position to the specified location.
+     *
+     * @param latLng LatLng coordinates
+     * @param zoom camera view's zoom level
+     */
     fun setCameraPosition(latLng: LatLng, zoom: Float) {
         cameraPositionState.position = CameraPosition.fromLatLngZoom(latLng, zoom)
     }

@@ -22,6 +22,12 @@ class TrailsListViewModel(
     private val _uiState = MutableStateFlow(DiceState())
     val uiState: StateFlow<DiceState> = _uiState.asStateFlow()
 
+    // Left as reference if something is needed during ViewModel init.
+//    init {
+//        // This init block runs ONCE when the ViewModel is created.
+//        doSomething()
+//    }
+
     // Handle business logic
     fun rollDice() {
         _uiState.update { currentState ->
