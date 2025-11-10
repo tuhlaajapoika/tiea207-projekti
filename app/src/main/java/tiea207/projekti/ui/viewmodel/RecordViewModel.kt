@@ -1,6 +1,7 @@
 package tiea207.projekti.ui.viewmodel
 
 import android.util.Log
+import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -19,10 +20,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
+import tiea207.projekti.feature.markers.Coordinate
+import tiea207.projekti.feature.markers.MarkersState
+import tiea207.projekti.services.trails.TrailDao
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -89,6 +94,12 @@ class RecordViewModel(
 
     private val _mapUiSettings = MutableStateFlow(INITIAL_MAP_UI_SETTINGS)
     val mapUiSettings = _mapUiSettings.asStateFlow()
+
+    //===== MARKERS
+    val allRoutePoints = mutableStateListOf<Coordinate>()
+    private var _showAddingRoute = MutableStateFlow(MarkersState())
+    val showAddingRoute = _showAddingRoute.asStateFlow()
+    //===== MARKERS END
 
     // Companion object to define initial states for GoogleMap.
     // Provides smoother app launch in certain situations, similar to `initialValue = emptyList()`
@@ -168,6 +179,14 @@ class RecordViewModel(
             isMyLocationEnabled = true
         )
         getInitialLocation()
+    }
+
+    fun changeMarkersState() {
+        _showAddingRoute.update { currentState ->
+            currentState.copy(
+                markersToggled = !currentState.markersToggled
+            )
+        }
     }
 
     internal fun getInitialLocation() {
@@ -257,5 +276,12 @@ class RecordViewModel(
         _selectedTrail.value = null
         _trailIsSelected.value = false
         _hasMovedCameraToTrail.value = false
+    }
+
+    /**
+     *
+     */
+    fun getLocationClient(): FusedLocationProviderClient {
+        return locationClient
     }
 }

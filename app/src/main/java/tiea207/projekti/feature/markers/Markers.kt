@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -27,37 +28,49 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import tiea207.projekti.ui.viewmodel.RecordViewModel
+
+//class Markers {
+
+//    private var locationClient: FusedLocationProviderClient? = null
+//    private var contextReal: Context? = null
 
 //============================================================================== Compose elementit
 @Composable
-fun BaseControl(context: Context){
-    var showMarkers by remember { mutableStateOf(false) }
+fun BaseControl(context: Context, viewModel: RecordViewModel) {
+    //val locationClient = viewModel.getLocationClient()
 
-    if(!showMarkers) {
+    val showMarkers =
+        viewModel.showAddingRoute.collectAsStateWithLifecycle().value.markersToggled
+
+    if (!showMarkers) {
         Button(
             onClick = {
-                showMarkers = true
+                viewModel.changeMarkersState()
+                //showMarkers = true
             },
             Modifier.padding(top = 700.dp)
         ) { Text("Start recording") }
-    }
-
-    else{ //TAI if (showMarkers), mutta 'else' nätimpi
+    } else { //TAI if (showMarkers), mutta 'else' nätimpi
         MarkerControl(context,
+            viewModel,
             stopRecording = {
-                showMarkers = false
+                viewModel.changeMarkersState()
+                //showMarkers = false
             }
         )
     }
 }
 
 @Composable
-fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
+fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: () -> Unit ) {
     var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 
-    val allRoutePoints = remember { mutableStateListOf<Coordinate>() }
+    //val allRoutePoints = remember { mutableStateListOf<Coordinate>() }
+    val allRoutePoints = viewModel.allRoutePoints
 
     var addMarkerPopUp by remember { mutableStateOf(false) }
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
@@ -105,51 +118,58 @@ fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
             var routeName by remember { mutableStateOf("")}
             var routeDesc by remember { mutableStateOf("")}
 
-            Column {
-                Text(
-                    text = "Add route",
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 25.sp,
-                    color = Color(158, 134, 232, 255)
-                )
+            LazyColumn {
+                item {
+                    Text(
+                        text = "Add route",
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = Color(158, 134, 232, 255)
+                    )
 
-                TextField( // Lisätään nimi
-                    value = routeName,
-                    onValueChange = {
-                        routeName = it
-                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                    label = { Text("Name: ")},
-                    modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
-                    maxLines = 5
-                )
+                    TextField( // Lisätään nimi
+                        value = routeName,
+                        onValueChange = {
+                            routeName = it
+                        }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                        label = { Text("Name: ") },
+                        modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                        //maxLines = 5
+                    )
 
-                TextField( // Lisätään kuvaus
-                    value = routeDesc,
-                    onValueChange = {
-                        routeDesc = it
-                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                    label = { Text("Description: ")},
-                    modifier = Modifier.padding(5.dp),
-                    maxLines = 30
-                )
+                    TextField( // Lisätään kuvaus
+                        value = routeDesc,
+                        onValueChange = {
+                            routeDesc = it
+                        }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                        label = { Text("Description: ") },
+                        modifier = Modifier.padding(5.dp),
+                        //maxLines = 30
+                    )
 
-                Row {
-                    Button( // Peruutusnappi
-                        onClick = {
-                            addRoutePopUp = false
-                            pauseRecording = false
-                        }
-                    ) { Text("Cancel") }
-
-                    Button( // Hyväksymisnappi
-                        onClick = {
-                            if (routeName.trim() != "") {
-                                addRoute(routeName.trim(), routeDesc.trim(), allRoutePoints, allMarkers)
-                                stopRecording() // Lopettaa tallentamisen ja palautuu kokonaan alkuperäiseen näkymään
+                    Row {
+                        Button( // Peruutusnappi
+                            onClick = {
+                                addRoutePopUp = false
+                                pauseRecording = false
                             }
-                        }
-                    ) { Text("Add") }
+                        ) { Text("Cancel") }
+
+                        Button( // Hyväksymisnappi
+                            onClick = {
+                                if (routeName.trim() != "") {
+                                    addRoute(
+                                        routeName.trim(),
+                                        routeDesc.trim(),
+                                        allRoutePoints,
+                                        allMarkers
+                                    )
+                                    stopRecording() // Lopettaa tallentamisen ja palautuu kokonaan alkuperäiseen näkymään
+                                }
+                            }
+                        ) { Text("Add") }
+                    }
                 }
             }
         }
@@ -163,57 +183,69 @@ fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
             var markerName by remember { mutableStateOf("")}
             var markerDesc by remember { mutableStateOf("")}
 
-            Column {
-                Text(
-                    text = "Add marker",
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 25.sp,
-                    color = Color(158, 134, 232, 255)
-                )
+            LazyColumn {
+                item {
+                    Text(
+                        text = "Add marker",
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = Color(158, 134, 232, 255)
+                    )
 
-                TextField( // Lisätään nimi
-                    value = markerName,
-                    onValueChange = {
-                        markerName = it
-                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                    label = { Text("Name: ")},
-                    modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
-                    maxLines = 5
-                )
+                    TextField(
+                        // Lisätään nimi
+                        value = markerName,
+                        onValueChange = {
+                            markerName = it
+                        }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                        label = { Text("Name: ") },
+                        modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                    )
 
-                TextField( // Lisätään kuvaus
-                    value = markerDesc,
-                    onValueChange = {
-                        markerDesc = it
-                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                    label = { Text("Description: ")},
-                    modifier = Modifier.padding(5.dp),
-                    maxLines = 30
-                )
+                    TextField(
+                        // Lisätään kuvaus
+                        value = markerDesc,
+                        onValueChange = {
+                            markerDesc = it
+                        }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                        label = { Text("Description: ") },
+                        modifier = Modifier.padding(5.dp),
+                    )
 
-                Row {
-                    Button( // Peruutusnappi
-                        onClick = {
-                            addMarkerPopUp = false
-                            pauseRecording = false
-                        }
-                    ) { Text("Cancel") }
-
-                    Button( // Hyväksymisnappi
-                        onClick = {
-                            if (markerName.trim() != "") {
-                                addMarker(context, markerName.trim(), markerDesc.trim()) { result ->
-                                    allMarkers.add(result)
-                                }
-                                addMarkerText(context, markerName.trim(), markerDesc.trim()) { result ->
-                                    messageTest = result
-                                } //TODO: POISTA
+                    Row {
+                        Button( // Peruutusnappi
+                            onClick = {
                                 addMarkerPopUp = false
                                 pauseRecording = false
                             }
-                        }
-                    ) { Text("Add") }
+                        ) { Text("Cancel") }
+
+                        Button( // Hyväksymisnappi
+                            onClick = {
+                                if (markerName.trim() != "") {
+                                    addMarker(
+                                        context,
+                                        viewModel,
+                                        markerName.trim(),
+                                        markerDesc.trim()
+                                    ) { result ->
+                                        allMarkers.add(result)
+                                    }
+                                    addMarkerText(
+                                        context,
+                                        viewModel,
+                                        markerName.trim(),
+                                        markerDesc.trim()
+                                    ) { result ->
+                                        messageTest = result
+                                    } //TODO: POISTA
+                                    addMarkerPopUp = false
+                                    pauseRecording = false
+                                }
+                            }
+                        ) { Text("Add") }
+                    }
                 }
             }
         }
@@ -227,64 +259,66 @@ fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
             var markerName by remember { mutableStateOf(selectedMarker!!.name) }
             var markerDesc by remember { mutableStateOf(selectedMarker!!.description) }
 
-            Column { //TODO: Älä käytä samaa koodia, voisiko yhdistää "add marker" kanssa
-                Text(
-                    text = "Edit marker",
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 25.sp,
-                    color = Color(158, 134, 232, 255)
-                )
+            LazyColumn { //TODO: Älä käytä samaa koodia, voisiko yhdistää "add marker" kanssa
+                item {
+                    Text(
+                        text = "Edit marker",
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = Color(158, 134, 232, 255)
+                    )
 
-                TextField( // Lisätään nimi
-                    value = markerName,
-                    onValueChange = {
-                        markerName = it
-                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                    label = { Text("Name: ")},
-                    modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
-                    maxLines = 5
-                )
+                    TextField(
+                        // Lisätään nimi
+                        value = markerName,
+                        onValueChange = {
+                            markerName = it
+                        }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                        label = { Text("Name: ") },
+                        modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                    )
 
-                TextField( // Lisätään kuvaus
-                    value = markerDesc,
-                    onValueChange = {
-                        markerDesc = it
-                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                    label = { Text("Description: ")},
-                    modifier = Modifier.padding(5.dp),
-                    maxLines = 30
-                )
+                    TextField(
+                        // Lisätään kuvaus
+                        value = markerDesc,
+                        onValueChange = {
+                            markerDesc = it
+                        }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                        label = { Text("Description: ") },
+                        modifier = Modifier.padding(5.dp),
+                    )
 
-                Row {
-                    Button( // Peruutusnappi
-                        onClick = {
-                            viewMarker = false
-                            viewMarkerListPopUp = true
-                            selectedMarker = null
-                        }
-                    ) { Text("Cancel") }
-
-                    Button( // Editoinnin hyväksyminen
-                        onClick = {
-                            if (markerName.trim() != "") {
-                                selectedMarker!!.name = markerName
-                                selectedMarker!!.description = markerDesc
+                    Row {
+                        Button( // Peruutusnappi
+                            onClick = {
                                 viewMarker = false
                                 viewMarkerListPopUp = true
                                 selectedMarker = null
                             }
-                        }
-                    ) { Text("Save changes") }
+                        ) { Text("Cancel") }
 
-                    Button( // Poistaa kyseisen alkion kokonaan
-                        onClick = {
-                            allMarkers.remove(selectedMarker)
-                            selectedMarker = null
-                            viewMarker = false
-                            viewMarkerListPopUp = true
-                        }
-                    ) { Text("Delete") }
+                        Button( // Editoinnin hyväksyminen
+                            onClick = {
+                                if (markerName.trim() != "") {
+                                    selectedMarker!!.name = markerName
+                                    selectedMarker!!.description = markerDesc
+                                    viewMarker = false
+                                    viewMarkerListPopUp = true
+                                    selectedMarker = null
+                                }
+                            }
+                        ) { Text("Save changes") }
+
+                        Button( // Poistaa kyseisen alkion kokonaan
+                            onClick = {
+                                allMarkers.remove(selectedMarker)
+                                selectedMarker = null
+                                viewMarker = false
+                                viewMarkerListPopUp = true
+                            }
+                        ) { Text("Delete") }
+                    }
                 }
             }
         }
@@ -296,31 +330,33 @@ fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
     if (viewMarkerListPopUp) {
         Dialog(onDismissRequest = {} /* onDismissRequest = {addMarkerPopUp = false}*/) {
 
-            Column {
-                for (marker in allMarkers) {
-                    Text(
-                        text = marker.name,
-                        color = Color(255, 255, 255),
-                        modifier = Modifier
-                            .clickable(onClick = {
-                                viewMarker = true
-                                viewMarkerListPopUp = false
-                                selectedMarker = marker // asetetaan valittu marker
-                            })
-                            .padding(1.dp)
-                            .border(width = 1.dp, Color(255, 0, 0, 255))
-                            .padding(3.dp)
-                    )
-                }
-                if (allMarkers.isEmpty()) {
-                    Text("No added markers")
-                }
-                Button( // Sulkee näkymän
-                    onClick = {
-                        viewMarkerListPopUp = false
-                        pauseRecording = false
+            LazyColumn {
+                item {
+                    for (marker in allMarkers) {
+                        Text(
+                            text = marker.name,
+                            color = Color(255, 255, 255),
+                            modifier = Modifier
+                                .clickable(onClick = {
+                                    viewMarker = true
+                                    viewMarkerListPopUp = false
+                                    selectedMarker = marker // asetetaan valittu marker
+                                })
+                                .padding(1.dp)
+                                .border(width = 1.dp, Color(255, 0, 0, 255))
+                                .padding(3.dp)
+                        )
                     }
-                ) { Text("Close") }
+                    if (allMarkers.isEmpty()) {
+                        Text("No added markers")
+                    }
+                    Button( // Sulkee näkymän
+                        onClick = {
+                            viewMarkerListPopUp = false
+                            pauseRecording = false
+                        }
+                    ) { Text("Close") }
+                }
             }
         }
     }
@@ -357,16 +393,15 @@ fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
         if (!pauseRecording) {
             while (isActive) {
                 println("Adding new point to list, size before: " + allRoutePoints.size)
-                addPointOnTrack(context) { result ->
+                addPointOnTrack(context, viewModel) { result ->
                     allRoutePoints.add(result)
                 }
                 delay(10_000) // 10 sekunnin viive
             }
-        }
-        else { //TODO: MAHDOLLINEN POISTO
+        } else { //TODO: MAHDOLLINEN POISTO
             println("Recording on pause, not adding new data points while on another screen \n" +
-                    "Adds the current point automatically when recording paused")
-            addPointOnTrack(context) { result ->
+                        "Adds the current point automatically when recording paused")
+            addPointOnTrack(context, viewModel) { result ->
                 allRoutePoints.add(result)
             }
         }
@@ -396,142 +431,148 @@ var allRoutes = mutableListOf<Route>()
  */
 fun addRoute (name: String, description: String, coordinates: List<Coordinate>, markers: MutableList<Marker>) {
     val route = Route(name, description, coordinates, markers)
+    println("Current size: " + allRoutes.size)
     allRoutes.add(route)
 }
 
 //============ Koordinaatit ja polun tallennus
 
-/**
- * Peru koordinaattielementti koordinaattien tallessa pitämiseen
- */
-data class Coordinate(
-    var lat: Double,
-    var lon: Double
-)
+    /**
+     * Perus koordinaattielementti koordinaattien tallessa pitämiseen
+     */
+    data class Coordinate(
+        var lat: Double,
+        var lon: Double
+    )
 
-/**
- * Lisää polulle uuden koordinaatin
- */
-fun addPointOnTrack(context: Context, onResult: (Coordinate) -> Unit) {
-    if (ActivityCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-    ) {
-        println("No location")
+    /**
+     * Lisää polulle uuden koordinaatin
+     */
+    fun addPointOnTrack(context: Context, viewModel: RecordViewModel, onResult: (Coordinate) -> Unit) {
+        // TODO: perm checks are done in RecordScreen
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            println("No location")
+            return
+        }
+
+        val locationClient = viewModel.getLocationClient()
+
+        // Tai .getCurrentLocation(), katso miten toimii TODO
+        locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+            if (location != null) {
+                val currentLat = location.latitude // Hae tähän lat
+                val currentLon = location.longitude // Hae tähän lon
+                val newPoint = Coordinate(currentLat, currentLon)
+
+                println("Point added")
+                onResult(newPoint)
+            } else {
+                println("Location null, no point added in the loop")
+            }
+        }
         return
     }
-
-    // Tai .getCurrentLocation(), katso miten toimii TODO
-    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-        if (location != null) {
-            val currentLat = location.latitude // Hae tähän lat
-            val currentLon = location.longitude // Hae tähän lon
-            val newPoint = Coordinate(currentLat, currentLon)
-
-            println("Point added")
-            onResult(newPoint)
-        }
-        else {
-            println("Location null, no point added in the loop")
-        }
-    }
-    return
-}
 
 //============ Markkerit
 
-/**
- * Perusluokka jolla hoidetaan markkerien ylläpito ja luonti
- */
-data class Marker(
-    var lat: Double,
-    var lon: Double,
-    var name: String,
-    var description: String
-)
+    /**
+     * Perusluokka jolla hoidetaan markkerien ylläpito ja luonti
+     */
+    data class Marker(
+        var lat: Double,
+        var lon: Double,
+        var name: String,
+        var description: String
+    )
 
-/**
- * Luodaan lista markkereista aina yhtä rataa kohden. Tämä
- * Ohjelmassa sinne sisään kun alotetaan nauhottaminen.
- * Sitten kun nauhoittaminen loppuu, markkerien lista tallennetaan
- * luodun radan yhteyteen yhtenä atribuuttina
- */
-var allMarkersOfTrack = mutableListOf<Marker>()
+    /**
+     * Luodaan lista markkereista aina yhtä rataa kohden. Tämä
+     * Ohjelmassa sinne sisään kun alotetaan nauhottaminen.
+     * Sitten kun nauhoittaminen loppuu, markkerien lista tallennetaan
+     * luodun radan yhteyteen yhtenä atribuuttina
+     */
+    var allMarkersOfTrack = mutableListOf<Marker>()
 
-/**
- * Lisätään uusi markkeri luodun luokan avulla
- * Palauttaa datan takaisin synkronisesti napille, jotta oikea
- * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
- * saa sen haettua
- */
-fun addMarker(context: Context, markerName: String, markerDesc: String, onResult: (Marker) -> Unit) {
-    if (ActivityCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-    ) {
-        println("No location")
+    /**
+     * Lisätään uusi markkeri luodun luokan avulla
+     * Palauttaa datan takaisin synkronisesti napille, jotta oikea
+     * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
+     * saa sen haettua
+     */
+    fun addMarker(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (Marker) -> Unit) {
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            println("No location")
+            return
+        }
+
+        val locationClient = viewModel.getLocationClient()
+
+        // Tai .getCurrentLocation(), katso miten toimii TODO
+        locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+            if (location != null) {
+                val currentLat = location.latitude // Hae tähän lat
+                val currentLon = location.longitude // Hae tähän lon
+                val name = markerName // Ota vastaan user input, pakollinen
+                val desc = markerDesc // Ota vastaan user input, ei pakollinen
+                val newMarker = Marker(currentLat, currentLon, name, desc)
+                allMarkersOfTrack.add(newMarker)
+
+                println("Marker added")
+                onResult(newMarker)
+
+            } else {
+                println("Location null, not fetched")
+            }
+        }
         return
     }
 
-    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-        if (location != null) {
-            val currentLat = location.latitude // Hae tähän lat
-            val currentLon = location.longitude // Hae tähän lon
-            val name = markerName // Ota vastaan user input, pakollinen
-            val desc = markerDesc // Ota vastaan user input, ei pakollinen
-            val newMarker = Marker(currentLat, currentLon, name, desc)
-            allMarkersOfTrack.add(newMarker)
-
-            println("Marker added")
-            onResult(newMarker)
-
+    /**
+     * Lisätään uusi markkeri luodun luokan avulla, VANHA, PALAUTTAA TEKSTIN.
+     * TODO: POISTA HETI KUN POISTETAAN TEKSTI-ILMOITUS LISÄYKSISTÄ (Eli se debug apu teksti)
+     * Palauttaa datan takaisin synkronisesti napille, jotta oikea
+     * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
+     * saa sen haettua
+     */
+    fun addMarkerText(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (String) -> Unit) {
+        //var returnLocation = "Returned too early"
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            onResult("Location permission not granted!")
+            return
         }
-        else {
-            println("Location null, not fetched")
-        }
-    }
-    return
-}
 
-/**
- * Lisätään uusi markkeri luodun luokan avulla, VANHA, PALAUTTAA TEKSTIN.
- * TODO: POISTA HETI KUN POISTETAAN TEKSTI-ILMOITUS LISÄYKSISTÄ (Eli se debug apu teksti)
- * Palauttaa datan takaisin synkronisesti napille, jotta oikea
- * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
- * saa sen haettua
- */
-fun addMarkerText(context: Context, markerName: String, markerDesc: String, onResult: (String) -> Unit) {
-    //var returnLocation = "Returned too early"
-    if (ActivityCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-    ) {
-        onResult("Location permission not granted!")
+        val locationClient = viewModel.getLocationClient()
+
+        // Tai .getCurrentLocation(), katso miten toimii TODO
+        locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+            if (location != null) {
+                val currentLat = location.latitude // Hae tähän lat
+                val currentLon = location.longitude // Hae tähän lon
+                val name = markerName // Ota vastaan user input, pakollinen
+                val desc = markerDesc // Ota vastaan user input, ei pakollinen
+
+                onResult("Lat: " + currentLat + "\nLon: " + currentLon + "\nMarkers added: " + allMarkersOfTrack.size
+                            + "\nMarker name: " + name)
+
+            } else {
+                onResult("Location null, nothing added")
+            }
+        }
         return
     }
-
-    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-        if (location != null) {
-            val currentLat = location.latitude // Hae tähän lat
-            val currentLon = location.longitude // Hae tähän lon
-            val name = markerName // Ota vastaan user input, pakollinen
-            val desc = markerDesc // Ota vastaan user input, ei pakollinen
-
-            onResult("Lat: " + currentLat + "\nLon: " + currentLon + "\nMarkers added: " + allMarkersOfTrack.size
-                    + "\nMarker name: " + name)
-
-        }
-        else {
-            onResult("Location null, nothing added")
-        }
-    }
-    return
-}
-
-}
+//}
