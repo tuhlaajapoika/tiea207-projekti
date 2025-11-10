@@ -5,24 +5,24 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import tiea207.projekti.services.trails.Trail
-import tiea207.projekti.services.trails.TrailDao
+import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.ui.DiceState
 import kotlin.random.Random
 
 /**
  * A ViewModel that handles the state of ListScreen.
  *
- * @param trailDao database interface
+ * @param lipasTrailDao database interface
  */
 class TrailsListViewModel(
-    private val trailDao: TrailDao
+    private val lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
 
     // Expose screen UI state
     private val _uiState = MutableStateFlow(DiceState())
     val uiState: StateFlow<DiceState> = _uiState.asStateFlow()
-    val trails: List<Trail> = emptyList()
+    val lipasTrails: List<LipasTrail> = emptyList()
 
     // Left as reference if something is needed during ViewModel init.
 //    init {

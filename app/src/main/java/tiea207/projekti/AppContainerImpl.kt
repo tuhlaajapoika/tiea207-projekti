@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.lipas.LipasHttpClient
-import tiea207.projekti.services.trails.TrailDao
+import tiea207.projekti.services.trails.LipasTrailDao
 
 /**
  * Default container class that implements AppContainer.
@@ -35,30 +35,27 @@ class AppContainerImpl(private val context: Context) : AppContainer {
             .build()
             .also { db ->
                 // Trigger the one-time data population.
-                prepopulateDatabase(db.trailDao())
+                prepopulateDatabase(db.lipasTrailDao())
             }
     }
 
     /**
      * Provides the TrailDao directly, obtained from the database instance.
      */
-    override val trailDao: TrailDao by lazy {
-        db.trailDao()
+    override val lipasTrailDao: LipasTrailDao by lazy {
+        db.lipasTrailDao()
     }
 
     /**
      * Checks if the database is empty and populates it from the network if needed.
      */
-    private fun prepopulateDatabase(trailDao: TrailDao) {
+    private fun prepopulateDatabase(lipasTrailDao: LipasTrailDao) {
         // A dedicated CoroutineScope that lives with the container.
         // Dispatchers.IO prevents blocking the main thread.
         CoroutineScope(Dispatchers.IO).launch {
-            if (trailDao.getAll().isEmpty()) {
-                // Pass context to delete the db correctly.
-                //context.applicationContext.deleteDatabase("db")
-                val httpClient = LipasHttpClient(db)
-                httpClient.populateTrailDatabase()
-            }
+            context.applicationContext.deleteDatabase("db") // TODO: comment out if it doesn't cause issues
+            val httpClient = LipasHttpClient(db)
+            httpClient.populateTrailDatabase()
         }
     }
 }
