@@ -1,4 +1,4 @@
-package tiea207.projekti
+package tiea207.projekti.feature.markers
 
 import android.Manifest
 import android.content.Context
