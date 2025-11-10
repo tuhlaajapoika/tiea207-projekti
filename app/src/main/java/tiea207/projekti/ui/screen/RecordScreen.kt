@@ -123,6 +123,8 @@ internal fun RecordScreen(
                 selectedTrail = selectedTrail,
                 focusManager = focusManager
             )
+
+            // Markers
             BaseControl(context, viewModel)
         } else {
             // PERMISSIONS NOT GRANTED

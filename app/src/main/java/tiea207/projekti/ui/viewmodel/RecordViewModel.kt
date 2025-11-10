@@ -27,7 +27,6 @@ import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinate
 import tiea207.projekti.feature.markers.Marker
-import tiea207.projekti.feature.markers.MarkersState
 import tiea207.projekti.services.trails.TrailDao
 
 /**
@@ -99,8 +98,8 @@ class RecordViewModel(
     //===== MARKERS
     val allRoutePoints = mutableStateListOf<Coordinate>()
     val allMarkers = mutableStateListOf<Marker>()
-    private var _showAddingRoute = MutableStateFlow(MarkersState())
-    val showAddingRoute = _showAddingRoute.asStateFlow()
+    private var _showAddingRoute = MutableStateFlow(false)
+    val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
     //===== MARKERS END
 
     // Companion object to define initial states for GoogleMap.
@@ -183,12 +182,8 @@ class RecordViewModel(
         getInitialLocation()
     }
 
-    fun changeMarkersState() {
-        _showAddingRoute.update { currentState ->
-            currentState.copy(
-                markersToggled = !currentState.markersToggled
-            )
-        }
+    fun toggleShowAddMarkers() {
+        _showAddingRoute.value = !_showAddingRoute.value
     }
 
     internal fun getInitialLocation() {

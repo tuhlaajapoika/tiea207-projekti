@@ -6,17 +6,20 @@ import android.content.pm.PackageManager
 import android.location.Location
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,30 +46,31 @@ import tiea207.projekti.ui.viewmodel.RecordViewModel
 fun BaseControl(context: Context, viewModel: RecordViewModel) {
     //val locationClient = viewModel.getLocationClient()
 
-    val showMarkers =
-        viewModel.showAddingRoute.collectAsStateWithLifecycle().value.markersToggled
+    val showMarkers by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
 
     if (!showMarkers) {
-        Button(
+        FloatingActionButton(
             onClick = {
-                viewModel.changeMarkersState()
-                //showMarkers = true
+                viewModel.toggleShowAddMarkers() // true
             },
-            Modifier.padding(top = 700.dp)
+            Modifier.padding(bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding())
         ) { Text("Start recording") }
     } else { //TAI if (showMarkers), mutta 'else' nätimpi
-        MarkerControl(context,
+        MarkerControl(
+            Modifier.padding(
+                bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
+            ),
+            context,
             viewModel,
             stopRecording = {
-                viewModel.changeMarkersState()
-                //showMarkers = false
+                viewModel.toggleShowAddMarkers() // false
             }
         )
     }
 }
 
 @Composable
-fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: () -> Unit ) {
+fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewModel, stopRecording: () -> Unit ) {
     var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 
     //val allRoutePoints = remember { mutableStateListOf<Coordinate>() }
@@ -85,28 +89,34 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
     var pauseRecording by remember { mutableStateOf(false) }
     //val scheduler = Executors.newScheduledThreadPool(1) //TODO: POISTA
 
-    Button( // Lisää markkerin
+    FloatingActionButton( // Lisää markkerin
         onClick = {
             addMarkerPopUp = true
             pauseRecording = true},
         //scheduler.shutdown()}, TODO, POISTA
-        Modifier.padding(top = 100.dp)
+        modifier.padding(
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 200.dp
+        )
     ) { Text("Add Marker") }
 
-    Button( // Avaa listauksen lisätyistä markkereista
+    FloatingActionButton( // Avaa listauksen lisätyistä markkereista
         onClick = {
             viewMarkerListPopUp = true
             pauseRecording = true},
         //scheduler.shutdown()}, TODO, POISTA
-        Modifier.padding(top = 500.dp)
+        modifier.padding(
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 100.dp
+        )
     ) { Text("View Marker List") }
 
-    Button( // Lopettaa tallentamisen
+    FloatingActionButton( // Lopettaa tallentamisen
         onClick = {
             addRoutePopUp = true
             pauseRecording = true},
         //scheduler.shutdown()}, TODO, POISTA
-        Modifier.padding(top = 700.dp)
+        modifier.padding(
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        )
     ) { Text("Finish Recording")}
 
     /**
@@ -128,23 +138,25 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
                         color = Color(158, 134, 232, 255)
                     )
 
-                    TextField( // Lisätään nimi
+                    TextField(
+                        // Lisätään nimi
                         value = routeName,
                         onValueChange = {
                             routeName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Name: ") },
-                        modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                        modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
                         //maxLines = 5
                     )
 
-                    TextField( // Lisätään kuvaus
+                    TextField(
+                        // Lisätään kuvaus
                         value = routeDesc,
                         onValueChange = {
                             routeDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Description: ") },
-                        modifier = Modifier.padding(5.dp),
+                        modifier = Modifier.padding(8.dp),
                         //maxLines = 30
                     )
 
@@ -200,7 +212,7 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
                             markerName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Name: ") },
-                        modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                        modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
                     )
 
                     TextField(
@@ -210,7 +222,7 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Description: ") },
-                        modifier = Modifier.padding(5.dp),
+                        modifier = Modifier.padding(8.dp),
                     )
 
                     Row {
@@ -276,7 +288,7 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
                             markerName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Name: ") },
-                        modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                        modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
                     )
 
                     TextField(
@@ -286,7 +298,7 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Description: ") },
-                        modifier = Modifier.padding(5.dp),
+                        modifier = Modifier.padding(8.dp),
                     )
 
                     Row {
@@ -363,8 +375,9 @@ fun MarkerControl(context: Context, viewModel: RecordViewModel, stopRecording: (
 
     Text( //TODO: POISTA
         text = messageTest,
-        modifier = Modifier
-            .padding(top = 300.dp)
+        modifier = Modifier.padding(
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        )
         //.clickable(onClick = { viewMarkerListPopUp = true })
     )
 
