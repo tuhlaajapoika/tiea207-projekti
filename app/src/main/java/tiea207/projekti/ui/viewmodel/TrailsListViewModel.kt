@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
-import tiea207.projekti.ui.DiceState
 
 /**
  * A ViewModel that handles the state of ListScreen.
@@ -19,10 +18,6 @@ import tiea207.projekti.ui.DiceState
 class TrailsListViewModel(
     private val lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
-
-    // Expose screen UI state
-    private val _uiState = MutableStateFlow(DiceState())
-    val uiState: StateFlow<DiceState> = _uiState.asStateFlow()
 
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
