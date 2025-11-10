@@ -1,6 +1,7 @@
 package tiea207.projekti
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -54,8 +55,12 @@ class AppContainerImpl(private val context: Context) : AppContainer {
         // Dispatchers.IO prevents blocking the main thread.
         CoroutineScope(Dispatchers.IO).launch {
             context.applicationContext.deleteDatabase("db") // TODO: comment out if it doesn't cause issues
-            val httpClient = LipasHttpClient(db)
-            httpClient.populateTrailDatabase()
+            try {
+                val httpClient = LipasHttpClient(db)
+                httpClient.populateTrailDatabase()
+            } catch (e: Exception) {
+                Log.e("HTTP", "Failed to populate LipasTrail Database", e)
+            }
         }
     }
 }
