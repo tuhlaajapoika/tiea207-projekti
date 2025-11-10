@@ -1,12 +1,14 @@
 package tiea207.projekti
 
 import com.google.android.gms.location.FusedLocationProviderClient
-import tiea207.projekti.services.users.UsersDatabaseHelper
+import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.trails.TrailDao
 
 /**
- * A container to share dependencies across the application.
+ * An interface for the container to share dependencies across the application.
  */
 interface AppContainer {
     val locationClient: FusedLocationProviderClient
-    val database: UsersDatabaseHelper
+    val db: AppDatabase
+    val trailDao: TrailDao
 }

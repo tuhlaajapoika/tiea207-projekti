@@ -60,7 +60,7 @@ data class TestTrail(
 //}
 
 
-data class DiceUiState(
+data class DiceState(
     val firstDieValue: Int? = null,
     val secondDieValue: Int? = null,
     val numberOfRolls: Int = 0

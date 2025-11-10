@@ -8,7 +8,7 @@ import tiea207.projekti.MainApplication
 /**
  * ViewModelFactory object that provides container variables to UI layer.
  *
- * NOTE: Early implementation, needs testing.
+ * This is a manual method compared to Hilt dependency injector which handles ViewModelFactory etc.
  */
 object ViewModelFactory : ViewModelProvider.Factory {
 
@@ -18,8 +18,15 @@ object ViewModelFactory : ViewModelProvider.Factory {
             checkNotNull(extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) as MainApplication
         val container = application.container
 
+        // When RecordViewModel is requested...
         if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
             return RecordViewModel(locationClient = container.locationClient) as T
+        }
+
+        // When TrailsListViewModel is requested...
+        if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return TrailsListViewModel(trailDao = container.trailDao) as T
         }
 
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

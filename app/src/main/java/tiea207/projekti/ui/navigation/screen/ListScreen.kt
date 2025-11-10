@@ -1,6 +1,7 @@
 package tiea207.projekti.ui.navigation.screen
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -20,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.ui.theme.ProjektiTheme
-import tiea207.projekti.ui.viewmodel.DiceUiState
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
+import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
  * Composable that displays the main UI content for List screen.
@@ -29,25 +30,31 @@ import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 @Composable
 internal fun ListScreen(
     modifier: Modifier = Modifier,
-    viewModel: TrailsListViewModel = viewModel()
+    viewModel: TrailsListViewModel = viewModel(
+        factory = ViewModelFactory
+    )
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
     LazyColumn(
         modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        // TODO: iterate items, see bikes example below
-        item { DiceRow(modifier, uiState) }
+        // TODO: iterate trail items, see bikes example below
+        item { DiceRow(modifier = Modifier, viewModel) }
     }
 }
 
 @Composable
 fun DiceRow(
     modifier: Modifier = Modifier,
-    uiState: DiceUiState
+    viewModel: TrailsListViewModel = viewModel()
 ) {
-    Card(modifier = Modifier.padding(8.dp)) { //onClick =
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Card(
+        modifier = Modifier.padding(8.dp),
+        onClick = { viewModel.rollDice() }
+    ) {
         Column(modifier = modifier.padding(16.dp)) {
             Text(text = "First Dice: ${uiState.firstDieValue}")
             Text(text = "Second Dice: ${uiState.secondDieValue}")
