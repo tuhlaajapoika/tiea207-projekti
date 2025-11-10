@@ -34,7 +34,7 @@ class LipasHttpClient(private val db: AppDatabase) {
         return page
     }
 
-    suspend fun getPage(pageNumber: Int, pageSize: Int): LipasResponse {
+    suspend fun getPage(pageNumber: Int = 1, pageSize: Int = 50): LipasResponse {
         val page: LipasResponse = httpClient
             .get(
                 "https://api.lipas.fi/v2/sports-sites?" +
@@ -55,7 +55,8 @@ class LipasHttpClient(private val db: AppDatabase) {
                     name = sportSite.name,
                     properties = sportSite.properties,
                     location = sportSite.location,
-                    owner = sportSite.owner
+                    owner = sportSite.owner,
+                    favourite = false,
                 )
             }
             sleep(500)

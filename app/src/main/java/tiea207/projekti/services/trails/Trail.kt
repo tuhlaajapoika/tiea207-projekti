@@ -12,5 +12,6 @@ data class Trail(
     @ColumnInfo(name = "name") val name: String?,
     @ColumnInfo(name = "properties") val properties: Properties?,
     @ColumnInfo(name = "location") val location: Location?,
-    @ColumnInfo(name = "owner") val owner: String?
+    @ColumnInfo(name = "owner") val owner: String?,
+    @ColumnInfo(name = "favourite") val favourite: Boolean?
 )
