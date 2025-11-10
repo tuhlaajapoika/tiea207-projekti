@@ -20,13 +20,18 @@ object ViewModelFactory : ViewModelProvider.Factory {
 
         // When RecordViewModel is requested...
         if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
-            return RecordViewModel(locationClient = container.locationClient) as T
+            return RecordViewModel(
+                locationClient = container.locationClient,
+                trailDao = container.trailDao
+            ) as T
         }
 
         // When TrailsListViewModel is requested...
         if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return TrailsListViewModel(trailDao = container.trailDao) as T
+            return TrailsListViewModel(
+                trailDao = container.trailDao
+            ) as T
         }
 
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

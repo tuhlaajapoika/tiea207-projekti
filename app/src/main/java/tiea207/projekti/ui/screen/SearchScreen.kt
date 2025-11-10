@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation.screen
+package tiea207.projekti.ui.screen
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement

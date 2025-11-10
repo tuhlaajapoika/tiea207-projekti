@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.services.trails.TrailDao
 import tiea207.projekti.ui.DiceState
 import kotlin.random.Random
@@ -21,11 +22,11 @@ class TrailsListViewModel(
     // Expose screen UI state
     private val _uiState = MutableStateFlow(DiceState())
     val uiState: StateFlow<DiceState> = _uiState.asStateFlow()
+    val trails: List<Trail> = emptyList()
 
     // Left as reference if something is needed during ViewModel init.
 //    init {
 //        // This init block runs ONCE when the ViewModel is created.
-//        doSomething()
 //    }
 
     // Handle business logic

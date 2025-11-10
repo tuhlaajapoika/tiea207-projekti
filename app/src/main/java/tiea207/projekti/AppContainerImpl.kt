@@ -55,7 +55,7 @@ class AppContainerImpl(private val context: Context) : AppContainer {
         CoroutineScope(Dispatchers.IO).launch {
             if (trailDao.getAll().isEmpty()) {
                 // Pass context to delete the db correctly.
-                context.deleteDatabase("db") // TODO: might cause race conditions? If so, let Room handle creation.
+                //context.applicationContext.deleteDatabase("db")
                 val httpClient = LipasHttpClient(db)
                 httpClient.populateTrailDatabase()
             }

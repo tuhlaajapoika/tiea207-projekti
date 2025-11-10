@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation.screen
+package tiea207.projekti.ui.screen
 
 import android.Manifest
 import android.content.pm.PackageManager

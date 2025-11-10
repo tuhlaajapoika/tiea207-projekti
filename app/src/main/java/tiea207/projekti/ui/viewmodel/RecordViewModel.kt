@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import tiea207.projekti.services.trails.TrailDao
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -22,7 +23,8 @@ import kotlinx.coroutines.tasks.await
  * @param locationClient App's main location client provider
  */
 class RecordViewModel(
-    private val locationClient: FusedLocationProviderClient
+    private val locationClient: FusedLocationProviderClient,
+    private val trailDao: TrailDao
 ) : ViewModel() {
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
@@ -56,11 +58,25 @@ class RecordViewModel(
     }
 
     // Left as reference if something is needed during ViewModel init.
-//    init {
-//        // This init block runs ONCE when the ViewModel is created.
-//        doSomething()
-//        // Do not call getInitialLocation() here as it resets the camera position.
-//    }
+    init {
+        // This init block runs ONCE when the ViewModel is created.
+        testDb()
+        // Do not call getInitialLocation() here as it resets the camera position.
+    }
+
+    fun testDb() {
+        viewModelScope.launch {
+            try {
+                val trail_iterator = trailDao.getAll().listIterator()
+                val entry = trail_iterator.next()
+                Log.i("TrailsListViewModel", "First db entry: $entry")
+            } catch (e: Exception) {
+                // Handle other potential exceptions.
+                // For now, just set the default position
+                Log.e("TrailsListViewModel", "Failed: db error", e)
+            }
+        }
+    }
 
     @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     internal fun getInitialLocation() {

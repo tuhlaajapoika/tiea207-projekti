@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation.screen
+package tiea207.projekti.ui.screen
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +39,6 @@ internal fun ListScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // TODO: iterate trail items, see bikes example below
         item { DiceRow(modifier = Modifier, viewModel) }
     }
 }
@@ -71,33 +70,3 @@ fun PreviewListScreen() {
         ListScreen(modifier = Modifier)
     }
 }
-
-//@Composable
-//fun BikeListScreen(viewModel: TrailsListViewModel = TrailsListViewModel()) {
-//    val bikes by viewModel.bikes.collectAsState()
-//    LazyColumn(modifier = Modifier.fillMaxSize()) {
-//        items(bikes) { bike ->
-//            BikeRow(bike)
-//        }
-//    }
-//}
-//@Composable
-//fun BikeRow(bike: Bike) {
-//    Card(
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .padding(8.dp),
-//        elevation = 4.dp
-//    ) {
-//        Column(modifier = Modifier.padding(16.dp)) {
-//            Text(text = bike.name, style = MaterialTheme.typography.h6)
-//            Text(text = "Battery: ${bike.batteryLevel}%")
-//            Text(text = "Meters: ${bike.meters}")
-//        }
-//    }
-//}
-//@Preview(showBackground = true)
-//@Composable
-//fun PreviewBikeListScreen() {
-//    BikeListScreen()
-//}
