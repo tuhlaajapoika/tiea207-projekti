@@ -1,8 +1,6 @@
 package tiea207.projekti.ui.viewmodel
 
-import android.Manifest
 import android.util.Log
-import androidx.annotation.RequiresPermission
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -32,18 +30,23 @@ class RecordViewModel(
 
     // MapProperties for GoogleMap()
     // It's needed for enabling location overlay: myLocationButton, blue location indicator etc.
-    private val _mapProperties = MutableStateFlow(MapProperties()) // default props
+    private val _mapProperties = MutableStateFlow(INITIAL_MAP_PROPERTIES) // default props
     val mapProperties = _mapProperties.asStateFlow()
 
-    private val _mapUiSettings = MutableStateFlow(
-        MapUiSettings(
+    private val _mapUiSettings = MutableStateFlow(INITIAL_MAP_UI_SETTINGS)
+    val mapUiSettings = _mapUiSettings.asStateFlow()
+
+    // Companion object to define initial states for GoogleMap.
+    // Provides smoother app launch in certain situations, similar to `initialValue = emptyList()`
+    companion object {
+        val INITIAL_MAP_UI_SETTINGS = MapUiSettings(
             zoomControlsEnabled = true,
             rotationGesturesEnabled = true,
             compassEnabled = true,
             myLocationButtonEnabled = true
         )
-    )
-    val mapUiSettings = _mapUiSettings.asStateFlow()
+        val INITIAL_MAP_PROPERTIES = MapProperties()
+    }
 
     /**
      * Enables the location layer and fetches the initial position.

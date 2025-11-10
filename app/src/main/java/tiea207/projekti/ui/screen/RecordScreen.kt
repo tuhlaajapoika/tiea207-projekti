@@ -131,8 +131,8 @@ private fun GoogleMapView(
     viewModel: RecordViewModel
 ) {
     val cameraPositionState = viewModel.cameraPositionState
-    val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle()
-    val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle()
+    val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
+    val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
 
     // TODO: Test compatibility with other UI elements such as SearchBar.
     GoogleMap(
