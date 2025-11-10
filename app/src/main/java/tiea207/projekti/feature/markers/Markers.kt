@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,29 +27,133 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 //============================================================================== Compose elementit
 @Composable
-fun NewButton(context: Context) {
-    var messageTest by remember { mutableStateOf("No location yet") }
+fun BaseControl(context: Context){
+    var showMarkers by remember { mutableStateOf(false) }
+
+    if(!showMarkers) {
+        Button(
+            onClick = {
+                showMarkers = true
+            },
+            Modifier.padding(top = 700.dp)
+        ) { Text("Start recording") }
+    }
+
+    else{ //TAI if (showMarkers), mutta 'else' nätimpi
+        MarkerControl(context,
+            stopRecording = {
+                showMarkers = false
+            }
+        )
+    }
+}
+
+@Composable
+fun MarkerControl(context: Context, stopRecording: () -> Unit ) {
+    var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
+
+    val allRoutePoints = remember { mutableStateListOf<Coordinate>() }
 
     var addMarkerPopUp by remember { mutableStateOf(false) }
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
     var viewMarker by remember { mutableStateOf(false) }
+    var addRoutePopUp by remember { mutableStateOf(false) }
 
+    // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
     val allMarkers = remember { mutableStateListOf<Marker>() }
     var selectedMarker by remember { mutableStateOf<Marker?>(null) }
     // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä
 
-    Button(
-        onClick = { addMarkerPopUp = true},
+    var pauseRecording by remember { mutableStateOf(false) }
+    //val scheduler = Executors.newScheduledThreadPool(1) //TODO: POISTA
+
+    Button( // Lisää markkerin
+        onClick = {
+            addMarkerPopUp = true
+            pauseRecording = true},
+        //scheduler.shutdown()}, TODO, POISTA
         Modifier.padding(top = 100.dp)
     ) { Text("Add Marker") }
 
-    Button(
-        onClick = { viewMarkerListPopUp = true},
+    Button( // Avaa listauksen lisätyistä markkereista
+        onClick = {
+            viewMarkerListPopUp = true
+            pauseRecording = true},
+        //scheduler.shutdown()}, TODO, POISTA
         Modifier.padding(top = 500.dp)
     ) { Text("View Marker List") }
+
+    Button( // Lopettaa tallentamisen
+        onClick = {
+            addRoutePopUp = true
+            pauseRecording = true},
+        //scheduler.shutdown()}, TODO, POISTA
+        Modifier.padding(top = 700.dp)
+    ) { Text("Finish Recording")}
+
+    /**
+     * TODO: Voisiko tämän siistiä tai yhdistää markkerien lisäämisen/muokkaamisen kanssa
+     * Sillä nyt menee aika paljon samaa molemmissa. Eroavat reknteeltaan mutta silti
+     */
+    if (addRoutePopUp) {
+        Dialog( onDismissRequest = {} /* onDismissRequest = {addRoutePopUp = false}*/){ // Ei voi sulkea vahingossa
+            var routeName by remember { mutableStateOf("")}
+            var routeDesc by remember { mutableStateOf("")}
+
+            Column {
+                Text(
+                    text = "Add route",
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 25.sp,
+                    color = Color(158, 134, 232, 255)
+                )
+
+                TextField( // Lisätään nimi
+                    value = routeName,
+                    onValueChange = {
+                        routeName = it
+                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                    label = { Text("Name: ")},
+                    modifier = Modifier.padding(5.dp), //TODO: Kts. verticalScroll
+                    maxLines = 5
+                )
+
+                TextField( // Lisätään kuvaus
+                    value = routeDesc,
+                    onValueChange = {
+                        routeDesc = it
+                    }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
+                    label = { Text("Description: ")},
+                    modifier = Modifier.padding(5.dp),
+                    maxLines = 30
+                )
+
+                Row {
+                    Button( // Peruutusnappi
+                        onClick = {
+                            addRoutePopUp = false
+                            pauseRecording = false
+                        }
+                    ) { Text("Cancel") }
+
+                    Button( // Hyväksymisnappi
+                        onClick = {
+                            if (routeName.trim() != "") {
+                                addRoute(routeName.trim(), routeDesc.trim(), allRoutePoints, allMarkers)
+                                stopRecording() // Lopettaa tallentamisen ja palautuu kokonaan alkuperäiseen näkymään
+                            }
+                        }
+                    ) { Text("Add") }
+                }
+            }
+        }
+    }
 
     /**
      * Avaa popupin lisäämistä varten ja lisää markkerin listaan
@@ -89,7 +194,10 @@ fun NewButton(context: Context) {
 
                 Row {
                     Button( // Peruutusnappi
-                        onClick = { addMarkerPopUp = false }
+                        onClick = {
+                            addMarkerPopUp = false
+                            pauseRecording = false
+                        }
                     ) { Text("Cancel") }
 
                     Button( // Hyväksymisnappi
@@ -100,8 +208,9 @@ fun NewButton(context: Context) {
                                 }
                                 addMarkerText(context, markerName.trim(), markerDesc.trim()) { result ->
                                     messageTest = result
-                                }
+                                } //TODO: POISTA
                                 addMarkerPopUp = false
+                                pauseRecording = false
                             }
                         }
                     ) { Text("Add") }
@@ -166,9 +275,9 @@ fun NewButton(context: Context) {
                                 selectedMarker = null
                             }
                         }
-                    ) { Text("Edit") }
+                    ) { Text("Save changes") }
 
-                    Button( // Postaa kyseisen alkion kokonaan
+                    Button( // Poistaa kyseisen alkion kokonaan
                         onClick = {
                             allMarkers.remove(selectedMarker)
                             selectedMarker = null
@@ -191,7 +300,7 @@ fun NewButton(context: Context) {
                 for (marker in allMarkers) {
                     Text(
                         text = marker.name,
-                        color = Color(255,255,255),
+                        color = Color(255, 255, 255),
                         modifier = Modifier
                             .clickable(onClick = {
                                 viewMarker = true
@@ -203,54 +312,135 @@ fun NewButton(context: Context) {
                             .padding(3.dp)
                     )
                 }
-                Button( // Sulkee näkymän
-                    onClick = {
-                        viewMarkerListPopUp = false
-                    }
-                ) { Text("Close") }
-            }
-            /*
-            var currentMarker = 0
-            val totalMarkers = listLength()
-
-            Column {
-                while (currentMarker < totalMarkers) {
-                    val addedMarker = listElement(currentMarker)
-                    currentMarker++
-
-                    Text(
-                        text = "Name: "+ addedMarker.name + "\nLat: " + addedMarker.lat
-                               + "\nLon: " + addedMarker.lon,
-                        color = Color(255,255,255),
-                        modifier = Modifier
-                            .clickable(onClick = {
-                                viewMarker = true
-                                viewMarkerListPopUp = false
-                            })
-                            .padding(1.dp)
-                            .border(width = 1.dp, Color(255, 0, 0, 255))
-                            .padding(3.dp)
-                    )
+                if (allMarkers.isEmpty()) {
+                    Text("No added markers")
                 }
                 Button( // Sulkee näkymän
                     onClick = {
                         viewMarkerListPopUp = false
+                        pauseRecording = false
                     }
                 ) { Text("Close") }
             }
-             */
         }
     }
 
-    Text(
+    Text( //TODO: POISTA
         text = messageTest,
         modifier = Modifier
             .padding(top = 300.dp)
         //.clickable(onClick = { viewMarkerListPopUp = true })
     )
+
+    //======================= ALLA LÖYTYY TÄLLÄ HTEKELLÄ MENEVÄ LOOPPERI
+
+    /* TODO: VANHA SCHEDULERILL, EI OK
+    if(!pauseRecording){ //TODO: POISTA, ei schedulereitä composessa, rikkoo logiikan
+        scheduler.scheduleWithFixedDelay({
+            println("Adding new point to list, size before: " + allRoutePoints.size)
+            addPointOnTrack(context) { result ->
+                allRoutePoints.add(result)
+            }
+        }, 0, 10, TimeUnit.SECONDS)
+    }
+    else { // TODO: TÄMÄN VOI MAHD. POISTAA, RIIPPUU TARVITSEEKO TALLETTAA PISTETTÄ NÄKYMÄN VAIHTUESSA
+           // sillä tallentaa tuon kun näkymä suletaan
+        println("Recording on pause, not adding new data points while on another screen \n" +
+                "Adds the current point automatically when recording paused")
+        addPointOnTrack(context) { result ->
+            allRoutePoints.add(result)
+        }
+    }
+    */
+
+    LaunchedEffect(pauseRecording) {
+        if (!pauseRecording) {
+            while (isActive) {
+                println("Adding new point to list, size before: " + allRoutePoints.size)
+                addPointOnTrack(context) { result ->
+                    allRoutePoints.add(result)
+                }
+                delay(10_000) // 10 sekunnin viive
+            }
+        }
+        else { //TODO: MAHDOLLINEN POISTO
+            println("Recording on pause, not adding new data points while on another screen \n" +
+                    "Adds the current point automatically when recording paused")
+            addPointOnTrack(context) { result ->
+                allRoutePoints.add(result)
+            }
+        }
+    }
 }
 
 //============================================================ Kotlin elementit
+//============ Itse polut ja niiden tallentamisensa
+data class Route(
+    var name: String, //nimi
+    //var length: Double, //pituus kilometreissä tai metreissä
+    //var time: Double, //reitillä käytetty aika
+    var description: String, //kuvaus
+    var coordinates: List<Coordinate>, //kaikki tallennetut koordinaatit, ei voi muokata
+    var markers: MutableList<Marker> //kaikki lisätyt markkerit, voidaan muokata
+)
+
+/**
+ * Kaikki radat, tässä vain testinä jotta tallennusta saa testattua.
+ * TODO: Laita oikea tallennuspaikka sitten kun selvää minkä alle ja missä muodossa
+ */
+var allRoutes = mutableListOf<Route>()
+
+/**
+ * Lisää uuden radan kaikkiin ratoihin
+ * TODO: Laita oikea paikka jonne tallennetaan ja oikea muoto kun tuo selvää
+ */
+fun addRoute (name: String, description: String, coordinates: List<Coordinate>, markers: MutableList<Marker>) {
+    val route = Route(name, description, coordinates, markers)
+    allRoutes.add(route)
+}
+
+//============ Koordinaatit ja polun tallennus
+
+/**
+ * Peru koordinaattielementti koordinaattien tallessa pitämiseen
+ */
+data class Coordinate(
+    var lat: Double,
+    var lon: Double
+)
+
+/**
+ * Lisää polulle uuden koordinaatin
+ */
+fun addPointOnTrack(context: Context, onResult: (Coordinate) -> Unit) {
+    if (ActivityCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        println("No location")
+        return
+    }
+
+    // Tai .getCurrentLocation(), katso miten toimii TODO
+    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+        if (location != null) {
+            val currentLat = location.latitude // Hae tähän lat
+            val currentLon = location.longitude // Hae tähän lon
+            val newPoint = Coordinate(currentLat, currentLon)
+
+            println("Point added")
+            onResult(newPoint)
+        }
+        else {
+            println("Location null, no point added in the loop")
+        }
+    }
+    return
+}
+
+//============ Markkerit
 
 /**
  * Perusluokka jolla hoidetaan markkerien ylläpito ja luonti
@@ -277,8 +467,6 @@ var allMarkersOfTrack = mutableListOf<Marker>()
  * saa sen haettua
  */
 fun addMarker(context: Context, markerName: String, markerDesc: String, onResult: (Marker) -> Unit) {
-    //var returnLocation = "Returned too early"
-
     if (ActivityCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -301,6 +489,9 @@ fun addMarker(context: Context, markerName: String, markerDesc: String, onResult
             println("Marker added")
             onResult(newMarker)
 
+        }
+        else {
+            println("Location null, not fetched")
         }
     }
     return
@@ -336,6 +527,11 @@ fun addMarkerText(context: Context, markerName: String, markerDesc: String, onRe
                     + "\nMarker name: " + name)
 
         }
+        else {
+            onResult("Location null, nothing added")
+        }
     }
     return
+}
+
 }
