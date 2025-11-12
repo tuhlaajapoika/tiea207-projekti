@@ -1,12 +1,7 @@
 package tiea207.projekti.ui.screen
 
 import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -57,6 +52,7 @@ internal fun RecordScreen(
         factory = ViewModelFactory
     )
 ) {
+    var selectedSite: SportSite? by remember { mutableStateOf(null) } // TODO: selectedSite ViewModeliin
     val context = LocalContext.current
 
     // TODO: Move to ViewModel? Runs everytime user navigates back to this screen.
@@ -98,10 +94,47 @@ internal fun RecordScreen(
     // Build UI based on the `hasPermissions` state
     Box(modifier = modifier) {
         if (hasPermissions) {
+            SearchBarCompose(
+                modifier = Modifier,
+                onPlaceSelected = { site -> // TODO: refaktorointi ViewModelia varten?
+                    selectedSite = site
+                    site.location.geometries.features.firstOrNull()?.geometry?.coordinates?.let { coords ->
+                        if (coords.size >= 2) {
+                            val longitude = (coords[0][0] as? Number)?.toDouble()
+                            val latitude = (coords[0][1] as? Number)?.toDouble()
+
+                            if (latitude != null && longitude != null) {
+                                val siteLatLng = LatLng(latitude, longitude)
+                                cameraPositionState.position =
+                                    CameraPosition.fromLatLngZoom(siteLatLng, 15f)
+                            }
+                        }
+                    }
+                }
+            )
             // PERMISSIONS GRANTED
             GoogleMapView(
                 modifier = Modifier.fillMaxSize(),
-                viewModel = viewModel
+                viewModel = viewModel,
+                selectedSite = selectedSite
+            )
+            SearchBarCompose(
+                modifier = Modifier,
+                onPlaceSelected = { site -> // TODO: refaktorointi ViewModelia varten?
+                    selectedSite = site
+                    site.location.geometries.features.firstOrNull()?.geometry?.coordinates?.let { coords ->
+                        if (coords.size >= 2) {
+                            val longitude = (coords[0][0] as? Number)?.toDouble()
+                            val latitude = (coords[0][1] as? Number)?.toDouble()
+
+                            if (latitude != null && longitude != null) {
+                                val siteLatLng = LatLng(latitude, longitude)
+                                cameraPositionState.position =
+                                    CameraPosition.fromLatLngZoom(siteLatLng, 15f)
+                            }
+                        }
+                    }
+                }
             )
         } else {
             // PERMISSIONS NOT GRANTED
@@ -136,7 +169,8 @@ internal fun RecordScreen(
 @Composable
 private fun GoogleMapView(
     modifier: Modifier = Modifier,
-    viewModel: RecordViewModel
+    viewModel: RecordViewModel,
+    selectedSite: SportSite?
 ) {
     val cameraPositionState = viewModel.cameraPositionState
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
@@ -185,7 +219,21 @@ private fun GoogleMapView(
                 .calculateEndPadding(LayoutDirection.Ltr),
             // bottom, not needed because of WindowInsets
         )
-    ) {
-        // Map content like Markers, Polylines, etc.
+    )     {
+        selectedSite?.location?.geometries?.features?.firstOrNull()?.geometry?.coordinates?.let { coords -> // TODO: refaktorointi ViewModelia varten?
+            if (coords.size >= 2) {
+                val longitude = (coords[0][0] as? Number)?.toDouble()
+                val latitude = (coords[0][1] as? Number)?.toDouble()
+
+                if (latitude != null && longitude != null) {
+                    val siteLatLng = LatLng(latitude, longitude)
+                    Marker(
+                        state = MarkerState(position = siteLatLng),
+                        title = selectedSite.name,
+                        snippet = selectedSite.location.address
+                    )
+                }
+            }
+        }
     }
 }
