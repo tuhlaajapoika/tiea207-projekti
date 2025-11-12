@@ -8,6 +8,7 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,12 +41,28 @@ class RecordViewModel(
     // Provides smoother app launch in certain situations, similar to `initialValue = emptyList()`
     companion object {
         val INITIAL_MAP_UI_SETTINGS = MapUiSettings(
-            zoomControlsEnabled = true,
-            rotationGesturesEnabled = true,
+            // MapUiSettings defaults to all true
             compassEnabled = true,
-            myLocationButtonEnabled = true
+            indoorLevelPickerEnabled = true,
+            mapToolbarEnabled = true,
+            myLocationButtonEnabled = true,
+            rotationGesturesEnabled = true,
+            scrollGesturesEnabled = true,
+            scrollGesturesEnabledDuringRotateOrZoom = true,
+            tiltGesturesEnabled = true,
+            zoomControlsEnabled = true,
+            zoomGesturesEnabled = true,
         )
-        val INITIAL_MAP_PROPERTIES = MapProperties()
+        val INITIAL_MAP_PROPERTIES = MapProperties(
+            isBuildingEnabled = false,
+            isIndoorEnabled = false,
+            isMyLocationEnabled = true,
+            isTrafficEnabled = false,
+            //latLngBoundsForCameraTarget = null,
+            mapType = MapType.NORMAL,
+            //maxZoomPreference = 21.0f,
+            //minZoomPreference = 3.0f,
+        )
     }
 
     /**

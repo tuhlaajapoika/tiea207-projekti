@@ -10,25 +10,33 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.android.gms.maps.GoogleMapOptions
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import tiea207.projekti.ui.viewmodel.RecordViewModel
@@ -88,7 +96,7 @@ internal fun RecordScreen(
     }
 
     // Build UI based on the `hasPermissions` state
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier) {
         if (hasPermissions) {
             // PERMISSIONS GRANTED
             GoogleMapView(
@@ -134,19 +142,50 @@ private fun GoogleMapView(
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
 
-    // TODO: Test compatibility with other UI elements such as SearchBar.
+    /*
+     * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
+     * `cloudMapId` is for custom map styles.
+     *
+     * Using a map ID on Maps SDK for Android or Maps SDK for iOS triggers a map load that is charged against the Dynamic Maps SKU.
+     * See Google Maps billing for more information: https://developers.google.com/maps/billing/gmp-billing
+     */
+
+    //val cloudMapId = stringResource(id = R.string.map_id_recreation)
+
+    // Set background colour to prevent flashing on dark theme when rotating the device.
+    val backgroundColorArgb = MaterialTheme.colorScheme.background.toArgb()
+    val mapOptionsFactory = remember(backgroundColorArgb) {
+        {
+            GoogleMapOptions().apply {
+                backgroundColor(backgroundColorArgb)
+                //mapColorScheme(MapColorScheme.DARK)
+                //mapId(cloudMapId)
+                //compassEnabled(false)
+            }
+        }
+    }
+
+    // TODO: Either narrow down SearchBar or add top padding
     GoogleMap(
         modifier = modifier,
         cameraPositionState = cameraPositionState,
         uiSettings = mapUiSettings,
         properties = mapProperties, // contains the isMyLocationEnabled flag for the location layer
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
-        // Move compass button away from status bar
+        googleMapOptionsFactory = mapOptionsFactory,
         contentPadding = PaddingValues(
-            //start = WindowInsets.safeContent.asPaddingValues().calculateStartPadding(), //  { layoutDirection = ... }
-            top = WindowInsets.safeContent.asPaddingValues().calculateTopPadding(),
-            //end = WindowInsets.safeContent.asPaddingValues().calculateEndPadding(), // { layoutDirection = ... }
-            bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
+            // Both `start` and `end` fix padding for buttons on landscape mode.
+            // Hardcoded LayoutDirection.Ltr (Ltr vs Rtl; English vs Arabic) is not recommended for production but good enough for this project.
+            start = WindowInsets.safeDrawing.asPaddingValues()
+                .calculateStartPadding(LayoutDirection.Ltr),
+            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+                    - WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
+                    + 100.dp, // (safeDrawingTop - safeContentBottom + magic number); moves buttons from the top closer to the bottom
+            end = WindowInsets.safeDrawing.asPaddingValues()
+                .calculateEndPadding(LayoutDirection.Ltr),
+            // bottom, not needed because of WindowInsets
         )
-    )
+    ) {
+        // Map content like Markers, Polylines, etc.
+    }
 }
