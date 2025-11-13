@@ -13,12 +13,14 @@ import org.junit.Test
 import org.junit.experimental.runners.Enclosed
 import org.junit.runner.RunWith
 import tiea207.projekti.services.TestDatabase
+import tiea207.projekti.services.trails.LocalTrail
+import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.users.User
 import tiea207.projekti.services.users.UserDao
 import kotlin.jvm.java
 
 @RunWith(Enclosed::class)
-class ExampleDatabaseTest {
+class DatabaseTest {
     @RunWith(AndroidJUnit4::class)
     class SimpleEntityReadWriteTest {
         private lateinit var userDao: UserDao
@@ -47,5 +49,32 @@ class ExampleDatabaseTest {
             val byName = userDao.findByName("Panu", "Papukaija")
             assertThat(byName, equalTo(user))
         }
+    }
+
+    @RunWith(AndroidJUnit4::class)
+    class LocalTrailDatabaseTest {
+        private lateinit var localTrailDao: LocalTrailDao
+        private lateinit var db: TestDatabase
+
+        @Before
+        fun createDb() {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            db = Room.inMemoryDatabaseBuilder(
+                context, TestDatabase::class.java
+            ).build()
+            localTrailDao = db.localTrailDao()
+        }
+
+        @After
+        @Throws(IOException::class)
+        fun closeDb() {
+            db.close()
+        }
+
+        @Test
+        @Throws(Exception::class)
+        fun writeLocalTrailAndReadInList() {
+        }
+
     }
 }
