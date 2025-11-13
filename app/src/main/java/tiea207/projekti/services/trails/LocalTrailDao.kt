@@ -15,4 +15,9 @@ interface LocalTrailDao {
 
     @Delete
     suspend fun delete(lipasTrail: LocalTrail)
+
+    suspend fun updateTrail(lipasTrail: LocalTrail, updatedTrail: LocalTrail) {
+        delete(lipasTrail)
+        insertAll(updatedTrail)
+    }
 }

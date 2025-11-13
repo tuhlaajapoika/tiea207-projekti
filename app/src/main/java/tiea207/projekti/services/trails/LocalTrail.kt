@@ -12,6 +12,6 @@ data class LocalTrail(
     @ColumnInfo(name = "name") val name: String?,
     @ColumnInfo(name = "properties") val properties: Properties?,
     @ColumnInfo(name = "location") val location: Location?,
-    @ColumnInfo(name = "owner") val owner: String?,
-    @ColumnInfo(name = "favourite") val favourite: Boolean?
+    @ColumnInfo(name = "owner") val owner: String? = "User",
+    @ColumnInfo(name = "favourite") val favourite: Boolean? = false
 )

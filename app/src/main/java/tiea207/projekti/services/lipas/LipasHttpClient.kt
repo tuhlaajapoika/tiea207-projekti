@@ -10,6 +10,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.trails.LipasTrail
+import java.lang.Thread.sleep
 
 // Handles fetching data from LIPAS
 class LipasHttpClient(private val db: AppDatabase) {

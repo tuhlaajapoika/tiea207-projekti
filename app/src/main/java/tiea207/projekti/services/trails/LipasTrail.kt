@@ -13,5 +13,5 @@ data class LipasTrail(
     @ColumnInfo(name = "properties") val properties: Properties?,
     @ColumnInfo(name = "location") val location: Location?,
     @ColumnInfo(name = "owner") val owner: String?,
-    @ColumnInfo(name = "favourite") val favourite: Boolean?
+    @ColumnInfo(name = "favourite") val favourite: Boolean? = false
 )
