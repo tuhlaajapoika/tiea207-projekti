@@ -13,7 +13,4 @@ interface LipasTrailDao {
 
     @Insert
     suspend fun insertAll(vararg lipasTrails: LipasTrail)
-
-    @Delete
-    suspend fun delete(lipasTrail: LipasTrail)
 }
