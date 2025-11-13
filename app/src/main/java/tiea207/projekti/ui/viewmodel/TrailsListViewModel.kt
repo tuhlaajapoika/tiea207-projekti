@@ -3,6 +3,7 @@ package tiea207.projekti.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,18 +20,25 @@ class TrailsListViewModel(
     private val lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
 
+    // This is now the "source of truth" flow from the database
+    private val databaseTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
+
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
     val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
     // Load trails from DAO when the ViewModel is created
     init {
+        // When the database is updated (prepopulation),
+        // this flow will emit the new list, and _lipasTrails will be updated.
         viewModelScope.launch {
             try {
-                val items = lipasTrailDao.getAll()
-                _lipasTrails.value = items
+                databaseTrailsFlow.collect { trails ->
+                    _lipasTrails.value = trails
+                    Log.d("TrailsListViewModel", "Database updated. Got ${trails.size} trails.")
+                }
             } catch (e: Exception) {
-                Log.e("TrailsListViewModel", "Error loading trails", e)
+                Log.e("TrailsListViewModel", "Error loading trails from database.", e)
             }
         }
     }
