@@ -65,7 +65,6 @@ dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.adaptive)
     implementation(libs.androidx.compose.material)
     implementation(libs.androidx.compose.material.iconsCore)
     implementation(libs.androidx.compose.material.iconsExtended)

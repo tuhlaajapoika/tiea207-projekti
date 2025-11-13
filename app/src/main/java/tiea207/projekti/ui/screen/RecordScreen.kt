@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapColorScheme
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
@@ -176,14 +178,14 @@ private fun GoogleMapView(
     //val cloudMapId = stringResource(id = R.string.map_id_recreation)
 
     // Set background colour to prevent flashing on dark theme when rotating the device.
-    val backgroundColorArgb = MaterialTheme.colorScheme.background.toArgb()
+    val themeBackground = MaterialTheme.colorScheme.background
+    val backgroundColorArgb = themeBackground.toArgb()
     val mapOptionsFactory = remember(backgroundColorArgb) {
         {
             GoogleMapOptions().apply {
                 backgroundColor(backgroundColorArgb)
-                //mapColorScheme(MapColorScheme.DARK)
+                mapColorScheme(MapColorScheme.FOLLOW_SYSTEM)
                 //mapId(cloudMapId)
-                //compassEnabled(false)
             }
         }
     }
@@ -207,7 +209,7 @@ private fun GoogleMapView(
 
     // TODO: Either narrow down SearchBar or add top padding
     GoogleMap(
-        modifier = modifier,
+        modifier = modifier.background(themeBackground),
         cameraPositionState = cameraPositionState,
         uiSettings = mapUiSettings,
         properties = mapProperties, // contains the isMyLocationEnabled flag for the location layer
