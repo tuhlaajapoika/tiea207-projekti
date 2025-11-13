@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.Location.distanceBetween
+import android.widget.Chronometer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -32,9 +34,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.room.util.TableInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import tiea207.projekti.ui.viewmodel.RecordViewModel
+import java.util.Locale
 
 //class Markers {
 
@@ -87,13 +91,14 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä
 
     var pauseRecording by remember { mutableStateOf(false) }
-    //val scheduler = Executors.newScheduledThreadPool(1) //TODO: POISTA
+
+    var totalDistance by remember { mutableStateOf(0.0) }
+    var timeSpent by remember { mutableStateOf(0) }
 
     FloatingActionButton( // Lisää markkerin
         onClick = {
             addMarkerPopUp = true
             pauseRecording = true},
-        //scheduler.shutdown()}, TODO, POISTA
         modifier.padding(
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 200.dp
         )
@@ -103,7 +108,6 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
         onClick = {
             viewMarkerListPopUp = true
             pauseRecording = true},
-        //scheduler.shutdown()}, TODO, POISTA
         modifier.padding(
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 100.dp
         )
@@ -113,7 +117,6 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
         onClick = {
             addRoutePopUp = true
             pauseRecording = true},
-        //scheduler.shutdown()}, TODO, POISTA
         modifier.padding(
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         )
@@ -145,7 +148,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                             routeName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Name: ") },
-                        modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
+                        modifier = Modifier.padding(8.dp)
                         //maxLines = 5
                     )
 
@@ -156,7 +159,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                             routeDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Description: ") },
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(8.dp)
                         //maxLines = 30
                     )
 
@@ -174,6 +177,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                                     addRoute(
                                         routeName.trim(),
                                         routeDesc.trim(),
+                                        totalDistance,
                                         allRoutePoints,
                                         allMarkers
                                     )
@@ -288,7 +292,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                             markerName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Name: ") },
-                        modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
+                        modifier = Modifier.padding(8.dp)
                     )
 
                     TextField(
@@ -298,7 +302,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Description: ") },
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(8.dp)
                     )
 
                     Row {
@@ -374,7 +378,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     }
 
     Text( //TODO: POISTA
-        text = messageTest,
+        text = "$messageTest, distance: $totalDistance",
         modifier = Modifier.padding(
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         )
@@ -389,6 +393,15 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                 println("Adding new point to list, size before: " + allRoutePoints.size)
                 addPointOnTrack(context, viewModel) { result ->
                     allRoutePoints.add(result)
+                    if (allRoutePoints.size > 1) {
+                        val previousPoint = allRoutePoints[allRoutePoints.size - 1]
+                        val distance = FloatArray(1)
+                        distanceBetween(
+                            previousPoint.lat, previousPoint.lon,
+                            result.lat, result.lon, distance)
+                        totalDistance += distance[0]
+                        println("distance: $totalDistance") //TODO: POISTA KUN OK
+                    }
                 }
                 delay(10_000) // 10 sekunnin viive
             }
@@ -400,15 +413,28 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
             }
         }
     }
+
+    // AJASTIN =========================
+
+    LaunchedEffect(true) {
+        while (isActive) {
+            timeSpent += 1
+            val hours = timeSpent / 3600
+            val minutes = (timeSpent % 3600) / 60
+            val seconds = timeSpent % 60
+            println(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
+            delay(1_000) // 1 sekuntti
+        }
+    }
 }
 
 //============================================================ Kotlin elementit
 //============ Itse polut ja niiden tallentamisensa
 data class Route(
     var name: String, //nimi
-    //var length: Double, //pituus kilometreissä tai metreissä
-    //var time: Double, //reitillä käytetty aika
     var description: String, //kuvaus
+    var length: Double, //pituus kilometreissä tai metreissä
+    //var time: Double, //reitillä käytetty aika
     var coordinates: List<Coordinate>, //kaikki tallennetut koordinaatit, ei voi muokata
     var markers: MutableList<Marker> //kaikki lisätyt markkerit, voidaan muokata
 )
@@ -423,150 +449,142 @@ var allRoutes = mutableListOf<Route>()
  * Lisää uuden radan kaikkiin ratoihin
  * TODO: Laita oikea paikka jonne tallennetaan ja oikea muoto kun tuo selvää
  */
-fun addRoute (name: String, description: String, coordinates: List<Coordinate>, markers: MutableList<Marker>) {
-    val route = Route(name, description, coordinates, markers)
+fun addRoute (name: String, description: String, length: Double, coordinates: List<Coordinate>, markers: MutableList<Marker>) {
+    val route = Route(name, description, length, coordinates, markers)
     println("Current size: " + allRoutes.size)
     allRoutes.add(route)
 }
 
 //============ Koordinaatit ja polun tallennus
 
-    /**
-     * Perus koordinaattielementti koordinaattien tallessa pitämiseen
-     */
-    data class Coordinate(
-        var lat: Double,
-        var lon: Double
-    )
+/**
+ * Perus koordinaattielementti koordinaattien tallessa pitämiseen
+ */
+data class Coordinate(
+    var lat: Double,
+    var lon: Double
+)
 
-    /**
-     * Lisää polulle uuden koordinaatin
-     */
-    fun addPointOnTrack(context: Context, viewModel: RecordViewModel, onResult: (Coordinate) -> Unit) {
-        // TODO: perm checks are done in RecordScreen
-        if (ActivityCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            println("No location")
-            return
-        }
-
-        val locationClient = viewModel.getLocationClient()
-
-        // Tai .getCurrentLocation(), katso miten toimii TODO
-        locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-            if (location != null) {
-                val currentLat = location.latitude // Hae tähän lat
-                val currentLon = location.longitude // Hae tähän lon
-                val newPoint = Coordinate(currentLat, currentLon)
-
-                println("Point added")
-                onResult(newPoint)
-            } else {
-                println("Location null, no point added in the loop")
-            }
-        }
+/**
+ * Lisää polulle uuden koordinaatin
+ */
+fun addPointOnTrack(context: Context, viewModel: RecordViewModel, onResult: (Coordinate) -> Unit) {
+    // TODO: perm checks are done in RecordScreen
+    if (ActivityCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        println("No location")
         return
     }
+
+    val locationClient = viewModel.getLocationClient()
+
+    // Tai .getCurrentLocation(), katso miten toimii TODO
+    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+        if (location != null) {
+            val currentLat = location.latitude // Hae tähän lat
+            val currentLon = location.longitude // Hae tähän lon
+            val newPoint = Coordinate(currentLat, currentLon)
+
+            println("Point added")
+            onResult(newPoint)
+        } else {
+            println("Location null, no point added in the loop")
+        }
+    }
+    return
+}
 
 //============ Markkerit
 
-    /**
-     * Perusluokka jolla hoidetaan markkerien ylläpito ja luonti
-     */
-    data class Marker(
-        var lat: Double,
-        var lon: Double,
-        var name: String,
-        var description: String
-    )
+/**
+ * Perusluokka jolla hoidetaan markkerien ylläpito ja luonti
+ */
+data class Marker(
+    var lat: Double,
+    var lon: Double,
+    var name: String,
+    var description: String
+)
 
-    /**
-     * Luodaan lista markkereista aina yhtä rataa kohden. Tämä
-     * Ohjelmassa sinne sisään kun alotetaan nauhottaminen.
-     * Sitten kun nauhoittaminen loppuu, markkerien lista tallennetaan
-     * luodun radan yhteyteen yhtenä atribuuttina
-     */
-    var allMarkersOfTrack = mutableListOf<Marker>()
-
-    /**
-     * Lisätään uusi markkeri luodun luokan avulla
-     * Palauttaa datan takaisin synkronisesti napille, jotta oikea
-     * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
-     * saa sen haettua
-     */
-    fun addMarker(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (Marker) -> Unit) {
-        if (ActivityCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            println("No location")
-            return
-        }
-
-        val locationClient = viewModel.getLocationClient()
-
-        // Tai .getCurrentLocation(), katso miten toimii TODO
-        locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-            if (location != null) {
-                val currentLat = location.latitude // Hae tähän lat
-                val currentLon = location.longitude // Hae tähän lon
-                val name = markerName // Ota vastaan user input, pakollinen
-                val desc = markerDesc // Ota vastaan user input, ei pakollinen
-                val newMarker = Marker(currentLat, currentLon, name, desc)
-                allMarkersOfTrack.add(newMarker)
-
-                println("Marker added")
-                onResult(newMarker)
-
-            } else {
-                println("Location null, not fetched")
-            }
-        }
+/**
+ * Lisätään uusi markkeri luodun luokan avulla
+ * Palauttaa datan takaisin synkronisesti napille, jotta oikea
+ * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
+ * saa sen haettua
+ */
+fun addMarker(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (Marker) -> Unit) {
+    if (ActivityCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        println("No location")
         return
     }
 
-    /**
-     * Lisätään uusi markkeri luodun luokan avulla, VANHA, PALAUTTAA TEKSTIN.
-     * TODO: POISTA HETI KUN POISTETAAN TEKSTI-ILMOITUS LISÄYKSISTÄ (Eli se debug apu teksti)
-     * Palauttaa datan takaisin synkronisesti napille, jotta oikea
-     * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
-     * saa sen haettua
-     */
-    fun addMarkerText(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (String) -> Unit) {
-        //var returnLocation = "Returned too early"
-        if (ActivityCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            onResult("Location permission not granted!")
-            return
+    val locationClient = viewModel.getLocationClient()
+
+    // Tai .getCurrentLocation(), katso miten toimii TODO
+    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+        if (location != null) {
+            val currentLat = location.latitude // Hae tähän lat
+            val currentLon = location.longitude // Hae tähän lon
+            val name = markerName // Ota vastaan user input, pakollinen
+            val desc = markerDesc // Ota vastaan user input, ei pakollinen
+            val newMarker = Marker(currentLat, currentLon, name, desc)
+
+            //TODO: Lisää markker karttaan kun kartta toiminnassa
+
+            println("Marker added")
+            onResult(newMarker)
+
+        } else {
+            println("Location null, not fetched")
         }
+    }
+    return
+}
 
-        val locationClient = viewModel.getLocationClient()
-
-        // Tai .getCurrentLocation(), katso miten toimii TODO
-        locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-            if (location != null) {
-                val currentLat = location.latitude // Hae tähän lat
-                val currentLon = location.longitude // Hae tähän lon
-                val name = markerName // Ota vastaan user input, pakollinen
-                val desc = markerDesc // Ota vastaan user input, ei pakollinen
-
-                onResult("Lat: " + currentLat + "\nLon: " + currentLon + "\nMarkers added: " + allMarkersOfTrack.size
-                            + "\nMarker name: " + name)
-
-            } else {
-                onResult("Location null, nothing added")
-            }
-        }
+/**
+ * Lisätään uusi markkeri luodun luokan avulla, VANHA, PALAUTTAA TEKSTIN.
+ * TODO: POISTA HETI KUN POISTETAAN TEKSTI-ILMOITUS LISÄYKSISTÄ (Eli se debug apu teksti)
+ * Palauttaa datan takaisin synkronisesti napille, jotta oikea
+ * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
+ * saa sen haettua
+ */
+fun addMarkerText(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (String) -> Unit) {
+    //var returnLocation = "Returned too early"
+    if (ActivityCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        onResult("Location permission not granted!")
         return
     }
+
+    val locationClient = viewModel.getLocationClient()
+
+    // Tai .getCurrentLocation(), katso miten toimii TODO
+    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+        if (location != null) {
+            val currentLat = location.latitude // Hae tähän lat
+            val currentLon = location.longitude // Hae tähän lon
+            val name = markerName // Ota vastaan user input, pakollinen
+            val desc = markerDesc // Ota vastaan user input, ei pakollinen
+
+            onResult("Lat: $currentLat\nLon: $currentLon\nMarker name: $name")
+
+        } else {
+            onResult("Location null, nothing added")
+        }
+    }
+    return
+}
 //}
