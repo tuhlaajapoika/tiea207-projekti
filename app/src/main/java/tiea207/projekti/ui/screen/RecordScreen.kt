@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -44,8 +45,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.Polyline
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
@@ -189,19 +189,28 @@ private fun GoogleMapView(
         }
     }
 
-    var longitude: Double?
-    var latitude: Double?
-    var position: LatLng? = null
+    var position: LatLng?
+    val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
-    // TODO: GoogleMap viewmodel.setCameraPosition()
-    selectedTrail?.location?.geometries?.features?.firstOrNull()?.geometry?.coordinates?.let { lngLat ->
+    val featuresCoordinates: List<List<LatLng>> =
+        selectedTrailFeatures?.map { feature ->
+            // For each feature, create a new list by mapping its coordinates.
+            feature.geometry.coordinates.map { coordinate ->
+                // For each coordinate array, create a LatLng object.
+                val longitude = (coordinate.getOrNull(0) as? Number)?.toDouble() ?: 0.0
+                val latitude = (coordinate.getOrNull(1) as? Number)?.toDouble() ?: 0.0
+                LatLng(latitude, longitude)
+            }
+        } ?: emptyList()
+
+    selectedTrailFeatures?.firstOrNull()?.geometry?.coordinates?.let { lngLat ->
         if (lngLat.size >= 2) {
-            longitude = (lngLat[0][0] as? Number)?.toDouble()
-            latitude = (lngLat[0][1] as? Number)?.toDouble()
+            val longitude = (lngLat[0][0] as? Number)?.toDouble()
+            val latitude = (lngLat[0][1] as? Number)?.toDouble()
 
             if (latitude != null && longitude != null) {
                 position = LatLng(latitude, longitude)
-                viewModel.setCameraPosition(position, 16f)
+                viewModel.setCameraPosition(position, 14f)
             }
         }
     }
@@ -229,12 +238,17 @@ private fun GoogleMapView(
             // bottom, not needed because of WindowInsets
         )
     ) {
-        position?.let {
-            Marker(
-                state = MarkerState(position = position),
-                title = selectedTrail?.name,
-                snippet = selectedTrail?.location?.address
-            )
+        // Build Polyline segments from site's multiple features and their coordinates
+        if (featuresCoordinates.isNotEmpty()) {
+            featuresCoordinates.forEach { path -> // feature containing coordinates
+                if (path.size >= 2) {
+                    Polyline(
+                        points = path, // Single segment
+                        color = Color.Magenta,
+                        width = 10f
+                    )
+                }
+            }
         }
     }
 }
