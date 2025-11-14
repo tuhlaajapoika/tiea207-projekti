@@ -1,14 +1,25 @@
 package tiea207.projekti.services.trails
 
+import tiea207.projekti.services.lipas.Feature
+import tiea207.projekti.services.lipas.Geometries
+import tiea207.projekti.services.lipas.Geometry
+import tiea207.projekti.services.lipas.Location
+import tiea207.projekti.services.lipas.Properties
+import java.util.UUID
+
 // Class contain method to create Trails
 abstract class TrailFactory {
     public fun createTrail(
         name: String,
         routeLength: Double = 0.0,
-        coordinates: List<List<Double>>,
+        geometry: Geometry,
         owner: String = "User",
-        id: Long,
-    ) {
+        id: Long = 0,
+    ): Trail {
+        val properties = Properties(routeLength = routeLength)
+        val location = Location(geometries = Geometries(listOf(Feature(geometry))))
+        val id = if (id != 0.toLong()) id else UUID.randomUUID().mostSignificantBits
 
+        return Trail(id, name, properties, location, owner, favourite = false)
     }
 }

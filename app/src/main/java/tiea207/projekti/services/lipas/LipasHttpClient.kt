@@ -62,7 +62,7 @@ class LipasHttpClient(private val db: AppDatabase) {
 
                 val lipasTrails = response.items.map { sportSite ->
                     LipasTrail(
-                        lipasId = sportSite.lipasId,
+                        id = sportSite.lipasId,
                         name = sportSite.name,
                         properties = sportSite.properties,
                         location = sportSite.location,
