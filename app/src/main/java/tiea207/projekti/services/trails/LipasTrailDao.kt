@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import org.mockito.internal.matchers.Null
 
 @Dao
 interface LipasTrailDao {
@@ -12,7 +13,4 @@ interface LipasTrailDao {
 
     @Insert
     suspend fun insertAll(vararg lipasTrails: LipasTrail)
-
-    @Query("DROP TABLE LipasTrail")
-    suspend fun dropTable()
 }
