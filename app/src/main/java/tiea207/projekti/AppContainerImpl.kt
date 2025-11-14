@@ -52,6 +52,7 @@ class AppContainerImpl(private val context: Context) : AppContainer {
      * Checks if the database is empty and populates it from the network if needed.
      */
     private fun prepopulateDatabase(lipasTrailDao: LipasTrailDao) {
+        // context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
         CoroutineScope(Dispatchers.IO).launch {
             val alreadyPopulated = try {
                 lipasTrailDao.count() > 0
