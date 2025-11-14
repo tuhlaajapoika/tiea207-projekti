@@ -45,6 +45,8 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
@@ -189,7 +191,7 @@ private fun GoogleMapView(
         }
     }
 
-    var position: LatLng?
+    var position: LatLng? = null
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
     val featuresCoordinates: List<List<LatLng>> =
@@ -249,6 +251,13 @@ private fun GoogleMapView(
                     )
                 }
             }
+        }
+        position?.let {
+            Marker(
+                state = MarkerState(position = position),
+                title = selectedTrail?.name,
+                snippet = selectedTrail?.location?.address
+            )
         }
     }
 }
