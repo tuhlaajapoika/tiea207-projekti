@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,11 +56,12 @@ fun BaseControl(context: Context, viewModel: RecordViewModel) {
     if (!showMarkers) {
         FloatingActionButton(
             onClick = {
-                viewModel.toggleShowAddMarkers() // true
+                viewModel.empty() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
+                viewModel.toggleShowAddMarkers() // muuttuu -> true
             },
             Modifier.padding(bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding())
         ) { Text("Start recording") }
-    } else { //TAI if (showMarkers), mutta 'else' nätimpi
+    } else {
         MarkerControl(
             Modifier.padding(
                 bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
@@ -67,7 +69,7 @@ fun BaseControl(context: Context, viewModel: RecordViewModel) {
             context,
             viewModel,
             stopRecording = {
-                viewModel.toggleShowAddMarkers() // false
+                viewModel.toggleShowAddMarkers() // muuttuu -> false
             }
         )
     }
@@ -78,7 +80,8 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 
     //val allRoutePoints = remember { mutableStateListOf<Coordinate>() }
-    val allRoutePoints = viewModel.allRoutePoints
+    //val allRoutePoints = viewModel.allRoutePoints
+    val allRoutePoints by viewModel.routePoints.collectAsState()
 
     var addMarkerPopUp by remember { mutableStateOf(false) }
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
@@ -86,7 +89,8 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     var addRoutePopUp by remember { mutableStateOf(false) }
 
     // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
-    val allMarkers = viewModel.allMarkers
+    //val allMarkers = viewModel.allMarkers
+    val allMarkers by viewModel.allMarkers.collectAsState()
     var selectedMarker by remember { mutableStateOf<Marker?>(null) }
     // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä
 
@@ -149,7 +153,6 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Name: ") },
                         modifier = Modifier.padding(8.dp)
-                        //maxLines = 5
                     )
 
                     TextField(
@@ -160,7 +163,6 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Description: ") },
                         modifier = Modifier.padding(8.dp)
-                        //maxLines = 30
                     )
 
                     Row {
@@ -246,7 +248,8 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                                         markerName.trim(),
                                         markerDesc.trim()
                                     ) { result ->
-                                        allMarkers.add(result)
+                                        //allMarkers.add(result)
+                                        viewModel.addMarker(result)
                                     }
                                     addMarkerText(
                                         context,
@@ -328,7 +331,8 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
 
                         Button( // Poistaa kyseisen alkion kokonaan
                             onClick = {
-                                allMarkers.remove(selectedMarker)
+                                //allMarkers.remove(selectedMarker)
+                                selectedMarker?.let { viewModel.removeMarker(it) }
                                 selectedMarker = null
                                 viewMarker = false
                                 viewMarkerListPopUp = true
@@ -385,14 +389,15 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
         //.clickable(onClick = { viewMarkerListPopUp = true })
     )
 
-    // TOIMIVA LOOPPERI
+    // TOIMIVA LOOPPERI, VAIHDA. Toimii kun appi aktiivinen, ei kuitenkaan voi hakea näin kun taustalla
 
     LaunchedEffect(pauseRecording) {
         if (!pauseRecording) {
             while (isActive) {
                 println("Adding new point to list, size before: " + allRoutePoints.size)
                 addPointOnTrack(context, viewModel) { result ->
-                    allRoutePoints.add(result)
+                    //allRoutePoints.add(result)
+                    viewModel.addPoint(result)
                     if (allRoutePoints.size > 1) {
                         val previousPoint = allRoutePoints[allRoutePoints.size - 1]
                         val distance = FloatArray(1)
@@ -409,10 +414,13 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
             println("Recording on pause, not adding new data points while on another screen \n" +
                         "Adds the current point automatically when recording paused")
             addPointOnTrack(context, viewModel) { result ->
-                allRoutePoints.add(result)
+                //allRoutePoints.add(result)
+                viewModel.addPoint(result)
             }
         }
     }
+
+    // UUSI LOOPPERI
 
     // AJASTIN =========================
 
@@ -434,9 +442,9 @@ data class Route(
     var name: String, //nimi
     var description: String, //kuvaus
     var length: Double, //pituus kilometreissä tai metreissä
-    //var time: Double, //reitillä käytetty aika
+    //var time: Double, //reitillä käytetty aika, EI TARVITA
     var coordinates: List<Coordinate>, //kaikki tallennetut koordinaatit, ei voi muokata
-    var markers: MutableList<Marker> //kaikki lisätyt markkerit, voidaan muokata
+    var markers: List<Marker> //kaikki lisätyt markkerit, voidaan muokata
 )
 
 /**
@@ -449,7 +457,7 @@ var allRoutes = mutableListOf<Route>()
  * Lisää uuden radan kaikkiin ratoihin
  * TODO: Laita oikea paikka jonne tallennetaan ja oikea muoto kun tuo selvää
  */
-fun addRoute (name: String, description: String, length: Double, coordinates: List<Coordinate>, markers: MutableList<Marker>) {
+fun addRoute (name: String, description: String, length: Double, coordinates: List<Coordinate>, markers: List<Marker>) {
     val route = Route(name, description, length, coordinates, markers)
     println("Current size: " + allRoutes.size)
     allRoutes.add(route)

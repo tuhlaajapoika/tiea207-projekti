@@ -96,8 +96,13 @@ class RecordViewModel(
     val mapUiSettings = _mapUiSettings.asStateFlow()
 
     //===== MARKERS
-    val allRoutePoints = mutableStateListOf<Coordinate>()
-    val allMarkers = mutableStateListOf<Marker>()
+    //var allRoutePoints = mutableStateListOf<Coordinate>()
+    private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
+    val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
+
+    //var allMarkers = mutableStateListOf<Marker>()
+    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList())
+    val allMarkers = _allMarkers.asStateFlow() //read only markkereille että saa composeen
     private var _showAddingRoute = MutableStateFlow(false)
     val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
     //===== MARKERS END
@@ -182,9 +187,46 @@ class RecordViewModel(
         getInitialLocation()
     }
 
+    //================================================== KAIKKI MARKKEREIHIN LIITTYVÄ
+    /**
+     * Arvo vaihtelee false - true - false välillä, muistaa onko tallennus näkymä päällä
+     */
     fun toggleShowAddMarkers() {
         _showAddingRoute.value = !_showAddingRoute.value
     }
+
+    /**
+     * Lisätään piste polulla
+     */
+    fun addPoint(point: Coordinate) {
+        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
+    }
+
+    /**
+     * Lisätään markkeri polulla
+     */
+    fun addMarker(marker: Marker) {
+        _allMarkers.update { it + marker }
+    }
+
+    /**
+     * Poistetaan markkeri polulta
+     */
+    fun removeMarker(marker: Marker) {
+        _allMarkers.update { it - marker }
+    }
+
+    /**
+     * Tyhjennetään vanha lista markkereista ja koordinaateista
+     * Kutsutaan silloin kun showAddingRoute = false, eli tyhjentää listat kun tallennus lopetetaan
+     * ettei sotke seuraavaa tallennusta
+     */
+    fun empty() {
+        _routePoints.value = emptyList()
+        _allMarkers.value = emptyList()
+        println("Markers and points emptied before booting")
+    }
+    //======================================
 
     internal fun getInitialLocation() {
         // Check if the position is (0,0) which means it was restored/reset by recompose etc.
