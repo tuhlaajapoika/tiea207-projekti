@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.lipas.LipasHttpClient
 import tiea207.projekti.services.trails.LipasTrailDao
+import tiea207.projekti.services.trails.Trail
 
 /**
  * Default container class that implements AppContainer.
@@ -56,7 +57,8 @@ class AppContainerImpl(private val context: Context) : AppContainer {
         CoroutineScope(Dispatchers.IO).launch {
             // context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
             try {
-                val existing = lipasTrailDao.getAll()
+                var existing: List<Trail> = emptyList()
+                lipasTrailDao.getAll().collect { trails -> existing = trails }
                 if (existing.isNotEmpty()) {
                     Log.i("DB", "LipasTrail table already populated with ${existing.size} items")
                     return@launch
