@@ -66,7 +66,6 @@ internal fun RecordScreen(
     )
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
-    val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
     val searchQuery by viewModel.searchQuery.collectAsState()
     val filteredTrails by viewModel.filteredTrails.collectAsState()
     val selectedTrail by viewModel.selectedTrail.collectAsState()

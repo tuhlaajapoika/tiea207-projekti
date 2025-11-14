@@ -39,7 +39,6 @@ class RecordViewModel(
 
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
-    val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
     // SearchBar - variables -----------------------------------------------------------------------
 
@@ -49,12 +48,16 @@ class RecordViewModel(
     private val _selectedTrail = MutableStateFlow<LipasTrail?>(null)
     val selectedTrail: StateFlow<LipasTrail?> = _selectedTrail.asStateFlow()
 
+    // UI dropdown menu reacts to trail selection
+    private var _trailIsSelected: Boolean = false
+
     @OptIn(FlowPreview::class)
     val filteredTrails: StateFlow<List<LipasTrail>> = _searchQuery
         .debounce(300) // Adds a small delay to avoid searching on every single keystroke.
         .combine(_lipasTrails) { query, trails ->
-            if (query.length < 2) {
-                emptyList() // Don't show results if the query is too short
+            // Don't show results if the query is too short or if a trail is selected
+            if (query.length < 2 || _trailIsSelected) {
+                emptyList()
             } else {
                 trails.filter { trail ->
                     (trail.name ?: "").contains(query, ignoreCase = true) ||
@@ -65,7 +68,7 @@ class RecordViewModel(
         }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.WhileSubscribed(5000), // TODO: Test if replayExpirationMillis (cache reset) is needed
             initialValue = emptyList()
         )
 
@@ -136,12 +139,15 @@ class RecordViewModel(
         if (query.isBlank()) {
             _selectedTrail.value = null
         }
+        // Query changed, set to false here so that dropdown menu is visible again
+        _trailIsSelected = false
     }
 
     fun onTrailSelected(trail: LipasTrail) {
         _selectedTrail.value = trail
         // Also update the query to show the selected trail's name
         _searchQuery.value = trail.name ?: ""
+        _trailIsSelected = true // Set true to keep dropdown menu hidden
     }
 
     // Google Maps - functions ---------------------------------------------------------------------
