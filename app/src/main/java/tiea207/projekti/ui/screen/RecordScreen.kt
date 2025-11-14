@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +15,13 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,8 +29,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -37,8 +41,15 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapColorScheme
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.Polyline
+import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -52,14 +63,18 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
-    // ViewModelFactory needed to pass the locationClient from AppContainer
     viewModel: RecordViewModel = viewModel(
         factory = ViewModelFactory
     )
 ) {
-    val context = LocalContext.current
+    // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val filteredTrails by viewModel.filteredTrails.collectAsState()
+    val selectedTrail by viewModel.selectedTrail.collectAsState()
 
-    // TODO: Move to ViewModel? Runs everytime user navigates back to this screen.
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+
     var hasPermissions by rememberSaveable {
         mutableStateOf(
             // Check initial permission status
@@ -101,7 +116,16 @@ internal fun RecordScreen(
             // PERMISSIONS GRANTED
             GoogleMapView(
                 modifier = Modifier.fillMaxSize(),
-                viewModel = viewModel
+                viewModel = viewModel,
+                selectedTrail = selectedTrail,
+                focusManager = focusManager
+            )
+            SearchBarCompose(
+                query = searchQuery,
+                filteredResults = filteredTrails,
+                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+                onTrailSelected = viewModel::onTrailSelected,
+                placeholder = "Hae reittiä..."
             )
         } else {
             // PERMISSIONS NOT GRANTED
@@ -136,7 +160,9 @@ internal fun RecordScreen(
 @Composable
 private fun GoogleMapView(
     modifier: Modifier = Modifier,
-    viewModel: RecordViewModel
+    viewModel: RecordViewModel,
+    selectedTrail: LipasTrail?,
+    focusManager: FocusManager
 ) {
     val cameraPositionState = viewModel.cameraPositionState
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
@@ -153,39 +179,85 @@ private fun GoogleMapView(
     //val cloudMapId = stringResource(id = R.string.map_id_recreation)
 
     // Set background colour to prevent flashing on dark theme when rotating the device.
-    val backgroundColorArgb = MaterialTheme.colorScheme.background.toArgb()
+    val themeBackground = MaterialTheme.colorScheme.background
+    val backgroundColorArgb = themeBackground.toArgb()
     val mapOptionsFactory = remember(backgroundColorArgb) {
         {
             GoogleMapOptions().apply {
                 backgroundColor(backgroundColorArgb)
-                //mapColorScheme(MapColorScheme.DARK)
+                mapColorScheme(MapColorScheme.FOLLOW_SYSTEM)
                 //mapId(cloudMapId)
-                //compassEnabled(false)
+            }
+        }
+    }
+
+    var position: LatLng? = null
+    val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
+
+    val featuresCoordinates: List<List<LatLng>> =
+        selectedTrailFeatures?.map { feature ->
+            // For each feature, create a new list by mapping its coordinates.
+            feature.geometry.coordinates.map { coordinate ->
+                // For each coordinate array, create a LatLng object.
+                val longitude = (coordinate.getOrNull(0) as? Number)?.toDouble() ?: 0.0
+                val latitude = (coordinate.getOrNull(1) as? Number)?.toDouble() ?: 0.0
+                LatLng(latitude, longitude)
+            }
+        } ?: emptyList()
+
+    selectedTrailFeatures?.firstOrNull()?.geometry?.coordinates?.let { lngLat ->
+        if (lngLat.size >= 2) {
+            val longitude = (lngLat[0][0] as? Number)?.toDouble()
+            val latitude = (lngLat[0][1] as? Number)?.toDouble()
+
+            if (latitude != null && longitude != null) {
+                position = LatLng(latitude, longitude)
+                viewModel.setCameraPosition(position, 14f)
             }
         }
     }
 
     // TODO: Either narrow down SearchBar or add top padding
     GoogleMap(
-        modifier = modifier,
+        modifier = modifier.background(themeBackground),
         cameraPositionState = cameraPositionState,
         uiSettings = mapUiSettings,
         properties = mapProperties, // contains the isMyLocationEnabled flag for the location layer
         mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
         googleMapOptionsFactory = mapOptionsFactory,
+        onMapClick = {
+            focusManager.clearFocus()
+        },
         contentPadding = PaddingValues(
             // Both `start` and `end` fix padding for buttons on landscape mode.
             // Hardcoded LayoutDirection.Ltr (Ltr vs Rtl; English vs Arabic) is not recommended for production but good enough for this project.
             start = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateStartPadding(LayoutDirection.Ltr),
             top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                    - WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
                     + 100.dp, // (safeDrawingTop - safeContentBottom + magic number); moves buttons from the top closer to the bottom
             end = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateEndPadding(LayoutDirection.Ltr),
             // bottom, not needed because of WindowInsets
         )
     ) {
-        // Map content like Markers, Polylines, etc.
+        // Build Polyline segments from site's multiple features and their coordinates
+        if (featuresCoordinates.isNotEmpty()) {
+            featuresCoordinates.forEach { path -> // feature containing coordinates
+                if (path.size >= 2) {
+                    Polyline(
+                        points = path, // Single segment
+                        color = Color.Magenta,
+                        width = 10f
+                    )
+                }
+            }
+        }
+        position?.let {
+            Marker(
+                state = MarkerState(position = position),
+                title = selectedTrail?.name,
+                snippet = selectedTrail?.location?.address
+            )
+        }
     }
 }

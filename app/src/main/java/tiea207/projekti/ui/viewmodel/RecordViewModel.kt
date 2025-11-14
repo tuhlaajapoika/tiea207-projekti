@@ -10,10 +10,18 @@ import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 
 /**
@@ -23,8 +31,48 @@ import tiea207.projekti.services.trails.LipasTrailDao
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
-    private val lipasTrailDao: LipasTrailDao
+    lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
+
+    // This is now the "source of truth" flow from the database
+    private val databaseTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
+
+    // Expose Lipas trails as a StateFlow so UI can collect and display names
+    private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+
+    // SearchBar - variables -----------------------------------------------------------------------
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _selectedTrail = MutableStateFlow<LipasTrail?>(null)
+    val selectedTrail: StateFlow<LipasTrail?> = _selectedTrail.asStateFlow()
+
+    // UI dropdown menu reacts to trail selection
+    private var _trailIsSelected: Boolean = false
+
+    @OptIn(FlowPreview::class)
+    val filteredTrails: StateFlow<List<LipasTrail>> = _searchQuery
+        .debounce(300) // Adds a small delay to avoid searching on every single keystroke.
+        .combine(_lipasTrails) { query, trails ->
+            // Don't show results if the query is too short or if a trail is selected
+            if (query.length < 2 || _trailIsSelected) {
+                emptyList()
+            } else {
+                trails.filter { trail ->
+                    (trail.name ?: "").contains(query, ignoreCase = true) ||
+                            (trail.location?.address ?: "").contains(query, ignoreCase = true)
+                    // You can add more search criteria here, e.g., location
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000), // TODO: Test if replayExpirationMillis (cache reset) is needed
+            initialValue = emptyList()
+        )
+
+    // Google Maps - variables ---------------------------------------------------------------------
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
     val cameraPositionState = CameraPositionState()
@@ -65,6 +113,45 @@ class RecordViewModel(
         )
     }
 
+    // ViewModel init ------------------------------------------------------------------------------
+
+    // Load trails from DAO when the ViewModel is created
+    init {
+        // When the database is updated (prepopulation),
+        // this flow will emit the new list, and _lipasTrails will be updated.
+        viewModelScope.launch {
+            try {
+                databaseTrailsFlow.collect { trails ->
+                    _lipasTrails.value = trails
+                    Log.d("RecordViewModel", "Database updated. Got ${trails.size} trails.")
+                }
+            } catch (e: Exception) {
+                Log.e("RecordViewModel", "Error loading trails from database.", e)
+            }
+        }
+    }
+
+    // SearchBar - functions -----------------------------------------------------------------------
+
+    fun onSearchQueryChanged(query: String) {
+        _searchQuery.value = query
+        // If the user clears the query, we should also clear the selection
+        if (query.isBlank()) {
+            _selectedTrail.value = null
+        }
+        // Query changed, set to false here so that dropdown menu is visible again
+        _trailIsSelected = false
+    }
+
+    fun onTrailSelected(trail: LipasTrail) {
+        _selectedTrail.value = trail
+        // Also update the query to show the selected trail's name
+        _searchQuery.value = trail.name ?: ""
+        _trailIsSelected = true // Set true to keep dropdown menu hidden
+    }
+
+    // Google Maps - functions ---------------------------------------------------------------------
+
     /**
      * Enables the location layer and fetches the initial position.
      *
@@ -75,27 +162,6 @@ class RecordViewModel(
             isMyLocationEnabled = true
         )
         getInitialLocation()
-    }
-
-    // Left as reference if something is needed during ViewModel init.
-    init {
-        // This init block runs ONCE when the ViewModel is created.
-        //testDb()
-        // Do not call getInitialLocation() here as it resets the camera position.
-    }
-
-    fun testDb() {
-        viewModelScope.launch {
-            try {
-                val trail_iterator = lipasTrailDao.getAll().listIterator()
-                val entry = trail_iterator.next()
-                Log.i("TrailsListViewModel", "First db entry: $entry")
-            } catch (e: Exception) {
-                // Handle other potential exceptions.
-                // For now, just set the default position
-                Log.e("TrailsListViewModel", "Failed: db error", e)
-            }
-        }
     }
 
     internal fun getInitialLocation() {
@@ -144,6 +210,10 @@ class RecordViewModel(
      * @param zoom camera view's zoom level
      */
     fun setCameraPosition(latLng: LatLng, zoom: Float) {
-        cameraPositionState.position = CameraPosition.fromLatLngZoom(latLng, zoom)
+        val camBuilder = CameraPosition.builder()
+        camBuilder.bearing(0f) // North
+        camBuilder.target(latLng)
+        camBuilder.zoom(zoom)
+        cameraPositionState.position = camBuilder.build()
     }
 }
