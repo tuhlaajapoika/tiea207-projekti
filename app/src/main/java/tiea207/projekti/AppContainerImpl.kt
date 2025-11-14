@@ -54,7 +54,7 @@ class AppContainerImpl(private val context: Context) : AppContainer {
         // A dedicated CoroutineScope that lives with the container.
         // Dispatchers.IO prevents blocking the main thread.
         CoroutineScope(Dispatchers.IO).launch {
-            context.applicationContext.deleteDatabase("db") // TODO: comment out if it doesn't cause issues
+            // context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
             try {
                 val existing = lipasTrailDao.getAll()
                 if (existing.isNotEmpty()) {
@@ -65,7 +65,14 @@ class AppContainerImpl(private val context: Context) : AppContainer {
                 val httpClient = LipasHttpClient(db)
                 httpClient.populateTrailDatabase()
             } catch (e: Exception) {
-                Log.e("HTTP", "Failed to populate LipasTrail Database", e)
+                Log.e("HTTP", "Fetching data from LIPAS failed", e)
+                lipasTrailDao.dropTable()
+                try {
+                    val httpClient = LipasHttpClient(db)
+                    httpClient.populateTrailDatabase()
+                } catch (e: Exception) {
+                    Log.e("HTTP", "Failed to populate LipasTrail Database", e)
+                }
             }
         }
     }

@@ -12,4 +12,7 @@ interface LipasTrailDao {
 
     @Insert
     suspend fun insertAll(vararg lipasTrails: LipasTrail)
+
+    @Query("DROP TABLE LipasTrail")
+    suspend fun dropTable()
 }
