@@ -8,18 +8,21 @@ import tiea207.projekti.services.lipas.Properties
 import java.util.UUID
 
 // Class contain method to create Trails
-abstract class TrailFactory {
-    public fun createTrail(
-        name: String,
-        routeLength: Double = 0.0,
-        geometry: Geometry,
-        owner: String = "User",
-        id: Long = 0,
-    ): Trail {
-        val properties = Properties(routeLength = routeLength)
-        val location = Location(geometries = Geometries(listOf(Feature(geometry))))
-        val id = if (id != 0.toLong()) id else UUID.randomUUID().mostSignificantBits
+class TrailFactory {
+    companion object {
+        @JvmStatic
+        fun createLocalTrail(
+            name: String,
+            routeLength: Double = 0.0,
+            geometry: Geometry,
+            owner: String = "User",
+            id: Long = 0,
+        ): LocalTrail {
+            val properties = Properties(routeLength = routeLength)
+            val location = Location(geometries = Geometries(listOf(Feature(geometry))))
+            val id = if (id != 0.toLong()) id else UUID.randomUUID().mostSignificantBits
 
-        return Trail(id, name, properties, location, owner, favourite = false)
+            return LocalTrail(id, name, properties, location, owner, favourite = false)
+        }
     }
 }

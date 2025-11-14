@@ -13,11 +13,14 @@ import org.junit.Test
 import org.junit.experimental.runners.Enclosed
 import org.junit.runner.RunWith
 import tiea207.projekti.services.TestDatabase
+import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
+import tiea207.projekti.services.trails.TrailFactory
 import tiea207.projekti.services.users.User
 import tiea207.projekti.services.users.UserDao
-import kotlin.jvm.java
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 
 @RunWith(Enclosed::class)
 class DatabaseTest {
@@ -73,7 +76,46 @@ class DatabaseTest {
 
         @Test
         @Throws(Exception::class)
-        fun writeLocalTrailAndReadInList() {
+        fun writeLocalTrailAndReadInList() = runBlocking {
+
+            val trail = TrailFactory.createLocalTrail(
+                "test_trail",
+                0.0,
+                Geometry(),
+                "User",
+                id = 0
+            )
+
+            localTrailDao.insertAll(trail)
+            val listOfTrails: List<LocalTrail> = localTrailDao.getAll().first()
+
+            assertThat(listOfTrails.size, equalTo(1))
+            assertThat(listOfTrails[0].name, equalTo("test_trail"))
+            assertThat(listOfTrails[0].owner, equalTo("User"))
+        }
+
+        @Test
+        @Throws(Exception::class)
+        fun writeLocalTrailAndUpdate() = runBlocking {
+
+            val trail = TrailFactory.createLocalTrail(
+                "test_trail",
+                0.0,
+                Geometry(),
+                "User",
+                id = 0
+            )
+
+            localTrailDao.insertAll(trail)
+            localTrailDao.updateTrail(
+                trail,
+                TrailFactory.createLocalTrail("new_trail", 0.0, Geometry())
+            )
+            val listOfTrails: List<LocalTrail> = localTrailDao.getAll().first()
+
+            assertThat(listOfTrails.size, equalTo(1))
+            assertThat(listOfTrails[0].name, equalTo("new_trail"))
+            assertThat(listOfTrails[0].owner, equalTo("User"))
         }
 
     }
