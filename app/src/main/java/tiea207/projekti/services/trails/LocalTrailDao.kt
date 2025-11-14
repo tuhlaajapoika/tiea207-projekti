@@ -14,10 +14,10 @@ interface LocalTrailDao {
     suspend fun insertAll(vararg localTrails: LocalTrail)
 
     @Delete
-    suspend fun delete(lipasTrail: LocalTrail)
+    suspend fun delete(localTrail: LocalTrail)
 
-    suspend fun updateTrail(lipasTrail: LocalTrail, updatedTrail: LocalTrail) {
-        delete(lipasTrail)
+    suspend fun updateTrail(localTrail: LocalTrail, updatedTrail: LocalTrail) {
+        delete(localTrail)
         insertAll(updatedTrail)
     }
 }

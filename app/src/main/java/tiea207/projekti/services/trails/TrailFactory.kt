@@ -1,10 +1,5 @@
 package tiea207.projekti.services.trails
 
-import android.content.Context
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
-import tiea207.projekti.services.TestDatabase
-
 // Class contain method to create Trails
 abstract class TrailFactory {
     public fun createTrail(

@@ -1,13 +1,14 @@
 package tiea207.projekti.services.lipas
 
+import kotlinx.serialization.MetaSerializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // Data classes for serializing JSON data
 @Serializable
 data class LipasResponse(
-    val items: List<SportSite>,
-    val pagination: Pagination
+    val items: List<SportSite> = emptyList(),
+    val pagination: Pagination? = null
 )
 
 @Serializable
@@ -15,46 +16,55 @@ data class SportSite(
     @SerialName("lipas-id")
     val lipasId: Long,
     val properties: Properties? = null,
-    val name: String,
-    val location: Location,
-    val owner: String,
+    val name: String? = null,
+    val location: Location? = null,
+    val owner: String? = null,
 )
 
 @Serializable
 data class Properties(
     @SerialName("route-length-km")
-    val routeLength: Double = 0.0,
+    val routeLength: Double? = null,
 )
 
 @Serializable
 data class Location(
     @SerialName("postal-code")
-    val postalCode: String,
-    val address: String,
-    val geometries: Geometries
+    val postalCode: String? = null,
+    val address: String? = null,
+    val geometries: Geometries? = null
 )
 
 @Serializable
 data class Geometries(
-    val features: List<Feature>
+    val features: List<Feature> = emptyList()
 )
 
 @Serializable
 data class Feature(
-    val geometry: Geometry,
-    val type: String
+    val geometry: Geometry? = null,
+    val type: String? = null
 )
 
 @Serializable
 data class Geometry(
-    val coordinates: List<List<Double>>,
-    val type: String
+    val coordinates: List<List<Double>> = emptyList(),
+    val type: String? = null
 )
 
 @Serializable
 data class Pagination(
     @SerialName("current-page")
-    val currentPage: Long,
+    val currentPage: Long? = null,
     @SerialName("page-size")
-    val pageSize: Long
+    val pageSize: Long? = null
+)
+
+@Serializable
+data class Marker(
+    val name: String,
+    val description: String,
+    val lat: Double,
+    val lng: Double,
+    val id: Long,
 )
