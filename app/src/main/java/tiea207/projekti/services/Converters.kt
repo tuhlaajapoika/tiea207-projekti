@@ -1,11 +1,11 @@
 package tiea207.projekti.services
 
 import androidx.room.TypeConverter
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import tiea207.projekti.services.lipas.Feature
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.lipas.Location
+import tiea207.projekti.services.lipas.Marker
 import tiea207.projekti.services.lipas.Properties
 
 class Converters {
@@ -38,7 +38,7 @@ class Converters {
 
     @TypeConverter
     fun toFeatureList(value: String?): List<Feature>? {
-        return value?.let { json.decodeFromString(it) }
+        return value?.let { json.decodeFromString<List<Feature>>(it) }
     }
 
     @TypeConverter
@@ -58,6 +58,17 @@ class Converters {
 
     @TypeConverter
     fun toCoordinates(value: String?): List<List<Double>>? {
-        return value?.let { json.decodeFromString(it) }
+        return value?.let { json.decodeFromString<List<List<Double>>>(it) }
+    }
+
+    // Converters for Marker list used by Trail/LipasTrail
+    @TypeConverter
+    fun fromMarkerList(value: List<Marker>?): String? {
+        return value?.let { json.encodeToString(it) }
+    }
+
+    @TypeConverter
+    fun toMarkerList(value: String?): List<Marker>? {
+        return value?.let { json.decodeFromString<List<Marker>>(it) }
     }
 }

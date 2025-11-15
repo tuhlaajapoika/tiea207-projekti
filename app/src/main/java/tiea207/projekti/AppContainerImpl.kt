@@ -1,7 +1,8 @@
 package tiea207.projekti
 
 import android.content.Context
-import android.util.Log
+import android.util.Log.e
+import android.util.Log.i
 import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -51,15 +52,35 @@ class AppContainerImpl(private val context: Context) : AppContainer {
      * Checks if the database is empty and populates it from the network if needed.
      */
     private fun prepopulateDatabase(lipasTrailDao: LipasTrailDao) {
-        // A dedicated CoroutineScope that lives with the container.
-        // Dispatchers.IO prevents blocking the main thread.
+        // context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
         CoroutineScope(Dispatchers.IO).launch {
-            context.applicationContext.deleteDatabase("db") // TODO: comment out if it doesn't cause issues
+            val alreadyPopulated = try {
+                lipasTrailDao.count() > 0
+            } catch (error: Exception) {
+                e("DB", "Failed to check LipasTrail table state", error)
+                false
+            }
+
+            if (alreadyPopulated) {
+                i("DB", "LipasTrail already populated; skipping prepopulation")
+                return@launch
+            }
+
             try {
                 val httpClient = LipasHttpClient(db)
+                i("HTTP", "Calling populateTrailDatabase()")
                 httpClient.populateTrailDatabase()
-            } catch (e: Exception) {
-                Log.e("HTTP", "Failed to populate LipasTrail Database", e)
+            } catch (error: Exception) {
+                e("DB", "populateTrailDatabase() failed, attempting fallback", error)
+                try {
+                    if (error.message?.contains("UnknownHostException") == false) {
+                        db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS LipasTrail")
+                        val httpClient = LipasHttpClient(db)
+                        httpClient.populateTrailDatabase()
+                    }
+                } catch (fallbackError: Exception) {
+                    e("DB", "Failed to populate LipasTrail Database", fallbackError)
+                }
             }
         }
     }

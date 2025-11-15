@@ -1,5 +1,6 @@
 package tiea207.projekti.services.lipas
 
+import android.util.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.android.Android
@@ -27,39 +28,58 @@ class LipasHttpClient(private val db: AppDatabase) {
     }
 
     suspend fun getPage(pageNumber: Int = 1, pageSize: Int = 50): LipasResponse {
-        val page: LipasResponse
-
         try {
-            page = httpClient
+            Log.i("LIPAS", "Fetching page $pageNumber (size $pageSize)")
+            val page: LipasResponse = httpClient
                 .get(
                     "https://api.lipas.fi/v2/sports-sites?" +
                             "page=${pageNumber}&" +
                             "page-size=${pageSize}&" +
                             "statuses=active&statuses=out-of-service-temporarily&type-codes=4401"
                 ).body()
+            Log.i("LIPAS", "Fetched page $pageNumber with ${page.items.size} items")
             return page
         } catch (e: Exception) {
-            error("HTTP GET request failed: $e")
+            Log.e("LIPAS", "HTTP GET request failed for page $pageNumber: $e")
+            throw e
         }
     }
 
     suspend fun populateTrailDatabase() {
         for (page in 1..17) {
-            val response: LipasResponse = getPage(page, 100)
-            val lipasTrails = response.items.map { sportSite ->
-                LipasTrail(
-                    lipasId = sportSite.lipasId,
-                    name = sportSite.name,
-                    properties = sportSite.properties,
-                    location = sportSite.location,
-                    owner = sportSite.owner,
-                    favourite = false,
-                )
-            }
             try {
-                db.lipasTrailDao().insertAll(*lipasTrails.toTypedArray())
+                val response: LipasResponse = try {
+                    getPage(page, 100)
+                } catch (e: Exception) {
+                    Log.e("LIPAS", "Skipping page $page due to fetch error", e)
+                    continue
+                }
+
+                if (response.items.isEmpty()) {
+                    Log.i("LIPAS", "No items on page $page; stopping population")
+                    break
+                }
+
+                val lipasTrails = response.items.map { sportSite ->
+                    LipasTrail(
+                        id = sportSite.lipasId,
+                        name = sportSite.name,
+                        properties = sportSite.properties,
+                        location = sportSite.location,
+                        owner = sportSite.owner,
+                        favourite = false,
+                    )
+                }
+
+                try {
+                    db.lipasTrailDao().insertAll(*lipasTrails.toTypedArray())
+                    Log.i("LIPAS", "Inserted ${lipasTrails.size} LipasTrails from page $page")
+                } catch (e: Exception) {
+                    Log.e("LIPAS", "Database insert failed for page $page: $e", e)
+                    // continue with next page; don't rethrow to allow partial population
+                }
             } catch (e: Exception) {
-                error("Database insert failed: $e")
+                Log.e("LIPAS", "Unexpected error while processing page $page: $e", e)
             }
         }
     }

@@ -1,17 +1,26 @@
 package tiea207.projekti.services.trails
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import tiea207.projekti.services.lipas.Location
+import tiea207.projekti.services.lipas.Marker
 import tiea207.projekti.services.lipas.Properties
 
 @Entity
-data class LipasTrail(
-    @PrimaryKey val lipasId: Long,
-    @ColumnInfo(name = "name") val name: String?,
-    @ColumnInfo(name = "properties") val properties: Properties?,
-    @ColumnInfo(name = "location") val location: Location?,
-    @ColumnInfo(name = "owner") val owner: String?,
-    @ColumnInfo(name = "favourite") val favourite: Boolean?
+class LipasTrail(
+    id: Long,
+    name: String?,
+    properties: Properties?,
+    location: Location?,
+    owner: String?,
+    favourite: Boolean?,
+    markers: List<Marker>? = emptyList()
+) : Trail(
+    id = id,
+    name = name,
+    properties = properties,
+    location = location,
+    owner = owner,
+    favourite = favourite,
+    markers = markers,
 )

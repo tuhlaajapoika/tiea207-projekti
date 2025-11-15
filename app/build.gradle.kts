@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.navigation.runtime.ktx)
+    implementation(libs.androidx.media3.test.utils)
 
     implementation(libs.google.maps.compose)
     implementation(libs.play.services.location)
@@ -103,4 +104,5 @@ dependencies {
     implementation(libs.room.guava)
     testImplementation(libs.room.testing)
     implementation(libs.room.paging)
+    androidTestImplementation(libs.androidx.junit)
 }
