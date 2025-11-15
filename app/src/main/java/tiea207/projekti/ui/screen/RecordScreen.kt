@@ -195,9 +195,9 @@ private fun GoogleMapView(
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
     val featuresCoordinates: List<List<LatLng>> =
-        selectedTrailFeatures?.map { feature ->
+        selectedTrailFeatures?.mapNotNull { feature ->
             // For each feature, create a new list by mapping its coordinates.
-            feature.geometry!!.coordinates.map { coordinate ->
+            feature.geometry?.coordinates?.map { coordinate ->
                 // For each coordinate array, create a LatLng object.
                 val longitude = (coordinate.getOrNull(0) as? Number)?.toDouble() ?: 0.0
                 val latitude = (coordinate.getOrNull(1) as? Number)?.toDouble() ?: 0.0
