@@ -31,6 +31,18 @@ TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 - [Android + SQlite](https://developer.android.com/training/data-storage/sqlite)
 - [Maps API](https://developers.google.com/maps/documentation/android-sdk/maps-compose)
 
+#### Builds
+
+**Gradle Configuration Cache**
+
+- [Documentation](https://docs.gradle.org/current/userguide/configuration_cache.html)
+- Plugin Status
+    - [Core plugins](https://github.com/gradle/gradle/issues/13454)
+        - Note: `idea` plugin not supported
+    - [Community plugins](https://github.com/gradle/gradle/issues/13490)
+- Configuration cache reports can be found in:
+  `{PROJECT_ROOT}/build/reports/configuration-cache/`
+
 ### Lipas
 
 - [Lipas API dokumentaatio](https://api.lipas.fi/v2/swagger-ui/index.html)
