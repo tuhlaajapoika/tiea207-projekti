@@ -49,14 +49,17 @@ class RecordViewModel(
     val selectedTrail: StateFlow<LipasTrail?> = _selectedTrail.asStateFlow()
 
     // UI dropdown menu reacts to trail selection
-    private var _trailIsSelected: Boolean = false
+    private val _trailIsSelected = MutableStateFlow(false)
+
+    private val _hasMovedCameraToTrail = MutableStateFlow(false)
+    val hasMovedCameraToTrail: StateFlow<Boolean> = _hasMovedCameraToTrail.asStateFlow()
 
     @OptIn(FlowPreview::class)
     val filteredTrails: StateFlow<List<LipasTrail>> = _searchQuery
-        .debounce(300) // Adds a small delay to avoid searching on every single keystroke.
+        .debounce(200) // Adds a small delay to avoid searching on every single keystroke.
         .combine(_lipasTrails) { query, trails ->
             // Don't show results if the query is too short or if a trail is selected
-            if (query.length < 2 || _trailIsSelected) {
+            if (query.length < 2 || _trailIsSelected.value) {
                 emptyList()
             } else {
                 trails.filter { trail ->
@@ -76,6 +79,8 @@ class RecordViewModel(
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
     val cameraPositionState = CameraPositionState()
+    private val _latLngBeforeTrailSelection = MutableStateFlow<LatLng?>(null)
+    val latLngBeforeTrailSelect = _latLngBeforeTrailSelection.asStateFlow()
 
     // MapProperties for GoogleMap()
     // It's needed for enabling location overlay: myLocationButton, blue location indicator etc.
@@ -140,14 +145,15 @@ class RecordViewModel(
             _selectedTrail.value = null
         }
         // Query changed, set to false here so that dropdown menu is visible again
-        _trailIsSelected = false
+        _trailIsSelected.value = false
     }
 
     fun onTrailSelected(trail: LipasTrail) {
         _selectedTrail.value = trail
         // Also update the query to show the selected trail's name
         _searchQuery.value = trail.name ?: ""
-        _trailIsSelected = true // Set true to keep dropdown menu hidden
+        _trailIsSelected.value = true
+        _hasMovedCameraToTrail.value = false
     }
 
     // Google Maps - functions ---------------------------------------------------------------------
@@ -210,10 +216,46 @@ class RecordViewModel(
      * @param zoom camera view's zoom level
      */
     fun setCameraPosition(latLng: LatLng, zoom: Float) {
-        val camBuilder = CameraPosition.builder()
-        camBuilder.bearing(0f) // North
-        camBuilder.target(latLng)
-        camBuilder.zoom(zoom)
-        cameraPositionState.position = camBuilder.build()
+        _latLngBeforeTrailSelection.value = cameraPositionState.position.target
+        val cameraPosition = CameraPosition.builder()
+            .bearing(0f) // North
+            .target(latLng)
+            .zoom(zoom)
+            .build()
+
+        cameraPositionState.position = cameraPosition
+        _hasMovedCameraToTrail.value = true
+    }
+
+    /**
+     * Reverts to previous GoogleMap camera position before a trail was selected.
+     */
+    fun revertCameraPosition() {
+        _latLngBeforeTrailSelection.value?.let { previousLatLng ->
+            val cameraPosition = CameraPosition.builder()
+                .target(previousLatLng) // Use the non-null `previousLatLng`
+                .bearing(0f)            // North
+                .tilt(0f)               // Optional: Reset tilt to a flat view
+                .zoom(15f)              // Or a previous zoom level if you stored it
+                .build()
+
+            cameraPositionState.position = cameraPosition
+            resetTrailSelection()
+        } ?: run {
+            // Executes if `_latLngBeforeTrailSelect.value` was null.
+            Log.e(
+                "RecordViewModel",
+                "revertCameraPosition called but no previous position was saved."
+            )
+        }
+    }
+
+    /**
+     * Resets trail selection and states related.
+     */
+    private fun resetTrailSelection() {
+        _selectedTrail.value = null
+        _trailIsSelected.value = false
+        _hasMovedCameraToTrail.value = false
     }
 }

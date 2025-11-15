@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -32,6 +34,8 @@ import tiea207.projekti.services.trails.LipasTrail
 fun SearchBarCompose(
     modifier: Modifier = Modifier,
     query: String,
+    hasMovedCamera: Boolean,
+    revertCamera: () -> Unit,
     filteredResults: List<LipasTrail>,
     onQueryChanged: (String) -> Unit,
     onTrailSelected: (LipasTrail) -> Unit,
@@ -54,7 +58,8 @@ fun SearchBarCompose(
                     top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
                         .plus(24.dp),
                     bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-                )
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             TextField(
                 value = query,
@@ -87,6 +92,14 @@ fun SearchBarCompose(
                         )
                     }
                 }
+            }
+
+            // TODO: Moves back to the position where user has moved and not the GPS location
+            if (!showDropdown && hasMovedCamera) {
+                Button(
+                    onClick = { revertCamera() }, modifier = Modifier.padding(vertical = 8.dp),
+                    content = { Text("Palaa") }
+                )
             }
         }
     }

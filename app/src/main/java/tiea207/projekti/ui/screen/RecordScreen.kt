@@ -72,6 +72,8 @@ internal fun RecordScreen(
     val filteredTrails by viewModel.filteredTrails.collectAsState()
     val selectedTrail by viewModel.selectedTrail.collectAsState()
 
+    val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsState()
+
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
@@ -123,6 +125,8 @@ internal fun RecordScreen(
             SearchBarCompose(
                 query = searchQuery,
                 filteredResults = filteredTrails,
+                hasMovedCamera = hasMovedCamera,
+                revertCamera = viewModel::revertCameraPosition,
                 onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
                 onTrailSelected = viewModel::onTrailSelected,
                 placeholder = "Hae reittiä..."
@@ -167,6 +171,8 @@ private fun GoogleMapView(
     val cameraPositionState = viewModel.cameraPositionState
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
+    val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsState().value
+    val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -191,33 +197,32 @@ private fun GoogleMapView(
         }
     }
 
-    var position: LatLng? = null
-    val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
+    // For each trail's feature, create a list of LatLng objects for Polylines.
+    val featuresLatLng: List<List<LatLng>> =
+        remember(selectedTrail) {
+            selectedTrailFeatures?.mapNotNull { feature ->
+                feature.geometry?.coordinates?.mapNotNull { coordinate ->
+                    val longitude = coordinate.getOrNull(0)
+                    val latitude = coordinate.getOrNull(1)
+                    if (latitude != null && longitude != null) {
+                        LatLng(latitude, longitude)
+                    } else {
+                        null
+                    }
+                }
+            } ?: emptyList()
+        }
 
-    val featuresCoordinates: List<List<LatLng>> =
-        selectedTrailFeatures?.mapNotNull { feature ->
-            // For each feature, create a new list by mapping its coordinates.
-            feature.geometry?.coordinates?.map { coordinate ->
-                // For each coordinate array, create a LatLng object.
-                val longitude = (coordinate.getOrNull(0) as? Number)?.toDouble() ?: 0.0
-                val latitude = (coordinate.getOrNull(1) as? Number)?.toDouble() ?: 0.0
-                LatLng(latitude, longitude)
-            }
-        } ?: emptyList()
-
-    selectedTrailFeatures?.firstOrNull()?.geometry?.coordinates?.let { lngLat ->
-        if (lngLat.size >= 2) {
-            val longitude = (lngLat[0][0] as? Number)?.toDouble()
-            val latitude = (lngLat[0][1] as? Number)?.toDouble()
-
-            if (latitude != null && longitude != null) {
-                position = LatLng(latitude, longitude)
-                viewModel.setCameraPosition(position, 14f)
+    // Take the first LatLng from features and moves the camera.
+    // hasMovedCameraToTrail prevents launching on recompose.
+    LaunchedEffect(featuresLatLng, hasMovedCamera) {
+        if (!hasMovedCamera) {
+            featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
+                viewModel.setCameraPosition(firstCoordinate, 14f)
             }
         }
     }
 
-    // TODO: Either narrow down SearchBar or add top padding
     GoogleMap(
         modifier = modifier.background(themeBackground),
         cameraPositionState = cameraPositionState,
@@ -234,29 +239,38 @@ private fun GoogleMapView(
             start = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateStartPadding(LayoutDirection.Ltr),
             top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                    + 100.dp, // (safeDrawingTop - safeContentBottom + magic number); moves buttons from the top closer to the bottom
+                    + 100.dp, // moves buttons from the top closer to the bottom
             end = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateEndPadding(LayoutDirection.Ltr),
             // bottom, not needed because of WindowInsets
         )
     ) {
-        // Build Polyline segments from site's multiple features and their coordinates
-        if (featuresCoordinates.isNotEmpty()) {
-            featuresCoordinates.forEach { path -> // feature containing coordinates
-                if (path.size >= 2) {
+        // Build Polyline segments from all the trail's features and their coordinates
+        if (featuresLatLng.isNotEmpty()) {
+            featuresLatLng.forEach { coordinates ->
+                if (coordinates.size >= 2) {
                     Polyline(
-                        points = path, // Single segment
+                        points = coordinates,
                         color = Color.Magenta,
                         width = 10f
                     )
                 }
             }
         }
-        position?.let {
+
+        // Take the first LatLng from features and set the marker
+        featuresLatLng.firstOrNull()?.firstOrNull()?.let { markerPosition ->
+            val address = selectedTrail?.location?.address ?: "Unknown address"
+            val routeLength = selectedTrail?.properties?.routeLength
+            val snippet = if (routeLength != null && routeLength > 0) {
+                "$address – $routeLength km"
+            } else {
+                address
+            }
             Marker(
-                state = MarkerState(position = position),
+                state = MarkerState(position = markerPosition),
                 title = selectedTrail?.name,
-                snippet = selectedTrail?.location?.address
+                snippet = snippet
             )
         }
     }
