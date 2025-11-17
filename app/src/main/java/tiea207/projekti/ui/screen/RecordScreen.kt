@@ -50,6 +50,7 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
+import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -73,6 +74,9 @@ internal fun RecordScreen(
     val selectedTrail by viewModel.selectedTrail.collectAsState()
 
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsState()
+
+    // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
+    val isRecordingRoute by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
 
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -122,6 +126,9 @@ internal fun RecordScreen(
                 selectedTrail = selectedTrail,
                 focusManager = focusManager
             )
+
+            // Markers
+            BaseControl(Modifier, context, viewModel)
         } else {
             // PERMISSIONS NOT GRANTED
             Box() {
@@ -148,15 +155,17 @@ internal fun RecordScreen(
                 }
             }
         }
-        SearchBarCompose(
-            query = searchQuery,
-            filteredResults = filteredTrails,
-            hasMovedCamera = hasMovedCamera,
-            revertCamera = viewModel::revertCameraPosition,
-            onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
-            onTrailSelected = viewModel::onTrailSelected,
-            placeholder = "Hae reittiä..."
-        )
+        if (!isRecordingRoute) {
+            SearchBarCompose(
+                query = searchQuery,
+                filteredResults = filteredTrails,
+                hasMovedCamera = hasMovedCamera,
+                revertCamera = viewModel::revertCameraPosition,
+                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+                onTrailSelected = viewModel::onTrailSelected,
+                placeholder = "Hae reittiä..."
+            )
+        }
     }
 }
 

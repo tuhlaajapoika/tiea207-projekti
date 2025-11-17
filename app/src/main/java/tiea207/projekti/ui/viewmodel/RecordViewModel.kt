@@ -19,10 +19,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
+import tiea207.projekti.feature.markers.Coordinate
+import tiea207.projekti.feature.markers.Marker
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -89,6 +92,16 @@ class RecordViewModel(
 
     private val _mapUiSettings = MutableStateFlow(INITIAL_MAP_UI_SETTINGS)
     val mapUiSettings = _mapUiSettings.asStateFlow()
+
+    //===== MARKERS
+    private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
+    val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
+
+    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
+    val allMarkers = _allMarkers.asStateFlow() //read only markkereille että saa composeen
+    private var _showAddingRoute = MutableStateFlow(false)
+    val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
+    //===== MARKERS END
 
     // Companion object to define initial states for GoogleMap.
     // Provides smoother app launch in certain situations, similar to `initialValue = emptyList()`
@@ -169,6 +182,47 @@ class RecordViewModel(
         )
         getInitialLocation()
     }
+
+    //================================================== KAIKKI MARKKEREIHIN LIITTYVÄ
+    /**
+     * Arvo vaihtelee false - true - false välillä, muistaa onko tallennus näkymä päällä
+     */
+    fun toggleShowAddMarkers() {
+        _showAddingRoute.value = !_showAddingRoute.value
+    }
+
+    /**
+     * Lisätään piste polulla
+     */
+    fun addPoint(point: Coordinate) {
+        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
+    }
+
+    /**
+     * Lisätään markkeri polulla
+     */
+    fun addMarker(marker: Marker) {
+        _allMarkers.update { it + marker }
+    }
+
+    /**
+     * Poistetaan markkeri polulta
+     */
+    fun removeMarker(marker: Marker) {
+        _allMarkers.update { it - marker }
+    }
+
+    /**
+     * Tyhjennetään vanha lista markkereista ja koordinaateista
+     * Kutsutaan silloin kun showAddingRoute = false, eli tyhjentää listat kun tallennus lopetetaan
+     * ettei sotke seuraavaa tallennusta
+     */
+    fun empty() {
+        _routePoints.value = emptyList()
+        _allMarkers.value = emptyList()
+        println("Markers and points emptied before booting")
+    }
+    //======================================
 
     internal fun getInitialLocation() {
         // Check if the position is (0,0) which means it was restored/reset by recompose etc.
@@ -257,5 +311,12 @@ class RecordViewModel(
         _selectedTrail.value = null
         _trailIsSelected.value = false
         _hasMovedCameraToTrail.value = false
+    }
+
+    /**
+     * Palauttaa locationclientin
+     */
+    fun getLocationClient(): FusedLocationProviderClient {
+        return locationClient
     }
 }
