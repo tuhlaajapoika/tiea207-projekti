@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
@@ -43,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.room.util.TableInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import tiea207.projekti.ui.viewmodel.RecordViewModel
@@ -66,7 +64,7 @@ fun BaseControl(modifier: Modifier, context: Context, viewModel: RecordViewModel
         contentAlignment = Alignment.BottomStart
     ) {
         if (!showMarkers) {
-            FloatingActionButton(
+            Button(
                 onClick = {
                     viewModel.empty() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
                     viewModel.toggleShowAddMarkers() // muuttuu -> true
