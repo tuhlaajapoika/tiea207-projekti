@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.Location.distanceBetween
+import android.location.LocationRequest
+import android.os.Looper
 import android.widget.Chronometer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +38,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.util.TableInfo
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationListener
+import com.google.android.gms.location.LocationResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import tiea207.projekti.ui.viewmodel.RecordViewModel
@@ -79,21 +84,16 @@ fun BaseControl(context: Context, viewModel: RecordViewModel) {
 fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewModel, stopRecording: () -> Unit ) {
     var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 
-    //val allRoutePoints = remember { mutableStateListOf<Coordinate>() }
-    //val allRoutePoints = viewModel.allRoutePoints
     val allRoutePoints by viewModel.routePoints.collectAsState()
+    // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
+    val allMarkers by viewModel.allMarkers.collectAsState()
+    var selectedMarker by remember { mutableStateOf<Marker?>(null) }
+    // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä. Käytetään muokkaukseen/poistoon
 
     var addMarkerPopUp by remember { mutableStateOf(false) }
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
     var viewMarker by remember { mutableStateOf(false) }
     var addRoutePopUp by remember { mutableStateOf(false) }
-
-    // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
-    //val allMarkers = viewModel.allMarkers
-    val allMarkers by viewModel.allMarkers.collectAsState()
-    var selectedMarker by remember { mutableStateOf<Marker?>(null) }
-    // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä
-
     var pauseRecording by remember { mutableStateOf(false) }
 
     var totalDistance by remember { mutableStateOf(0.0) }
@@ -420,7 +420,42 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
         }
     }
 
-    // UUSI LOOPPERI
+    // UUSI LOOPPERI, EI TOIMI :D, väärä malli
+    /*
+    val client = viewModel.getLocationClient()
+    val callback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            val location = result.lastLocation ?: return // Jos null, palaa takaisin
+            val point = Coordinate(location.latitude, location.longitude)
+            println("new point coordinates: $point")
+            viewModel.addPoint(point)
+        }
+    }
+
+    fun start() {
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        )
+            client.requestLocationUpdates(
+                request,
+                callback,
+                Looper.getMainLooper())
+    }
+
+    fun stop() {
+        client.removeLocationUpdates(callback)
+    }
+
+    LaunchedEffect(pauseRecording) {
+        if (!pauseRecording) {
+            start()
+        } else {
+            stop()
+        }
+    }
+    */
 
     // AJASTIN =========================
 
@@ -449,7 +484,7 @@ data class Route(
 
 /**
  * Kaikki radat, tässä vain testinä jotta tallennusta saa testattua.
- * TODO: Laita oikea tallennuspaikka sitten kun selvää minkä alle ja missä muodossa
+ * TODO: Laita oikea tallennuspaikka sitten kun selvää minkä alle ja missä muodossa. Tämä vain VÄLIAIKAINEN
  */
 var allRoutes = mutableListOf<Route>()
 

@@ -96,12 +96,10 @@ class RecordViewModel(
     val mapUiSettings = _mapUiSettings.asStateFlow()
 
     //===== MARKERS
-    //var allRoutePoints = mutableStateListOf<Coordinate>()
     private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
     val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
 
-    //var allMarkers = mutableStateListOf<Marker>()
-    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList())
+    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
     val allMarkers = _allMarkers.asStateFlow() //read only markkereille että saa composeen
     private var _showAddingRoute = MutableStateFlow(false)
     val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
@@ -318,7 +316,7 @@ class RecordViewModel(
     }
 
     /**
-     *
+     * Palauttaa locationclientin
      */
     fun getLocationClient(): FusedLocationProviderClient {
         return locationClient
