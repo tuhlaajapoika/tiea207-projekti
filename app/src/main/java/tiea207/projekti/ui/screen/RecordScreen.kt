@@ -75,6 +75,9 @@ internal fun RecordScreen(
 
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsState()
 
+    // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
+    val isRecordingRoute by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
+
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
@@ -152,15 +155,17 @@ internal fun RecordScreen(
                 }
             }
         }
-        SearchBarCompose(
-            query = searchQuery,
-            filteredResults = filteredTrails,
-            hasMovedCamera = hasMovedCamera,
-            revertCamera = viewModel::revertCameraPosition,
-            onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
-            onTrailSelected = viewModel::onTrailSelected,
-            placeholder = "Hae reittiä..."
-        )
+        if (!isRecordingRoute) {
+            SearchBarCompose(
+                query = searchQuery,
+                filteredResults = filteredTrails,
+                hasMovedCamera = hasMovedCamera,
+                revertCamera = viewModel::revertCameraPosition,
+                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+                onTrailSelected = viewModel::onTrailSelected,
+                placeholder = "Hae reittiä..."
+            )
+        }
     }
 }
 
