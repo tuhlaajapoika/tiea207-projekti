@@ -5,11 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.Location.distanceBetween
-import android.location.LocationRequest
-import android.os.Looper
-import android.widget.Chronometer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -28,8 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,9 +40,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.util.TableInfo
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationListener
-import com.google.android.gms.location.LocationResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import tiea207.projekti.ui.viewmodel.RecordViewModel
@@ -99,32 +98,33 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     var totalDistance by remember { mutableStateOf(0.0) }
     var timeSpent by remember { mutableStateOf(0) }
 
-    FloatingActionButton( // Lisää markkerin
-        onClick = {
-            addMarkerPopUp = true
-            pauseRecording = true},
-        modifier.padding(
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 200.dp
-        )
-    ) { Text("Add Marker") }
+    Box() {
+        Column(
+            modifier = Modifier, horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            Button( // Lisää markkerin
+                onClick = {
+                    addMarkerPopUp = true
+                    pauseRecording = true
+                }
+            ) { Text("Add Marker") }
 
-    FloatingActionButton( // Avaa listauksen lisätyistä markkereista
-        onClick = {
-            viewMarkerListPopUp = true
-            pauseRecording = true},
-        modifier.padding(
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 100.dp
-        )
-    ) { Text("View Marker List") }
+            Button( // Avaa listauksen lisätyistä markkereista
+                onClick = {
+                    viewMarkerListPopUp = true
+                    pauseRecording = true
+                }
+            ) { Text("View Marker List") }
 
-    FloatingActionButton( // Lopettaa tallentamisen
-        onClick = {
-            addRoutePopUp = true
-            pauseRecording = true},
-        modifier.padding(
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-        )
-    ) { Text("Finish Recording")}
+            Button( // Lopettaa tallentamisen
+                onClick = {
+                    addRoutePopUp = true
+                    pauseRecording = true
+                }
+            ) { Text("Finish Recording") }
+        }
+    }
 
     /**
      * TODO: Voisiko tämän siistiä tai yhdistää markkerien lisäämisen/muokkaamisen kanssa
@@ -142,7 +142,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 25.sp,
-                        color = Color(158, 134, 232, 255)
+                        //color = Color(158, 134, 232, 255)
                     )
 
                     TextField(
@@ -208,7 +208,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 25.sp,
-                        color = Color(158, 134, 232, 255)
+                        //color = Color(158, 134, 232, 255)
                     )
 
                     TextField(
@@ -285,7 +285,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 25.sp,
-                        color = Color(158, 134, 232, 255)
+                        //color = Color(158, 134, 232, 255)
                     )
 
                     TextField(
@@ -355,7 +355,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                     for (marker in allMarkers) {
                         Text(
                             text = marker.name,
-                            color = Color(255, 255, 255),
+                            //color = Color(255, 255, 255),
                             modifier = Modifier
                                 .clickable(onClick = {
                                     viewMarker = true

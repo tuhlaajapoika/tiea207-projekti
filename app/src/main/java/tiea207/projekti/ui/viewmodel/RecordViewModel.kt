@@ -1,7 +1,6 @@
 package tiea207.projekti.ui.viewmodel
 
 import android.util.Log
-import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -27,7 +26,6 @@ import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinate
 import tiea207.projekti.feature.markers.Marker
-import tiea207.projekti.services.trails.TrailDao
 
 /**
  * A ViewModel that handles the state of RecordScreen.
