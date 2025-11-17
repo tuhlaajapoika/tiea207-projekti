@@ -124,7 +124,7 @@ internal fun RecordScreen(
             )
         } else {
             // PERMISSIONS NOT GRANTED
-            Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            Box() {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
@@ -192,7 +192,7 @@ private fun GoogleMapView(
     val mapOptionsFactory = remember(backgroundColorArgb) {
         {
             GoogleMapOptions().apply {
-                backgroundColor(backgroundColorArgb)
+                //backgroundColor(backgroundColorArgb)
                 mapColorScheme(MapColorScheme.FOLLOW_SYSTEM)
                 //mapId(cloudMapId)
             }
