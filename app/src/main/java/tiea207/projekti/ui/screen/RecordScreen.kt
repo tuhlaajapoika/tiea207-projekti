@@ -124,7 +124,7 @@ internal fun RecordScreen(
             )
         } else {
             // PERMISSIONS NOT GRANTED
-            Box() {
+            Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
