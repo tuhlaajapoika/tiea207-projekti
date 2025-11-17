@@ -122,39 +122,41 @@ internal fun RecordScreen(
                 selectedTrail = selectedTrail,
                 focusManager = focusManager
             )
-            SearchBarCompose(
-                query = searchQuery,
-                filteredResults = filteredTrails,
-                hasMovedCamera = hasMovedCamera,
-                revertCamera = viewModel::revertCameraPosition,
-                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
-                onTrailSelected = viewModel::onTrailSelected,
-                placeholder = "Hae reittiä..."
-            )
         } else {
             // PERMISSIONS NOT GRANTED
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Location permission is required to use the map.",
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(16.dp)
-                )
-                Button(onClick = {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
+            Box() {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Location permission is required to use the map.",
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(16.dp)
                     )
-                }) {
-                    Text("Request Permissions")
+                    Button(onClick = {
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }) {
+                        Text("Request Permissions")
+                    }
                 }
             }
         }
+        SearchBarCompose(
+            query = searchQuery,
+            filteredResults = filteredTrails,
+            hasMovedCamera = hasMovedCamera,
+            revertCamera = viewModel::revertCameraPosition,
+            onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+            onTrailSelected = viewModel::onTrailSelected,
+            placeholder = "Hae reittiä..."
+        )
     }
 }
 
