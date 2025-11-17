@@ -11,12 +11,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.location.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import tiea207.projekti.MainActivity
 import tiea207.projekti.R
 
@@ -29,6 +32,20 @@ import tiea207.projekti.R
  * helper to simplify starting it.
  */
 class LocationUpdateService : Service() {
+
+    inner class LocationServiceBinder : Binder() {
+        val service: LocationUpdateService
+            get() = this@LocationUpdateService
+    }
+
+    private val binder = LocationServiceBinder()
+
+    private val _locationUpdates = MutableStateFlow<Location?>(null)
+    val locationUpdates = _locationUpdates.asStateFlow()
+
+    override fun onBind(intent: Intent?): IBinder {
+        return binder
+    }
 
     companion object {
         private const val CHANNEL_ID = "location_updates_channel"
@@ -65,6 +82,7 @@ class LocationUpdateService : Service() {
         fusedClient = LocationServices.getFusedLocationProviderClient(this)
 
         locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5000L)
+            // TODO: Check if these values are good
             .setMinUpdateDistanceMeters(5f)
             .setMinUpdateIntervalMillis(2000L)
             .build()
@@ -165,7 +183,8 @@ class LocationUpdateService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun handleNewLocation(location: Location) {
-        // TODO: write location to DB or broadcast via LocalBroadcast / WorkManager / StateFlow.
+        _locationUpdates.value = location
+
         // TODO: For now, update the notification with the latest coordinates.
         val text = "Lat: ${location.latitude}, Lon: ${location.longitude}"
         val notification = buildNotification(getString(R.string.app_name), text)
@@ -178,11 +197,8 @@ class LocationUpdateService : Service() {
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
-
     override fun onDestroy() {
         stopLocationUpdates()
         super.onDestroy()
     }
 }
-
