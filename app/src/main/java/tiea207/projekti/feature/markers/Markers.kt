@@ -21,14 +21,14 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,12 +89,17 @@ fun BaseControl(modifier: Modifier, context: Context, viewModel: RecordViewModel
 }
 
 @Composable
-fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewModel, stopRecording: () -> Unit ) {
+fun MarkerControl(
+    modifier: Modifier,
+    context: Context,
+    viewModel: RecordViewModel,
+    stopRecording: () -> Unit
+) {
     var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 
-    val allRoutePoints by viewModel.routePoints.collectAsState()
+    val allRoutePoints by viewModel.routePoints.collectAsStateWithLifecycle()
     // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
-    val allMarkers by viewModel.allMarkers.collectAsState()
+    val allMarkers by viewModel.allMarkers.collectAsStateWithLifecycle()
     var selectedMarker by remember { mutableStateOf<Marker?>(null) }
     // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä. Käytetään muokkaukseen/poistoon
 
@@ -104,11 +109,12 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     var addRoutePopUp by remember { mutableStateOf(false) }
     var pauseRecording by remember { mutableStateOf(false) }
 
-    var totalDistance by remember { mutableStateOf(0.0) }
-    var timeSpent by remember { mutableStateOf(0) }
+    var totalDistance by remember { mutableDoubleStateOf(0.0) }
+    var timeSpent by remember { mutableIntStateOf(0) }
 
     Column(
-        modifier = Modifier, horizontalAlignment = Alignment.Start,
+        modifier = modifier,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Bottom
     ) {
         Button( // Lisää markkerin
@@ -138,9 +144,9 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
      * Sillä nyt menee aika paljon samaa molemmissa. Eroavat reknteeltaan mutta silti
      */
     if (addRoutePopUp) {
-        Dialog( onDismissRequest = {} /* onDismissRequest = {addRoutePopUp = false}*/){ // Ei voi sulkea vahingossa
-            var routeName by remember { mutableStateOf("")}
-            var routeDesc by remember { mutableStateOf("")}
+        Dialog(onDismissRequest = {} /* onDismissRequest = {addRoutePopUp = false}*/) { // Ei voi sulkea vahingossa
+            var routeName by remember { mutableStateOf("") }
+            var routeDesc by remember { mutableStateOf("") }
 
             LazyColumn(Modifier.background(MaterialTheme.colorScheme.background)) {
                 item {
@@ -204,9 +210,9 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
      * Avaa popupin lisäämistä varten ja lisää markkerin listaan
      */
     if (addMarkerPopUp) {
-        Dialog(onDismissRequest = {} /* onDismissRequest = {addMarkerPopUp = false}*/){ // Ei voi sulkea vahingossa
-            var markerName by remember { mutableStateOf("")}
-            var markerDesc by remember { mutableStateOf("")}
+        Dialog(onDismissRequest = {} /* onDismissRequest = {addMarkerPopUp = false}*/) { // Ei voi sulkea vahingossa
+            var markerName by remember { mutableStateOf("") }
+            var markerDesc by remember { mutableStateOf("") }
 
             LazyColumn(
                 Modifier.background(MaterialTheme.colorScheme.background)
@@ -282,7 +288,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     /**
      * Tarkastellaan vain yhtä markkeria, eli avataan jo olemassa oleva markkeri halutuilla tiedoilla
      */
-    if(viewMarker) {
+    if (viewMarker) {
         Dialog(onDismissRequest = {}) {
             var markerName by remember { mutableStateOf(selectedMarker!!.name) }
             var markerDesc by remember { mutableStateOf(selectedMarker!!.description) }
@@ -363,7 +369,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
 
             LazyColumn(
                 Modifier.background(MaterialTheme.colorScheme.background)
-                    //.heightIn(max = 400.dp)
+                //.heightIn(max = 400.dp)
             ) {
                 item {
                     for (marker in allMarkers) {
@@ -416,7 +422,8 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                         val distance = FloatArray(1)
                         distanceBetween(
                             previousPoint.lat, previousPoint.lon,
-                            result.lat, result.lon, distance)
+                            result.lat, result.lon, distance
+                        )
                         totalDistance += distance[0]
                         println("distance: $totalDistance") //TODO: POISTA KUN OK
                     }
@@ -424,8 +431,10 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
                 delay(10_000) // 10 sekunnin viive
             }
         } else { //TODO: MAHDOLLINEN POISTO
-            println("Recording on pause, not adding new data points while on another screen \n" +
-                        "Adds the current point automatically when recording paused")
+            println(
+                "Recording on pause, not adding new data points while on another screen \n" +
+                        "Adds the current point automatically when recording paused"
+            )
             addPointOnTrack(context, viewModel) { result ->
                 //allRoutePoints.add(result)
                 viewModel.addPoint(result)
@@ -505,7 +514,13 @@ var allRoutes = mutableListOf<Route>()
  * Lisää uuden radan kaikkiin ratoihin
  * TODO: Laita oikea paikka jonne tallennetaan ja oikea muoto kun tuo selvää
  */
-fun addRoute (name: String, description: String, length: Double, coordinates: List<Coordinate>, markers: List<Marker>) {
+fun addRoute(
+    name: String,
+    description: String,
+    length: Double,
+    coordinates: List<Coordinate>,
+    markers: List<Marker>
+) {
     val route = Route(name, description, length, coordinates, markers)
     println("Current size: " + allRoutes.size)
     allRoutes.add(route)
@@ -572,7 +587,13 @@ data class Marker(
  * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
  * saa sen haettua
  */
-fun addMarker(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (Marker) -> Unit) {
+fun addMarker(
+    context: Context,
+    viewModel: RecordViewModel,
+    markerName: String,
+    markerDesc: String,
+    onResult: (Marker) -> Unit
+) {
     if (ActivityCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -613,7 +634,13 @@ fun addMarker(context: Context, viewModel: RecordViewModel, markerName: String, 
  * viesti saadaan näkyville. Eli palauttaa sen sitten kun vihdoinkin
  * saa sen haettua
  */
-fun addMarkerText(context: Context, viewModel: RecordViewModel, markerName: String, markerDesc: String, onResult: (String) -> Unit) {
+fun addMarkerText(
+    context: Context,
+    viewModel: RecordViewModel,
+    markerName: String,
+    markerDesc: String,
+    onResult: (String) -> Unit
+) {
     //var returnLocation = "Returned too early"
     if (ActivityCompat.checkSelfPermission(
             context,

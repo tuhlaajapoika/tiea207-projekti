@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,9 +47,9 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
+import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
-import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -69,11 +68,11 @@ internal fun RecordScreen(
     )
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val filteredTrails by viewModel.filteredTrails.collectAsState()
-    val selectedTrail by viewModel.selectedTrail.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle()
+    val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
-    val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsState()
+    val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
 
     // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
     val isRecordingRoute by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
@@ -182,7 +181,7 @@ private fun GoogleMapView(
     val cameraPositionState = viewModel.cameraPositionState
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
-    val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsState().value
+    val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle().value
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
     /*
