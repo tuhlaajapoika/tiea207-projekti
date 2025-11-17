@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.Location.distanceBetween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -31,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,30 +56,37 @@ import java.util.Locale
 
 //============================================================================== Compose elementit
 @Composable
-fun BaseControl(context: Context, viewModel: RecordViewModel) {
+fun BaseControl(modifier: Modifier, context: Context, viewModel: RecordViewModel) {
     //val locationClient = viewModel.getLocationClient()
 
     val showMarkers by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
 
-    if (!showMarkers) {
-        FloatingActionButton(
-            onClick = {
-                viewModel.empty() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
-                viewModel.toggleShowAddMarkers() // muuttuu -> true
-            },
-            Modifier.padding(bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding())
-        ) { Text("Start recording") }
-    } else {
-        MarkerControl(
-            Modifier.padding(
-                bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
-            ),
-            context,
-            viewModel,
-            stopRecording = {
-                viewModel.toggleShowAddMarkers() // muuttuu -> false
-            }
-        )
+    Box(
+        modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        if (!showMarkers) {
+            FloatingActionButton(
+                onClick = {
+                    viewModel.empty() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
+                    viewModel.toggleShowAddMarkers() // muuttuu -> true
+                },
+                Modifier.padding(
+                    bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
+                )
+            ) { Text("Start recording") }
+        } else {
+            MarkerControl(
+                Modifier.padding(
+                    bottom = WindowInsets.safeContent.asPaddingValues().calculateBottomPadding()
+                ),
+                context,
+                viewModel,
+                stopRecording = {
+                    viewModel.toggleShowAddMarkers() // muuttuu -> false
+                }
+            )
+        }
     }
 }
 
@@ -98,32 +109,30 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     var totalDistance by remember { mutableStateOf(0.0) }
     var timeSpent by remember { mutableStateOf(0) }
 
-    Box() {
-        Column(
-            modifier = Modifier, horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Button( // Lisää markkerin
-                onClick = {
-                    addMarkerPopUp = true
-                    pauseRecording = true
-                }
-            ) { Text("Add Marker") }
+    Column(
+        modifier = Modifier, horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Button( // Lisää markkerin
+            onClick = {
+                addMarkerPopUp = true
+                pauseRecording = true
+            }
+        ) { Text("Add Marker") }
 
-            Button( // Avaa listauksen lisätyistä markkereista
-                onClick = {
-                    viewMarkerListPopUp = true
-                    pauseRecording = true
-                }
-            ) { Text("View Marker List") }
+        Button( // Avaa listauksen lisätyistä markkereista
+            onClick = {
+                viewMarkerListPopUp = true
+                pauseRecording = true
+            }
+        ) { Text("View Marker List") }
 
-            Button( // Lopettaa tallentamisen
-                onClick = {
-                    addRoutePopUp = true
-                    pauseRecording = true
-                }
-            ) { Text("Finish Recording") }
-        }
+        Button( // Lopettaa tallentamisen
+            onClick = {
+                addRoutePopUp = true
+                pauseRecording = true
+            }
+        ) { Text("Finish Recording") }
     }
 
     /**
@@ -135,7 +144,7 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
             var routeName by remember { mutableStateOf("")}
             var routeDesc by remember { mutableStateOf("")}
 
-            LazyColumn {
+            LazyColumn(Modifier.background(MaterialTheme.colorScheme.background)) {
                 item {
                     Text(
                         text = "Add route",
@@ -197,11 +206,13 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
      * Avaa popupin lisäämistä varten ja lisää markkerin listaan
      */
     if (addMarkerPopUp) {
-        Dialog( onDismissRequest = {} /* onDismissRequest = {addMarkerPopUp = false}*/){ // Ei voi sulkea vahingossa
+        Dialog(onDismissRequest = {} /* onDismissRequest = {addMarkerPopUp = false}*/){ // Ei voi sulkea vahingossa
             var markerName by remember { mutableStateOf("")}
             var markerDesc by remember { mutableStateOf("")}
 
-            LazyColumn {
+            LazyColumn(
+                Modifier.background(MaterialTheme.colorScheme.background)
+            ) {
                 item {
                     Text(
                         text = "Add marker",
@@ -278,7 +289,9 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
             var markerName by remember { mutableStateOf(selectedMarker!!.name) }
             var markerDesc by remember { mutableStateOf(selectedMarker!!.description) }
 
-            LazyColumn { //TODO: Älä käytä samaa koodia, voisiko yhdistää "add marker" kanssa
+            LazyColumn(
+                Modifier.background(MaterialTheme.colorScheme.background)
+            ) { //TODO: Älä käytä samaa koodia, voisiko yhdistää "add marker" kanssa
                 item {
                     Text(
                         text = "Edit marker",
@@ -350,7 +363,10 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     if (viewMarkerListPopUp) {
         Dialog(onDismissRequest = {} /* onDismissRequest = {addMarkerPopUp = false}*/) {
 
-            LazyColumn {
+            LazyColumn(
+                Modifier.background(MaterialTheme.colorScheme.background)
+                    //.heightIn(max = 400.dp)
+            ) {
                 item {
                     for (marker in allMarkers) {
                         Text(
@@ -384,9 +400,8 @@ fun MarkerControl(modifier: Modifier, context: Context, viewModel: RecordViewMod
     Text( //TODO: POISTA
         text = "$messageTest, distance: $totalDistance",
         modifier = Modifier.padding(
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 200.dp
         )
-        //.clickable(onClick = { viewMarkerListPopUp = true })
     )
 
     // TOIMIVA LOOPPERI, VAIHDA. Toimii kun appi aktiivinen, ei kuitenkaan voi hakea näin kun taustalla

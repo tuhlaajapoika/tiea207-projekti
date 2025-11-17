@@ -125,7 +125,7 @@ internal fun RecordScreen(
             )
 
             // Markers
-            BaseControl(context, viewModel)
+            BaseControl(Modifier, context, viewModel)
         } else {
             // PERMISSIONS NOT GRANTED
             Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
