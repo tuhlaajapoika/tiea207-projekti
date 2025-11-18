@@ -9,15 +9,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -275,17 +281,23 @@ fun MarkerControl(
                         modifier = Modifier.padding(8.dp),
                     )
 
-                    Row() {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Button( // Peruutusnappi
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 addMarkerPopUp = false
                                 pauseRecording = false
                             }
-                        ) { Text("Cancel") }
+                        ) { Text("Cancel", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Hyväksymisnappi
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 if (markerName.trim() != "") {
                                     addMarker(
@@ -309,7 +321,7 @@ fun MarkerControl(
                                     pauseRecording = false
                                 }
                             }
-                        ) { Text("Add") }
+                        ) { Text("Add", maxLines = 1) }
                     }
                 }
             }
@@ -355,8 +367,9 @@ fun MarkerControl(
                     if (allMarkers.isEmpty()) {
                         Text("No added markers")
                     }
-                    Button( // Sulkee näkymän
-                        modifier = Modifier.padding(8.dp),
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        // Sulkee näkymän
                         onClick = {
                             viewMarkerListPopUp = false
                             pauseRecording = false
@@ -417,18 +430,26 @@ fun MarkerControl(
                         modifier = Modifier.padding(8.dp)
                     )
 
-                    Row {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Button( // Peruutusnappi
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 viewMarker = false
                                 viewMarkerListPopUp = true
                                 selectedMarker = null
                             }
-                        ) { Text("Cancel") }
+                        ) { Text("Cancel", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Editoinnin hyväksyminen
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 if (markerName.trim() != "") {
                                     selectedMarker!!.name = markerName
@@ -438,10 +459,12 @@ fun MarkerControl(
                                     selectedMarker = null
                                 }
                             }
-                        ) { Text("Save changes") }
+                        ) { Text("Save", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Poistaa kyseisen alkion kokonaan
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 //allMarkers.remove(selectedMarker)
                                 selectedMarker?.let { viewModel.removeMarker(it) }
@@ -449,7 +472,7 @@ fun MarkerControl(
                                 viewMarker = false
                                 viewMarkerListPopUp = true
                             }
-                        ) { Text("Delete") }
+                        ) { Icon(Icons.Default.Delete, contentDescription = "Delete marker") }
                     }
                 }
             }
@@ -508,17 +531,25 @@ fun MarkerControl(
                         modifier = Modifier.padding(8.dp)
                     )
 
-                    Row {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Button( // Peruutusnappi
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 addRoutePopUp = false
                                 pauseRecording = false
                             }
-                        ) { Text("Cancel") }
+                        ) { Text("Cancel", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Hyväksymisnappi
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 if (routeName.trim() != "") {
                                     val route = createRoute(
@@ -532,7 +563,7 @@ fun MarkerControl(
                                     stopRecording() // Lopettaa tallentamisen ja palautuu kokonaan alkuperäiseen näkymään
                                 }
                             }
-                        ) { Text("Add") }
+                        ) { Text("Add", maxLines = 1) }
                     }
                 }
             }
