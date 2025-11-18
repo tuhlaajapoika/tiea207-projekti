@@ -118,7 +118,7 @@ fun MarkerControl(
         if (!pauseRecording) {
             while (isActive) {
                 println("Adding new point to list, size before: " + allRoutePoints.size)
-                addPointOnTrack(context, viewModel) { result ->
+                addPointOnTrack(context, viewModel::getLocationClient) { result ->
                     //allRoutePoints.add(result)
                     viewModel.addPoint(result)
                     if (allRoutePoints.size > 1) {
@@ -139,7 +139,7 @@ fun MarkerControl(
                 "Recording on pause, not adding new data points while on another screen \n" +
                         "Adds the current point automatically when recording paused"
             )
-            addPointOnTrack(context, viewModel) { result ->
+            addPointOnTrack(context, viewModel::getLocationClient) { result ->
                 //allRoutePoints.add(result)
                 viewModel.addPoint(result)
             }
