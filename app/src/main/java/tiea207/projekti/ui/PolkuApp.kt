@@ -21,7 +21,6 @@ fun PolkuApp(
     appState: PolkuAppState,
     modifier: Modifier = Modifier
 ) {
-
     // Select main startup screen
     val startDestination = TopLevelDestination.RECORD.route
 

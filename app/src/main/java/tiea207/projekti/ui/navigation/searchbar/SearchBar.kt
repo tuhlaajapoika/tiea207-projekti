@@ -30,6 +30,20 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import tiea207.projekti.services.trails.LipasTrail
 
+/**
+ * Composable function for the search bar.
+ *
+ * TODO: Adjust to search user recorded trails.
+ *
+ * @param modifier Modifier to be applied to the layout.
+ * @param query The current search query.
+ * @param hasMovedCamera Flag indicating if the camera position has moved.
+ * @param revertCamera Function to revert the camera position.
+ * @param filteredResults The list of filtered trails.
+ * @param onQueryChanged Function to handle query changes.
+ * @param onTrailSelected Function to handle trail selection.
+ * @param placeholder Placeholder text for the search field.
+ */
 @Composable
 fun SearchBarCompose(
     modifier: Modifier = Modifier,
@@ -77,21 +91,13 @@ fun SearchBarCompose(
 
             // Opens dropdown menu with search results
             if (showDropdown) {
-                LazyColumn(
-                    modifier = Modifier
-                        .heightIn(max = 400.dp)
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    items(filteredResults) { trail ->
-                        DropdownMenuItem(
-                            text = { Text("${trail.name} — ${trail.location!!.address}") },
-                            onClick = {
-                                onTrailSelected(trail) // Notify the ViewModel
-                                focusManager.clearFocus()
-                            }
-                        )
+                SearchResultsDropdown(
+                    results = filteredResults,
+                    onTrailSelected = { trail: LipasTrail ->
+                        onTrailSelected(trail) // Notify the ViewModel
+                        focusManager.clearFocus()
                     }
-                }
+                )
             }
 
             // TODO: Moves back to the position where user has moved and not the GPS location
@@ -101,6 +107,42 @@ fun SearchBarCompose(
                     content = { Text("Palaa") }
                 )
             }
+        }
+    }
+}
+
+/**
+ * Displays a dropdown list of trail search results.
+ *
+ * TODO: Adjust to search user recorded trails.
+ *
+ * @param results The list of trails to display.
+ * @param onTrailSelected The callback invoked when a trail is selected.
+ * @param modifier Modifier to be applied to the layout.
+ */
+@Composable
+fun SearchResultsDropdown(
+    modifier: Modifier = Modifier, // Allow passing a modifier from the call site
+    results: List<LipasTrail>,
+    onTrailSelected: (LipasTrail) -> Unit
+) {
+    LazyColumn(
+        modifier = modifier
+            .heightIn(max = 400.dp)
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        // Add a stable key for performance.
+        items(
+            items = results,
+            key = { trail -> trail.id }
+        ) { trail ->
+            val name = trail.name ?: "Unknown Trail"
+            val locationAddress = trail.location?.address ?: "Unknown location"
+
+            DropdownMenuItem(
+                text = { Text("$name — $locationAddress") },
+                onClick = { onTrailSelected(trail) }
+            )
         }
     }
 }

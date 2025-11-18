@@ -26,11 +26,13 @@ import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinate
 import tiea207.projekti.feature.markers.Marker
+import tiea207.projekti.feature.markers.Route
 
 /**
  * A ViewModel that handles the state of RecordScreen.
  *
  * @param locationClient App's main location client provider
+ * @param lipasTrailDao Database access object for LipasTrail entities
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
@@ -78,6 +80,19 @@ class RecordViewModel(
             initialValue = emptyList()
         )
 
+    // Markers - variables -------------------------------------------------------------------------
+
+    private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
+    val allRoutes = _allRoutes.asStateFlow()
+
+    private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
+    val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
+
+    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
+    val allMarkers = _allMarkers.asStateFlow() //read only markkereille että saa composeen
+    private var _showAddingRoute = MutableStateFlow(false)
+    val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
+
     // Google Maps - variables ---------------------------------------------------------------------
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
@@ -92,16 +107,6 @@ class RecordViewModel(
 
     private val _mapUiSettings = MutableStateFlow(INITIAL_MAP_UI_SETTINGS)
     val mapUiSettings = _mapUiSettings.asStateFlow()
-
-    //===== MARKERS
-    private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
-    val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
-
-    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
-    val allMarkers = _allMarkers.asStateFlow() //read only markkereille että saa composeen
-    private var _showAddingRoute = MutableStateFlow(false)
-    val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
-    //===== MARKERS END
 
     // Companion object to define initial states for GoogleMap.
     // Provides smoother app launch in certain situations, similar to `initialValue = emptyList()`
@@ -169,6 +174,59 @@ class RecordViewModel(
         _hasMovedCameraToTrail.value = false
     }
 
+    // Markers - functions -------------------------------------------------------------------------
+
+    /**
+     * Adds a route to the route list.
+     *
+     * A temporary function for testing routes.
+     *
+     * @param route The route to be added.
+     */
+    fun addRoute(route: Route) {
+        _allRoutes.update { it + route }
+        Log.d("RecordViewModel", "Route added: ${route.name}")
+    }
+
+    /**
+     * Toggles visibility of markers.
+     */
+    fun toggleShowAddMarkers() {
+        _showAddingRoute.value = !_showAddingRoute.value
+    }
+
+    /**
+     * Adds a point to the route.
+     */
+    fun addPoint(point: Coordinate) {
+        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
+    }
+
+    /**
+     * Adds a marker to the route.
+     */
+    fun addMarker(marker: Marker) {
+        _allMarkers.update { it + marker }
+    }
+
+    /**
+     * Removes a marker from the route.
+     */
+    fun removeMarker(marker: Marker) {
+        _allMarkers.update { it - marker }
+    }
+
+    /**
+     * Empties old markers and points for a new route.
+     *
+     * Function is called when `_showAddingRoute = false` which is when the user is done recording.
+     */
+    fun emptyMarkers() {
+        _routePoints.value = emptyList()
+        _allMarkers.value = emptyList()
+        println("Markers and points emptied before booting")
+    }
+
     // Google Maps - functions ---------------------------------------------------------------------
 
     /**
@@ -183,47 +241,11 @@ class RecordViewModel(
         getInitialLocation()
     }
 
-    //================================================== KAIKKI MARKKEREIHIN LIITTYVÄ
     /**
-     * Arvo vaihtelee false - true - false välillä, muistaa onko tallennus näkymä päällä
+     * Fetches the initial location and sets the camera position.
+     *
+     * Runs on startup or after user has granted location permissions.
      */
-    fun toggleShowAddMarkers() {
-        _showAddingRoute.value = !_showAddingRoute.value
-    }
-
-    /**
-     * Lisätään piste polulla
-     */
-    fun addPoint(point: Coordinate) {
-        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
-    }
-
-    /**
-     * Lisätään markkeri polulla
-     */
-    fun addMarker(marker: Marker) {
-        _allMarkers.update { it + marker }
-    }
-
-    /**
-     * Poistetaan markkeri polulta
-     */
-    fun removeMarker(marker: Marker) {
-        _allMarkers.update { it - marker }
-    }
-
-    /**
-     * Tyhjennetään vanha lista markkereista ja koordinaateista
-     * Kutsutaan silloin kun showAddingRoute = false, eli tyhjentää listat kun tallennus lopetetaan
-     * ettei sotke seuraavaa tallennusta
-     */
-    fun empty() {
-        _routePoints.value = emptyList()
-        _allMarkers.value = emptyList()
-        println("Markers and points emptied before booting")
-    }
-    //======================================
-
     internal fun getInitialLocation() {
         // Check if the position is (0,0) which means it was restored/reset by recompose etc.
         if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
@@ -305,7 +327,7 @@ class RecordViewModel(
     }
 
     /**
-     * Resets trail selection and states related.
+     * Resets trail selection and states related to trail selection.
      */
     private fun resetTrailSelection() {
         _selectedTrail.value = null
@@ -314,7 +336,9 @@ class RecordViewModel(
     }
 
     /**
-     * Palauttaa locationclientin
+     * Returns the FusedLocationProviderClient for location updates.
+     *
+     * @return FusedLocationProviderClient
      */
     fun getLocationClient(): FusedLocationProviderClient {
         return locationClient

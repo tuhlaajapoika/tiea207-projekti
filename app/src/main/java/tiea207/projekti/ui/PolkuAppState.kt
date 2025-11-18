@@ -4,42 +4,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.util.trace
-import androidx.navigation.NavDestination
-import androidx.navigation.NavGraph
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
 import tiea207.projekti.ui.navigation.TopLevelDestination
 
+/**
+ * Remembers and creates an instance of [PolkuAppState]
+ *
+ * @param navController: The navigation controller to be used by the application
+ * @return [PolkuAppState].
+ */
 @Composable
 fun rememberPolkuAppState(
-    navController: NavHostController = rememberNavController(),
-//    coroutineScope: CoroutineScope = rememberCoroutineScope(),
-//    networkMonitor: NetworkMonitor,
+    navController: NavHostController = rememberNavController()
 ): PolkuAppState {
-    //NavigationTrackingSideEffect(navController)
     return remember(
-        navController,
-//        coroutineScope,
-//        networkMonitor,
+        navController
     ) {
         PolkuAppState(
-            navController = navController,
-//            coroutineScope = coroutineScope,
-//            networkMonitor = networkMonitor,
+            navController = navController
         )
     }
 }
 
-
+/**
+ * Responsible for holding state related to [PolkuApp] and containing UI and navigation related logic.
+ *
+ * @param navController: The navigation controller.
+ */
 @Stable
 class PolkuAppState(
-    val navController: NavHostController,
-//    coroutineScope: CoroutineScope,
-//    networkMonitor: NetworkMonitor,
-//    userNewsResourceRepository: UserNewsResourceRepository,
-//    timeZoneMonitor: TimeZoneMonitor,
+    val navController: NavHostController
 ) {
     /**
      * Map of top level destinations to be used in the TopBar, BottomBar and NavRail. The key is the
@@ -79,13 +76,4 @@ class PolkuAppState(
             }
         }
     }
-}
-
-// Not in use currently.
-private val NavGraph.startDestination: NavDestination?
-    get() = findNode(startDestinationId)
-
-// Not in use currently.
-private tailrec fun findStartDestination(graph: NavDestination): NavDestination {
-    return if (graph is NavGraph) findStartDestination(graph.startDestination!!) else graph
 }
