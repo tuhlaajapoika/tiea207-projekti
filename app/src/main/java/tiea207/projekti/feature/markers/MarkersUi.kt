@@ -156,8 +156,10 @@ fun MarkerControl(
     var addRoutePopUp by remember { mutableStateOf(false) }
     var pauseRecording by remember { mutableStateOf(false) }
 
-    var totalDistance by remember { mutableDoubleStateOf(0.0) }
-    var timeSpent by remember { mutableIntStateOf(0) }
+    //var totalDistance by remember { mutableDoubleStateOf(0.0) }
+    //var timeSpent by remember { mutableIntStateOf(0) }
+    val totalDistance by viewModel.totalDistance.collectAsStateWithLifecycle()
+    val timeSpent by viewModel.timeSpent.collectAsStateWithLifecycle()
 
     // TOIMIVA LOOPPERI, VAIHDA. Toimii kun appi aktiivinen, ei kuitenkaan voi hakea näin kun taustalla
 
@@ -175,8 +177,8 @@ fun MarkerControl(
                             previousPoint.lat, previousPoint.lon,
                             result.lat, result.lon, distance
                         )
-                        totalDistance += distance[0]
-                        Log.d("MarkersUI", "distance: $totalDistance") //TODO: POISTA KUN OK
+                        viewModel.updateDistance(distance[0])
+                        println("distance: $totalDistance") //TODO: POISTA KUN OK
                     }
                 }
                 delay(10_000) // 10 sekunnin viive
@@ -233,9 +235,9 @@ fun MarkerControl(
 
     // AJASTIN =========================
 
-    LaunchedEffect(true) { // TODO: siirrettävä Serviceen, jotta toimii taustalla
+    LaunchedEffect(true) {
         while (isActive) {
-            timeSpent += 1
+            viewModel.updateTime()
             val hours = timeSpent / 3600
             val minutes = (timeSpent % 3600) / 60
             val seconds = timeSpent % 60
