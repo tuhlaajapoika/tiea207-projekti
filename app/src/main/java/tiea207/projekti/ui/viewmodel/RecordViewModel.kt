@@ -296,8 +296,22 @@ class RecordViewModel(
     }
 
     /**
-     * Empties old markers and points for a new route.
-     *
+     * Päivittää kuljetun reitin pituuden tuodulla uudella pituudella
+     */
+    fun updateDistance(distance: Float) {
+        _totalDistance.update { it + distance }
+    }
+
+    /**
+     * Lisää laskuriin yhden, vastaa sekunttia
+     */
+    fun updateTime() {
+        _timeSpent.update {it + 1}
+    }
+
+    /**
+     * Empties old markers and points for a new route. Also empties the total time spent and distance
+     * traveled
      * Function is called when `_showAddingRoute = false` which is when the user is done recording.
      */
     fun emptyMarkers() {
@@ -305,7 +319,7 @@ class RecordViewModel(
         _allMarkers.value = emptyList()
         _totalDistance.value = 0.0
         _timeSpent.value = 0
-        println("Markers and points emptied in preparation")
+        Log.d("RecordViewModel","Markers and points emptied before starting")
     }
 
     // Google Maps - functions ---------------------------------------------------------------------
