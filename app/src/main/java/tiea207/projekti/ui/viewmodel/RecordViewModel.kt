@@ -302,6 +302,8 @@ class RecordViewModel(
     fun emptyMarkers() {
         _routePoints.value = emptyList()
         _allMarkers.value = emptyList()
+        _totalDistance.value = 0.0
+        _timeSpent.value = 0
         println("Markers and points emptied before booting")
     }
 
