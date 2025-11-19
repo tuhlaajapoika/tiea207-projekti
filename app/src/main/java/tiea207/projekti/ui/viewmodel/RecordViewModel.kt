@@ -137,6 +137,11 @@ class RecordViewModel(
     private var _showAddingRoute = MutableStateFlow(false)
     val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
 
+    private val _totalDistance = MutableStateFlow(0.0)
+    val totalDistance = _totalDistance.asStateFlow()
+    private val _timeSpent = MutableStateFlow(0)
+    val timeSpent = _timeSpent.asStateFlow()
+
     // Google Maps - variables ---------------------------------------------------------------------
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
@@ -273,6 +278,20 @@ class RecordViewModel(
      */
     fun removeMarker(marker: Marker) {
         _allMarkers.update { it - marker }
+    }
+
+    /**
+     * Päivittää kuljetun reitin pituuden tuodulla uudella pituudella
+     */
+    fun updateDistance(distance: Float) {
+        _totalDistance.update { it + distance }
+    }
+
+    /**
+     * Lisää laskuriin yhden, vastaa sekunttia
+     */
+    fun updateTime() {
+        _timeSpent.update {it + 1}
     }
 
     /**
