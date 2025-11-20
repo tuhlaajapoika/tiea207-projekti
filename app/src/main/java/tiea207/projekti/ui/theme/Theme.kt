@@ -1,15 +1,17 @@
 package tiea207.projekti.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -50,9 +52,18 @@ fun ProjektiTheme(
         else -> LightColorScheme
     }
 
+    val shapes = Shapes(
+        extraSmall = RoundedCornerShape(3.0.dp),
+        small = RoundedCornerShape(6.0.dp),
+        medium = RoundedCornerShape(12.0.dp),
+        large = RoundedCornerShape(24.0.dp),
+        extraLarge = RoundedCornerShape(48.0.dp),
+    )
+
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = shapes,
         content = content
     )
 }

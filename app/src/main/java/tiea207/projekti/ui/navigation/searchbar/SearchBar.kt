@@ -1,8 +1,12 @@
 package tiea207.projekti.ui.navigation.searchbar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -70,7 +73,9 @@ fun SearchBarCompose(
         modifier = modifier // Sizes itself to fit the content
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().widthIn(max = 400.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 400.dp)
                 .padding(
                     start = 16.dp,
                     end = 16.dp,
@@ -113,6 +118,7 @@ fun SearchBarCompose(
             // Opens dropdown menu with search results
             if (showDropdown) {
                 SearchResultsDropdown(
+                    modifier = Modifier,
                     results = filteredResults,
                     onTrailSelected = { trail: LipasTrail ->
                         onTrailSelected(trail) // Notify the ViewModel
@@ -138,9 +144,9 @@ fun SearchBarCompose(
  *
  * TODO: Adjust to search user recorded trails.
  *
+ * @param modifier Modifier to be applied to the layout.
  * @param results The list of trails to display.
  * @param onTrailSelected The callback invoked when a trail is selected.
- * @param modifier Modifier to be applied to the layout.
  */
 @Composable
 fun SearchResultsDropdown(
@@ -148,24 +154,64 @@ fun SearchResultsDropdown(
     results: List<LipasTrail>,
     onTrailSelected: (LipasTrail) -> Unit
 ) {
-    LazyColumn(
+    Card(
         modifier = modifier
-            .heightIn(max = 400.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.background)
+            .fillMaxWidth()
+            .padding(top = 8.dp), // Add space between the TextField and the dropdown
+        shape = MaterialTheme.shapes.large,
+        //elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        // Add a stable key for performance.
-        items(
-            items = results,
-            key = { trail -> trail.id }
-        ) { trail ->
-            val name = trail.name ?: "Unknown Trail"
-            val locationAddress = trail.location?.address ?: "Unknown location"
+        LazyColumn(
+            modifier = Modifier
+                .heightIn(max = 400.dp)
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Add a stable key for performance.
+            items(
+                items = results,
+                key = { trail -> trail.id }
+            ) { trail ->
+                SearchResultItem(
+                    modifier = Modifier.padding(horizontal = 8.dp), // Padding within the list item's content.
+                    trail = trail,
+                    onClick = { onTrailSelected(trail) }
+                )
+            }
+        }
+    }
+}
 
-            DropdownMenuItem(
-                text = { Text("$name — $locationAddress") },
-                onClick = { onTrailSelected(trail) }
-            )
+/**
+ * A single item in the search result list, displayed in a Card.
+ * @param modifier Modifier to be applied to the layout.
+ * @param trail The trail to display.
+ * @param onClick The callback invoked when the item is clicked.
+ */
+@Composable
+private fun SearchResultItem(
+    modifier: Modifier = Modifier,
+    trail: LipasTrail,
+    onClick: () -> Unit
+) {
+    val name = remember(trail.name) {
+        trail.name ?: "Unknown Trail"
+    }
+    val locationAddress = remember(trail.location) {
+        trail.location?.address ?: "Unknown location"
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Row(
+            modifier = Modifier
+                .clickable(onClick = onClick)
+                .padding(12.dp) // Standard padding for list items
+        ) {
+            Text("$name — $locationAddress")
         }
     }
 }
