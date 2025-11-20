@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -25,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -60,7 +66,6 @@ fun SearchBarCompose(
     var showDropdown by remember(filteredResults) {
         mutableStateOf(filteredResults.isNotEmpty())
     }
-
     Box(
         modifier = modifier // Sizes itself to fit the content
     ) {
@@ -77,6 +82,7 @@ fun SearchBarCompose(
         ) {
             TextField(
                 value = query,
+                shape = RoundedCornerShape(20.dp),
                 onValueChange = onQueryChanged, // Function passed from ViewModel
                 placeholder = { Text(placeholder) }, // TODO: Tekstin sävyä enemmän taustalle projektia viimeistellessä
                 singleLine = true,
@@ -87,6 +93,21 @@ fun SearchBarCompose(
                             showDropdown = false
                         }
                     },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                onQueryChanged("")
+                                focusManager.clearFocus()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = "tyhjennä haku"
+                            )
+                        }
+                    }
+                }
             )
 
             // Opens dropdown menu with search results
@@ -103,7 +124,8 @@ fun SearchBarCompose(
             // TODO: Moves back to the position where user has moved and not the GPS location
             if (!showDropdown && hasMovedCamera) {
                 Button(
-                    onClick = { revertCamera() }, modifier = Modifier.padding(vertical = 8.dp),
+                    onClick = { revertCamera() },
+                    modifier = Modifier.padding(vertical = 8.dp),
                     content = { Text("Palaa") }
                 )
             }
@@ -129,6 +151,7 @@ fun SearchResultsDropdown(
     LazyColumn(
         modifier = modifier
             .heightIn(max = 400.dp)
+            .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.background)
     ) {
         // Add a stable key for performance.
