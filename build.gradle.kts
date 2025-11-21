@@ -7,11 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
-    id("com.google.devtools.ksp") version "2.2.20-2.0.3" apply false
-}
-
-buildscript {
-    dependencies {
-        classpath(libs.secrets.gradle.plugin)
-    }
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.secrets.gradle.plugin) apply false
 }
