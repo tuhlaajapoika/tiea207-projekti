@@ -15,6 +15,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -59,6 +60,25 @@ class LocationUpdateService : Service() {
         private const val ACTION_STOP = "tiea207.projekti.action.STOP_LOCATION_UPDATES"
 
         fun startService(context: Context) {
+            // Check permissions; if missing, stop the service and remove notification.
+            if (ActivityCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                ) != PackageManager.PERMISSION_GRANTED &&
+                ActivityCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) != PackageManager.PERMISSION_GRANTED ||
+                ActivityCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                Log.w("LocationUpdateService", "Missing permissions")
+                Log.w("LocationUpdateService", "LocationUpdateService not started")
+                return
+            }
+
             val intent = Intent(context, LocationUpdateService::class.java).apply {
                 action = ACTION_START
             }
@@ -147,21 +167,6 @@ class LocationUpdateService : Service() {
     }
 
     private fun startLocationUpdates() {
-        // Check permissions; if missing, stop the service and remove notification.
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED &&
-            ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return
-        }
-
         if (locationCallback != null) return // already started no need to callAgain
 
         locationCallback = object : LocationCallback() {
