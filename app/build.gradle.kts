@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.secrets.gradle.plugin)
+    alias(libs.plugins.hilt.android)
 }
 
 android {
@@ -99,6 +100,10 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.androidx.lifecycle.viewmodel.compose)
+    ksp(libs.hilt.compiler)
 
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)

@@ -10,6 +10,7 @@ import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinate
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
+import javax.inject.Inject
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -34,7 +36,8 @@ import tiea207.projekti.feature.markers.Route
  * @param locationClient App's main location client provider
  * @param lipasTrailDao Database access object for LipasTrail entities
  */
-class RecordViewModel(
+@HiltViewModel
+class RecordViewModel @Inject constructor(
     private val locationClient: FusedLocationProviderClient,
     lipasTrailDao: LipasTrailDao
 ) : ViewModel() {

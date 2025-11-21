@@ -3,29 +3,18 @@ package tiea207.projekti.services.lipas
 import android.util.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.android.Android
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.trails.LipasTrail
+import javax.inject.Inject
+import javax.inject.Singleton
 
 // Handles fetching data from LIPAS
-class LipasHttpClient(private val db: AppDatabase) {
-    val httpClient = HttpClient(Android) {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 10000
-        }
-        install(ContentNegotiation) {
-            json(Json {
-                prettyPrint = true
-                isLenient = true
-                ignoreUnknownKeys = true
-            })
-        }
-    }
+@Singleton
+class LipasHttpClient @Inject constructor(
+    private val httpClient: HttpClient,
+    private val db: AppDatabase
+) {
 
     suspend fun getPage(pageNumber: Int = 1, pageSize: Int = 50): LipasResponse {
         try {

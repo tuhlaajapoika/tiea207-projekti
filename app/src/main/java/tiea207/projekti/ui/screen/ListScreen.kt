@@ -17,10 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
-import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
  * Composable that displays the main UI content for List screen.
@@ -28,9 +27,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 @Composable
 internal fun ListScreen(
     modifier: Modifier = Modifier,
-    viewModel: TrailsListViewModel = viewModel(
-        factory = ViewModelFactory
-    )
+    viewModel: TrailsListViewModel = hiltViewModel()
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())

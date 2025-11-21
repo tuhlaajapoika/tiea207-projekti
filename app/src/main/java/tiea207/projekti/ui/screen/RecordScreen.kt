@@ -37,8 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
@@ -51,7 +51,6 @@ import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
-import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
  * Composable that displays the main UI content for Record screen.
@@ -63,9 +62,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
-    viewModel: RecordViewModel = viewModel(
-        factory = ViewModelFactory
-    )
+    viewModel: RecordViewModel = hiltViewModel()
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()

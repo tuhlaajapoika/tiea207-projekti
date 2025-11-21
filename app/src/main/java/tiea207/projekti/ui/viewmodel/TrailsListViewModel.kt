@@ -3,6 +3,7 @@ package tiea207.projekti.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,13 +11,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
+import javax.inject.Inject
 
 /**
  * A ViewModel that handles the state of ListScreen.
  *
  * @param lipasTrailDao database interface
  */
-class TrailsListViewModel(
+@HiltViewModel
+class TrailsListViewModel @Inject constructor(
     private val lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
 
