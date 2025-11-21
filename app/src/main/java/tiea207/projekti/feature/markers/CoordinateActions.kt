@@ -14,7 +14,7 @@ import com.google.android.gms.location.FusedLocationProviderClient
 fun addPointOnTrack(
     context: Context,
     getLocationClient: () -> FusedLocationProviderClient,  // Function from ViewModel
-    onResult: (Coordinate) -> Unit
+    onResult: (Coordinates) -> Unit
 ) {
     // TODO: perm checks are done in RecordScreen
     if (ActivityCompat.checkSelfPermission(
@@ -33,7 +33,7 @@ fun addPointOnTrack(
         if (location != null) {
             val currentLat = location.latitude // Hae tähän lat
             val currentLon = location.longitude // Hae tähän lon
-            val newPoint = Coordinate(currentLat, currentLon)
+            val newPoint = Coordinates(currentLat, currentLon)
 
             println("Point added")
             onResult(newPoint)

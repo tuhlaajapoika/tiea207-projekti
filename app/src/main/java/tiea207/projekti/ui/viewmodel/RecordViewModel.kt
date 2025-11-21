@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
-import tiea207.projekti.feature.markers.Coordinate
+import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
 
@@ -85,7 +85,7 @@ class RecordViewModel(
     private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
     val allRoutes = _allRoutes.asStateFlow()
 
-    private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
+    private val _routePoints = MutableStateFlow<List<Coordinates>>(emptyList())
     val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
 
     private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
@@ -198,7 +198,7 @@ class RecordViewModel(
     /**
      * Adds a point to the route.
      */
-    fun addPoint(point: Coordinate) {
+    fun addPoint(point: Coordinates) {
         _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
     }
 

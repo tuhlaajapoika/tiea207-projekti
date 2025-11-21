@@ -6,7 +6,7 @@ package tiea207.projekti.feature.markers
  * @param name The user-defined name of the route.
  * @param description A user-provided description of the route.
  * @param length The total length of the route in meters.
- * @param coordinates A list of [Coordinate] objects representing the path of the route.
+ * @param coordinates A list of [Coordinates] objects representing the path of the route.
  * @param markers A list of [Marker] objects placed along the route.
  */
 data class Route(
@@ -14,7 +14,7 @@ data class Route(
     var description: String,
     var length: Double,
     //var time: Double, // Not used
-    var coordinates: List<Coordinate>,
+    var coordinates: List<Coordinates>,
     var markers: List<Marker>
 )
 

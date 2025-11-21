@@ -39,7 +39,7 @@ fun addMarker(
             val currentLon = location.longitude // Hae tähän lon
             val name = markerName // Ota vastaan user input, pakollinen
             val desc = markerDesc // Ota vastaan user input, ei pakollinen
-            val newMarker = Marker(currentLat, currentLon, name, desc)
+            val newMarker = Marker.createMarker(currentLat, currentLon, name, desc)
 
             //TODO: Lisää markker karttaan kun kartta toiminnassa
 
