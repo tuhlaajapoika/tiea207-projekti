@@ -5,41 +5,34 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import androidx.core.app.ActivityCompat
-import com.google.android.gms.location.FusedLocationProviderClient
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Lisää polulle uuden koordinaatin
- * @param
+ * Lisää polulle uuden koordinaatin lukemalla nykyisen sijainnin StateFlow:lta kerran.
+ * Ei kerää flowta loputtomasti, jotta sitä voidaan kutsua silmukassa (LaunchedEffect while) ilman että
+ * ekakutsu jää odottamaan uusia emissioneja.
  */
 fun addPointOnTrack(
     context: Context,
-    getLocationClient: () -> FusedLocationProviderClient,  // Function from ViewModel
+    locationFlow: StateFlow<Location?>,
     onResult: (Coordinates) -> Unit
 ) {
-    // TODO: perm checks are done in RecordScreen
+    // Oletus: permission check tehty jo RecordScreenissä, mutta tehdään varmistus.
     if (ActivityCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
         ) != PackageManager.PERMISSION_GRANTED
     ) {
-        println("No location")
+        println("No location permission")
         return
     }
 
-    val locationClient = getLocationClient()
-
-    // TODO: Tai .getCurrentLocation(), katso miten toimii
-    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-        if (location != null) {
-            val currentLat = location.latitude // Hae tähän lat
-            val currentLon = location.longitude // Hae tähän lon
-            val newPoint = Coordinates(currentLat, currentLon)
-
-            println("Point added")
-            onResult(newPoint)
-        } else {
-            println("Location null, no point added in the loop")
-        }
+    val location = locationFlow.value // Haetaan uusin arvo ilman keräystä
+    if (location != null) {
+        val newPoint = Coordinates(location.latitude, location.longitude)
+        println("Point added")
+        onResult(newPoint)
+    } else {
+        println("Location null, no point added")
     }
-    return
 }

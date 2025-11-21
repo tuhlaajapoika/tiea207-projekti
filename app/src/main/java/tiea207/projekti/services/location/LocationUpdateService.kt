@@ -1,4 +1,4 @@
-package tiea207.projekti.services
+package tiea207.projekti.services.location
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -17,7 +17,12 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
-import com.google.android.gms.location.*
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import tiea207.projekti.MainActivity
@@ -184,16 +189,20 @@ class LocationUpdateService : Service() {
     @SuppressLint("MissingPermission")
     private fun handleNewLocation(location: Location) {
         _locationUpdates.value = location
+        LocationRepository.setLatest(location)
 
-        // TODO: For now, update the notification with the latest coordinates.
-        val text = "Lat: ${location.latitude}, Lon: ${location.longitude}"
-        val notification = buildNotification(getString(R.string.app_name), text)
-        // Post notification only if permission is granted on Android 13+
+        // Update the ongoing notification with latest coordinates.
         val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (canPost) {
             val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(NOTIFICATION_ID, notification)
+            manager.notify(
+                NOTIFICATION_ID,
+                buildNotification(
+                    getString(R.string.app_name),
+                    "Lat: ${location.latitude}, Lon: ${location.longitude}"
+                )
+            )
         }
     }
 

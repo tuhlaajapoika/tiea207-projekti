@@ -1,5 +1,6 @@
 package tiea207.projekti.ui.viewmodel
 
+import android.location.Location
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
@@ -27,6 +29,7 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
+import tiea207.projekti.services.location.LocationRepository
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -38,6 +41,10 @@ class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
     lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
+
+    // Uses LocationUpdateService to get the current location even when app is out of focus
+    private val _currentLocation = MutableStateFlow<Location?>(null)
+    val currentLocation = _currentLocation.asStateFlow()
 
     // This is now the "source of truth" flow from the database
     private val databaseTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
@@ -150,6 +157,12 @@ class RecordViewModel(
                 }
             } catch (e: Exception) {
                 Log.e("RecordViewModel", "Error loading trails from database.", e)
+            }
+        }
+        // Collect latest location from the foreground service via LocationRepository
+        viewModelScope.launch {
+            LocationRepository.locations.collectLatest { location ->
+                _currentLocation.value = location
             }
         }
     }
@@ -342,5 +355,9 @@ class RecordViewModel(
      */
     fun getLocationClient(): FusedLocationProviderClient {
         return locationClient
+    }
+
+    fun getLocationFlow(): StateFlow<Location?> {
+        return currentLocation
     }
 }

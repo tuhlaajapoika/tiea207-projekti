@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.AppDatabase
-import tiea207.projekti.services.LocationUpdateService
 import tiea207.projekti.services.lipas.LipasHttpClient
 import tiea207.projekti.services.trails.LipasTrailDao
 

@@ -31,7 +31,7 @@
         </activity>
 
         <service
-            android:name=".services.LocationUpdateService"
+            android:name=".services.location.LocationUpdateService"
             android:foregroundServiceType="location"
             android:exported="false" />
 
