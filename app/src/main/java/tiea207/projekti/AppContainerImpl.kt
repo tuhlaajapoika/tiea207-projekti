@@ -1,6 +1,7 @@
 package tiea207.projekti
 
 import android.content.Context
+import android.util.Log
 import android.util.Log.e
 import android.util.Log.i
 import androidx.room.Room
@@ -10,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.cities.CityDao
+import tiea207.projekti.services.cities.CityHttpClient
 import tiea207.projekti.services.lipas.LipasHttpClient
 import tiea207.projekti.services.trails.LipasTrailDao
 
@@ -37,8 +40,13 @@ class AppContainerImpl(private val context: Context) : AppContainer {
             .build()
             .also { db ->
                 // Trigger the one-time data population.
+                prepopulateDatabase(db.cityDao())
                 prepopulateDatabase(db.lipasTrailDao())
             }
+    }
+
+    override val cityDao: CityDao by lazy {
+        db.cityDao()
     }
 
     /**
@@ -80,6 +88,44 @@ class AppContainerImpl(private val context: Context) : AppContainer {
                     }
                 } catch (fallbackError: Exception) {
                     e("DB", "Failed to populate LipasTrail Database", fallbackError)
+                }
+            }
+        }
+    }
+
+
+    /**
+     * Checks if the database is empty and populates it from the network if needed.
+     */
+    private fun prepopulateDatabase(cityDao: CityDao) {
+        context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
+        CoroutineScope(Dispatchers.IO).launch {
+            val alreadyPopulated = try {
+                cityDao.count() > 0
+            } catch (error: Exception) {
+                e("DB", "Failed to check City table state", error)
+                false
+            }
+
+            if (alreadyPopulated) {
+                i("DB", "Cities already populated; skipping prepopulation")
+                return@launch
+            }
+
+            try {
+                val httpClient = CityHttpClient(db)
+                i("HTTP", "Calling populateCityDatabase()")
+                httpClient.populateCityDatabase()
+            } catch (error: Exception) {
+                e("DB", "populateCityDatabase() failed, attempting fallback", error)
+                try {
+                    if (error.message?.contains("UnknownHostException") == false) {
+                        db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS City")
+                        val httpClient = CityHttpClient(db)
+                        httpClient.populateCityDatabase()
+                    }
+                } catch (fallbackError: Exception) {
+                    e("DB", "Failed to populate City Database", fallbackError)
                 }
             }
         }

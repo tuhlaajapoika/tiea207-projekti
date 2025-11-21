@@ -31,7 +31,14 @@ data class Location(
     @SerialName("postal-code")
     val postalCode: String? = null,
     val address: String? = null,
+    val city: CityCode? = null,
     val geometries: Geometries? = null
+)
+
+@Serializable
+data class CityCode(
+    @SerialName("city-code")
+    val code: String? = null
 )
 
 @Serializable

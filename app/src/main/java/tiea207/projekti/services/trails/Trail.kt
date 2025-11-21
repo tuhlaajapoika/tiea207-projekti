@@ -1,7 +1,9 @@
 package tiea207.projekti.services.trails
 
 import androidx.room.ColumnInfo
+import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
+import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Marker
 import tiea207.projekti.services.lipas.Properties

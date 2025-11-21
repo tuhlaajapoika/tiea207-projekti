@@ -46,3 +46,4 @@ TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 ### Lipas
 
 - [Lipas API dokumentaatio](https://api.lipas.fi/v2/swagger-ui/index.html)
+- [Kunnat 2025](https://stat.fi/fi/luokitukset/kunta/kunta_1_20250101)
