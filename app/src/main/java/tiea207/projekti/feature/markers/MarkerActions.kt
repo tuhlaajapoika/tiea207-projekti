@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import androidx.core.app.ActivityCompat
-import com.google.android.gms.location.FusedLocationProviderClient
+import tiea207.projekti.services.location.LocationRepository
 
 /**
  * Lisätään uusi markkeri luodun luokan avulla
@@ -15,7 +15,6 @@ import com.google.android.gms.location.FusedLocationProviderClient
  */
 fun addMarker(
     context: Context,
-    getLocationClient: () -> FusedLocationProviderClient, // Function from ViewModel
     markerName: String,
     markerDesc: String,
     onResult: (Marker) -> Unit
@@ -25,32 +24,23 @@ fun addMarker(
             Manifest.permission.ACCESS_FINE_LOCATION
         ) != PackageManager.PERMISSION_GRANTED
     ) {
-        println("No location")
+        println("No location permission")
         return
     }
 
-    val locationClient = getLocationClient() // Function from ViewModel
-
-    // Tai .getCurrentLocation(), katso miten toimii TODO
-    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-        if (location != null) {
-            val currentLat = location.latitude // Hae tähän lat
-            val currentLon = location.longitude // Hae tähän lon
-            val name = markerName // Ota vastaan user input, pakollinen
-            val desc = markerDesc // Ota vastaan user input, ei pakollinen
-            val newMarker = Marker(currentLat, currentLon, name, desc)
-
-            //TODO: Lisää markker karttaan kun kartta toiminnassa
-
-            println("Marker added")
-            onResult(newMarker)
-
-        } else {
-            println("Location null, not fetched")
-        }
+    val location: Location? = LocationRepository.locations.value
+    if (location != null) {
+        val newMarker = Marker.createMarker(
+            location.latitude,
+            location.longitude,
+            markerName,
+            markerDesc
+        )
+        println("Marker added (from repository)")
+        onResult(newMarker)
+    } else {
+        println("Location null or not yet available")
     }
-    return
 }
 
 /**
@@ -62,12 +52,10 @@ fun addMarker(
  */
 fun addMarkerText(
     context: Context,
-    getLocationClient: () -> FusedLocationProviderClient,  // Function from ViewModel
     markerName: String,
     markerDesc: String,
     onResult: (String) -> Unit
 ) {
-    //var returnLocation = "Returned too early"
     if (ActivityCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -77,22 +65,10 @@ fun addMarkerText(
         return
     }
 
-    val locationClient = getLocationClient() // Function from ViewModel
-
-    // Tai .getCurrentLocation(), katso miten toimii TODO
-    locationClient.lastLocation.addOnSuccessListener { location: Location? ->
-
-        if (location != null) {
-            val currentLat = location.latitude // Hae tähän lat
-            val currentLon = location.longitude // Hae tähän lon
-            val name = markerName // Ota vastaan user input, pakollinen
-            val desc = markerDesc // Ota vastaan user input, ei pakollinen
-
-            onResult("Lat: $currentLat\nLon: $currentLon\nMarker name: $name")
-
-        } else {
-            onResult("Location null, nothing added")
-        }
+    val location: Location? = LocationRepository.locations.value
+    if (location != null) {
+        onResult("Lat: ${location.latitude}\nLon: ${location.longitude}\nMarker name: $markerName")
+    } else {
+        onResult("Location null, nothing added")
     }
-    return
 }

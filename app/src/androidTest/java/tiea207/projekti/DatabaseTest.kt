@@ -78,7 +78,7 @@ class DatabaseTest {
         @Throws(Exception::class)
         fun writeLocalTrailAndReadInList() = runBlocking {
 
-            val trail = TrailFactory.createLocalTrail(
+            val trail = LocalTrail.createLocalTrail(
                 "test_trail",
                 0.0,
                 Geometry(),
@@ -98,7 +98,7 @@ class DatabaseTest {
         @Throws(Exception::class)
         fun writeLocalTrailAndUpdate() = runBlocking {
 
-            val trail = TrailFactory.createLocalTrail(
+            val trail = LocalTrail.createLocalTrail(
                 "test_trail",
                 0.0,
                 Geometry(),
@@ -109,7 +109,7 @@ class DatabaseTest {
             localTrailDao.insertAll(trail)
             localTrailDao.updateTrail(
                 trail,
-                TrailFactory.createLocalTrail("new_trail", 0.0, Geometry())
+                LocalTrail.createLocalTrail("new_trail", 0.0, Geometry())
             )
             val listOfTrails: List<LocalTrail> = localTrailDao.getAll().first()
 

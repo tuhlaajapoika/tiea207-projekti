@@ -11,6 +11,7 @@ import java.util.UUID
 class TrailFactory {
     companion object {
         @JvmStatic
+        @Deprecated("Use LocalTrail.CreateTrail instead")
         fun createLocalTrail(
             name: String,
             routeLength: Double = 0.0,

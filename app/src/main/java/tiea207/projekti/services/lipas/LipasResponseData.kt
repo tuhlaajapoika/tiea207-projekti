@@ -1,6 +1,5 @@
 package tiea207.projekti.services.lipas
 
-import kotlinx.serialization.MetaSerializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

@@ -1,5 +1,6 @@
 package tiea207.projekti.ui.viewmodel
 
+import android.location.Location
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
@@ -24,9 +26,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
-import tiea207.projekti.feature.markers.Coordinate
+import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
+import tiea207.projekti.services.location.LocationRepository
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -38,6 +41,10 @@ class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
     lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
+
+    // Uses LocationUpdateService to get the current location even when app is out of focus
+    private val _currentLocation = MutableStateFlow<Location?>(null)
+    val currentLocation = _currentLocation.asStateFlow()
 
     // This is now the "source of truth" flow from the database
     private val databaseTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
@@ -85,7 +92,7 @@ class RecordViewModel(
     private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
     val allRoutes = _allRoutes.asStateFlow()
 
-    private val _routePoints = MutableStateFlow<List<Coordinate>>(emptyList())
+    private val _routePoints = MutableStateFlow<List<Coordinates>>(emptyList())
     val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
 
     private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
@@ -152,6 +159,12 @@ class RecordViewModel(
                 Log.e("RecordViewModel", "Error loading trails from database.", e)
             }
         }
+        // Collect latest location from the foreground service via LocationRepository
+        viewModelScope.launch {
+            LocationRepository.locations.collectLatest { location ->
+                _currentLocation.value = location
+            }
+        }
     }
 
     // SearchBar - functions -----------------------------------------------------------------------
@@ -198,7 +211,7 @@ class RecordViewModel(
     /**
      * Adds a point to the route.
      */
-    fun addPoint(point: Coordinate) {
+    fun addPoint(point: Coordinates) {
         _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
     }
 
@@ -342,5 +355,9 @@ class RecordViewModel(
      */
     fun getLocationClient(): FusedLocationProviderClient {
         return locationClient
+    }
+
+    fun getLocationFlow(): StateFlow<Location?> {
+        return currentLocation
     }
 }
