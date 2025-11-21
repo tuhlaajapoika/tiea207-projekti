@@ -1,5 +1,6 @@
 package tiea207.projekti.services.trails
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Marker
@@ -24,7 +25,9 @@ class LipasTrail(
     location: Location?,
     owner: String?,
     favourite: Boolean?,
-    markers: List<Marker>? = emptyList()
+    markers: List<Marker>? = emptyList(),
+    @ColumnInfo(name = "city_code")
+    val cityCode: String? = location?.city?.code
 ) : Trail(
     id = id,
     name = name,

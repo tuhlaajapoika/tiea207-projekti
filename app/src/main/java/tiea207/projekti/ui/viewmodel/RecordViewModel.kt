@@ -31,6 +31,8 @@ import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.trails.LocalTrail
+import tiea207.projekti.services.cities.City
+import tiea207.projekti.services.cities.CityDao
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -40,6 +42,7 @@ import tiea207.projekti.services.trails.LocalTrail
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
+    cityDao: CityDao,
     lipasTrailDao: LipasTrailDao
 ) : ViewModel() {
 
@@ -50,8 +53,13 @@ class RecordViewModel(
     // This is now the "source of truth" flow from the database
     private val databaseTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
 
+    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
+
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+
+    // Expose Lipas trails as a StateFlow so UI can collect and display names
+    private val _cities = MutableStateFlow<List<City>>(emptyList())
 
     // SearchBar - variables -----------------------------------------------------------------------
 
@@ -158,6 +166,14 @@ class RecordViewModel(
                 }
             } catch (e: Exception) {
                 Log.e("RecordViewModel", "Error loading trails from database.", e)
+            }
+            try {
+                databaseCitiesFlow.collect { cities ->
+                    _cities.value = cities
+                    Log.d("RecordViewModel", "Database updated. Got ${cities.size} cities.")
+                }
+            } catch (e: Exception) {
+                Log.e("RecordViewModel", "Error loading cities from database.", e)
             }
         }
         // Collect latest location from the foreground service via LocationRepository

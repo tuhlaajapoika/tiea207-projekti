@@ -2,6 +2,7 @@ package tiea207.projekti
 
 import com.google.android.gms.location.FusedLocationProviderClient
 import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.trails.LipasTrailDao
 
 /**
@@ -10,5 +11,6 @@ import tiea207.projekti.services.trails.LipasTrailDao
 interface AppContainer {
     val locationClient: FusedLocationProviderClient
     val db: AppDatabase
+    val cityDao: CityDao
     val lipasTrailDao: LipasTrailDao
 }
