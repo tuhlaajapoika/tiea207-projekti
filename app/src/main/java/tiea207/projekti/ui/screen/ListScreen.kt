@@ -46,9 +46,9 @@ internal fun ListScreen(
     LazyColumn(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        items(trails) { trail ->
+        items(trails, { trail -> trail.id }) { trail ->
             // Kutsu uutta komponenttia tässä
             TrailItem(trail = trail)
         }
