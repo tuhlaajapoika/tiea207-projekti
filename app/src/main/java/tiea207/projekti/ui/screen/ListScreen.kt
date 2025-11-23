@@ -1,7 +1,5 @@
 package tiea207.projekti.ui.screen
 
-import android.app.Application
-import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -48,17 +48,31 @@ internal fun ListScreen(
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    LazyColumn(
-        modifier = modifier
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
     ) {
-        items(trails, { trail -> trail.id }) { trail ->
-            // Kutsu uutta komponenttia tässä
-            TrailItem(trail = trail)
+        // TODO: this should be togglable
+        FilterBox(
+            Modifier
+                .fillMaxWidth()
+                .padding(8.dp)
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize(),
+        ) {
+            items(trails, { trail -> trail.id }) { trail ->
+                TrailItem(trail = trail)
+            }
         }
     }
 }
+
 @Composable
 fun TrailItem(trail: LipasTrail) {
     var expanded by remember { mutableStateOf(false) }
@@ -69,7 +83,7 @@ fun TrailItem(trail: LipasTrail) {
             .animateContentSize(),
         onClick = { expanded = !expanded }
     ) {
-        Row() {
+        Row {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = trail.name ?: "Nimetön reitti",
