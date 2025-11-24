@@ -1,9 +1,10 @@
 package tiea207.projekti.ui.viewmodel
 
 import android.util.Log
-import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +42,18 @@ class TrailsListViewModel(
             } catch (e: Exception) {
                 Log.e("TrailsListViewModel", "Error loading trails from database.", e)
             }
+        }
+    }
+
+    /**
+     * Partially update the `favourite` flag for a trail without loading the full entity.
+     *
+     * @param id the primary key of the row to update.
+     * @param favourite the new value for the `favourite` column.
+     */
+    fun addToFavourites(id: Long, favourite: Boolean) {
+        CoroutineScope(Dispatchers.IO).launch {
+            lipasTrailDao.updateFavourite(id, favourite)
         }
     }
 }

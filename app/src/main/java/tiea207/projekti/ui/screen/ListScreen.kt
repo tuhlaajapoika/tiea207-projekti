@@ -51,7 +51,7 @@ internal fun ListScreen(
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -69,14 +69,14 @@ internal fun ListScreen(
                 .fillMaxSize(),
         ) {
             items(trails, { trail -> trail.id }) { trail ->
-                TrailItem(trail = trail)
+                TrailItem(trail = trail, addToFavourites = viewModel::addToFavourites)
             }
         }
     }
 }
 
 @Composable
-fun TrailItem(trail: LipasTrail) {
+private fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
 
     Card(
@@ -95,13 +95,19 @@ fun TrailItem(trail: LipasTrail) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
                     Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                    Text(text = "Suosikki: ${trail.favourite ?: "false"}")
+                    Text(text = "Suosikki: ${(trail.favourite ?: false)}")
+                    val isFavourite = trail.favourite ?: false
                     Button(
                         onClick = {
-                        }
+                            addToFavourites(
+                                trail.id,
+                                !isFavourite
+                            )
+                        }, // use setFavourite
+                        modifier = Modifier.padding(top = 8.dp)
                     ) {
                         Text(
-                            "Add to favourites",
+                            if (isFavourite) "Remove favourite" else "Add to favourites",
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
@@ -115,7 +121,7 @@ fun TrailItem(trail: LipasTrail) {
             ) {
                 Button(
                     onClick = {
-
+                        // TODO: route selection logic here
                     }
                 ) {
                     Text(

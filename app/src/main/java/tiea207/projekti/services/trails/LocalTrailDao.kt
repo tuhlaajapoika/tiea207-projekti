@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -48,11 +49,8 @@ interface LocalTrailDao {
      * The default implementation composes `delete` and `insertAll` and therefore
      * should be called from a coroutine.
      *
-     * @param localTrail the existing trail to remove
-     * @param updatedTrail the new trail that replaces the existing one
+     * @param updatedTrail the new trail that replaces the existing one (matches the trail by id)
      */
-    suspend fun updateTrail(localTrail: LocalTrail, updatedTrail: LocalTrail) {
-        delete(localTrail)
-        insertAll(updatedTrail)
-    }
+    @Update
+    suspend fun updateTrail(updatedTrail: LocalTrail)
 }
