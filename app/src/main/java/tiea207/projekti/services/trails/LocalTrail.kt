@@ -28,8 +28,18 @@ class LocalTrail(
     markers = markers,
 ) {
     companion object {
+        /**
+         * Creates a new LocalTrail instance.
+         *
+         * @param name trail name (non-null)
+         * @param routeLength total length of the route (defaults to 0.0)
+         * @param geometry geometry used to build the trail location
+         * @param owner owner of the trail (defaults to "User")
+         * @param id OPTIONAL id; if 0 a random id will be generated
+         * @return a new [LocalTrail] with `favourite` set to false
+         */
         @JvmStatic
-        fun createLocalTrail(
+        fun createTrail(
             name: String,
             routeLength: Double = 0.0,
             geometry: Geometry,

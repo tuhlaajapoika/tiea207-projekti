@@ -16,7 +16,6 @@ import tiea207.projekti.services.TestDatabase
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
-import tiea207.projekti.services.trails.TrailFactory
 import tiea207.projekti.services.users.User
 import tiea207.projekti.services.users.UserDao
 import kotlinx.coroutines.runBlocking
@@ -78,7 +77,7 @@ class DatabaseTest {
         @Throws(Exception::class)
         fun writeLocalTrailAndReadInList() = runBlocking {
 
-            val trail = LocalTrail.createLocalTrail(
+            val trail = LocalTrail.createTrail(
                 "test_trail",
                 0.0,
                 Geometry(),
@@ -98,7 +97,7 @@ class DatabaseTest {
         @Throws(Exception::class)
         fun writeLocalTrailAndUpdate() = runBlocking {
 
-            val trail = LocalTrail.createLocalTrail(
+            val trail = LocalTrail.createTrail(
                 "test_trail",
                 0.0,
                 Geometry(),
@@ -109,7 +108,7 @@ class DatabaseTest {
             localTrailDao.insertAll(trail)
             localTrailDao.updateTrail(
                 trail,
-                LocalTrail.createLocalTrail("new_trail", 0.0, Geometry())
+                LocalTrail.createTrail("new_trail", 0.0, Geometry())
             )
             val listOfTrails: List<LocalTrail> = localTrailDao.getAll().first()
 

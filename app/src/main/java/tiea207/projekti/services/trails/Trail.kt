@@ -2,15 +2,14 @@ package tiea207.projekti.services.trails
 
 import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
-import tiea207.projekti.services.lipas.Feature
-import tiea207.projekti.services.lipas.Geometries
-import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Marker
 import tiea207.projekti.services.lipas.Properties
-import java.util.UUID
 
-open class Trail(
+/**
+ * Do not use this class use implementations instead.
+ */
+abstract class Trail(
     @PrimaryKey val id: Long,
     @ColumnInfo(name = "name") val name: String?,
     @ColumnInfo(name = "properties") val properties: Properties?,
