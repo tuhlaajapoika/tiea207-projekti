@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,6 +40,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
  * Composable that displays the main UI content for List screen.
  */
 @Composable
+@Preview(showBackground = true)
 internal fun ListScreen(
     modifier: Modifier = Modifier,
     viewModel: TrailsListViewModel = viewModel(
@@ -93,6 +95,16 @@ fun TrailItem(trail: LipasTrail) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
                     Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
+                    Text(text = "Suosikki: ${trail.favourite ?: "false"}")
+                    Button(
+                        onClick = {
+                        }
+                    ) {
+                        Text(
+                            "Add to favourites",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
                 }
             }
             Column(

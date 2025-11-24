@@ -42,7 +42,7 @@ class LocalTrail(
         fun createTrail(
             name: String,
             routeLength: Double = 0.0,
-            geometry: Geometry,
+            geometry: Geometry = Geometry(),
             owner: String = "User",
             id: Long = 0,
         ): LocalTrail {
