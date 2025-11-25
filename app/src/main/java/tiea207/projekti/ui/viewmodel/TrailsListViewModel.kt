@@ -27,9 +27,13 @@ class TrailsListViewModel(
 
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+
+    /** Observed list of Lipas trails for the UI. */
     val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
-    // Load trails from DAO when the ViewModel is created
+    /** Sorting keys supported by the UI. */
+    enum class SortBy { NAME, LENGTH }
+
     init {
         // When the database is updated (prepopulation),
         // this flow will emit the new list, and _lipasTrails will be updated.
@@ -41,6 +45,27 @@ class TrailsListViewModel(
                 }
             } catch (e: Exception) {
                 Log.e("TrailsListViewModel", "Error loading trails from database.", e)
+            }
+        }
+    }
+
+    /**
+     * Sort the in-memory trail list by the selected key. This affects only
+     * the `lipasTrails` StateFlow and does not modify the database.
+     *
+     * @param by the field to sort by
+     * @param ascending whether to sort ascending (default true)
+     */
+    fun sortTrails(by: SortBy, ascending: Boolean = true) {
+        _lipasTrails.update { list ->
+            when (by) {
+                SortBy.NAME -> if (ascending) list.sortedBy {
+                    it.name?.lowercase()
+                } else list.sortedByDescending { it.name?.lowercase() }
+
+                SortBy.LENGTH -> if (ascending) list.sortedBy {
+                    it.properties?.routeLength ?: 0.0
+                } else list.sortedByDescending { it.properties?.routeLength ?: 0.0 }
             }
         }
     }
