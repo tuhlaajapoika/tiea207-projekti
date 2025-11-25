@@ -630,16 +630,16 @@ fun MarkerControl(
     ) {
         Text(text = "time: $timeSpent\ndistance: $totalDistance")
     }
-    /*
-    LazyColumn(
-        modifier = Modifier.fillMaxSize()
+
+    Column (
+        modifier = Modifier
+            .fillMaxSize(),
+        verticalArrangement = Arrangement.Bottom
     ) {
-        item {
-            SwipeablePopUp(
-                timeSpent,
-                totalDistance,
-                MaterialTheme.colorScheme.background)
-        }
+        SwipeablePopUp(
+            timeSpent,
+            totalDistance,
+            MaterialTheme.colorScheme.background
+        )
     }
-    */
 }
