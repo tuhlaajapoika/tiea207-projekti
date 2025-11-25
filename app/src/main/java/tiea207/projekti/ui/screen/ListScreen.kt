@@ -1,5 +1,6 @@
 package tiea207.projekti.ui.screen
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,8 @@ internal fun ListScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
+        items(trails, { trail -> trail.id }) { trail ->
+            TrailItem(trail = trail)
         SearchBarCompose(
             modifier = Modifier,
             query = query,
