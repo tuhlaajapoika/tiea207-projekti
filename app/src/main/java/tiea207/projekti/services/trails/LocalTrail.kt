@@ -42,7 +42,7 @@ class LocalTrail(
         fun createTrail(
             name: String,
             routeLength: Double = 0.0,
-            geometry: Geometry,
+            geometry: Geometry = Geometry(),
             owner: String = "User",
             id: Long = 0,
         ): LocalTrail {
@@ -53,4 +53,17 @@ class LocalTrail(
             return LocalTrail(id, name, properties, location, owner, favourite = false)
         }
     }
+
+    override fun copy(favourite: Boolean): Trail {
+        return LocalTrail(
+            id = this.id,
+            name = this.name,
+            properties = this.properties,
+            location = this.location,
+            owner = this.owner,
+            favourite = favourite,
+            markers = this.markers
+        )
+    }
+
 }

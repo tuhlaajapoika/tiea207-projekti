@@ -3,9 +3,12 @@ package tiea207.projekti.ui.screen
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,10 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -34,6 +40,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
  * Composable that displays the main UI content for List screen.
  */
 @Composable
+@Preview(showBackground = true)
 internal fun ListScreen(
     modifier: Modifier = Modifier,
     viewModel: TrailsListViewModel = viewModel(
@@ -43,19 +50,33 @@ internal fun ListScreen(
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    LazyColumn(
+    Column(
         modifier = modifier
+            .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
     ) {
-        items(trails, { trail -> trail.id }) { trail ->
-            // Kutsu uutta komponenttia tässä
-            TrailItem(trail = trail)
+        // TODO: this should be togglable
+        FilterBox(
+            Modifier
+                .fillMaxWidth()
+                .padding(8.dp)
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize(),
+        ) {
+            items(trails, { trail -> trail.id }) { trail ->
+                TrailItem(trail = trail, addToFavourites = viewModel::setFavourite)
+            }
         }
     }
 }
+
 @Composable
-fun TrailItem(trail: LipasTrail) {
+private fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
 
     Card(
@@ -64,15 +85,50 @@ fun TrailItem(trail: LipasTrail) {
             .animateContentSize(),
         onClick = { expanded = !expanded }
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = trail.name ?: "Nimetön reitti",
-                style = MaterialTheme.typography.titleMedium
-            )
-            if (expanded) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
-                Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
+        Row {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = trail.name ?: "Nimetön reitti",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (expanded) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
+                    Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
+                    Text(text = "Suosikki: ${(trail.favourite ?: false)}")
+                    val isFavourite = trail.favourite ?: false
+                    Button(
+                        onClick = {
+                            addToFavourites(
+                                trail.id,
+                                !isFavourite
+                            )
+                        }, // use setFavourite
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        Text(
+                            if (isFavourite) "Remove favourite" else "Add to favourites",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .padding(12.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.End
+            ) {
+                Button(
+                    onClick = {
+                        // TODO: route selection logic here
+                    }
+                ) {
+                    Text(
+                        "Select route", // TODO: Change this
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
         }
     }

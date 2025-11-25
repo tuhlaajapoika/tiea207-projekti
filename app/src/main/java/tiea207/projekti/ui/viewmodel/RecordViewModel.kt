@@ -30,6 +30,7 @@ import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.location.LocationRepository
+import tiea207.projekti.services.trails.LocalTrail
 
 /**
  * A ViewModel that handles the state of RecordScreen.
