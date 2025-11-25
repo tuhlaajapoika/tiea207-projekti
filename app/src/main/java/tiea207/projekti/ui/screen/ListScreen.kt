@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.components.FilterBox
+import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -57,6 +58,18 @@ internal fun ListScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
+        SearchBarCompose(
+            modifier = Modifier,
+            query = "",
+            hasMovedCamera = false,
+            revertCamera = {},
+            filteredResults = emptyList(),
+            onQueryChanged = {},
+            onTrailSelected = {},
+            placeholder = "",
+            enableDropdown = false
+        )
+
         // TODO: this should be togglable
         FilterBox(
             Modifier

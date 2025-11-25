@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation
+package tiea207.projekti.ui.components.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

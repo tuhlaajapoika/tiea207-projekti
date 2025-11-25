@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Start foreground location update service on app launch
+        // Only if user has allowed notifications
         LocationUpdateService.startService(this)
 
         setContent {

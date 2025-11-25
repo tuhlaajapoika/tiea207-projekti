@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation.searchbar
+package tiea207.projekti.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -78,8 +77,10 @@ fun SearchBarCompose(
         modifier = modifier // Sizes itself to fit the content
     ) {
         Column(
+            // Use fillMaxWidth so the search UI only takes the horizontal space it needs
+            // and doesn't push the rest of the screen out of view.
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .widthIn(max = 400.dp)
                 .padding(
                     start = 16.dp,
@@ -121,7 +122,7 @@ fun SearchBarCompose(
             )
 
             // Opens dropdown menu with search results
-            if (showDropdown) {
+            if (enableDropdown && showDropdown) {
                 SearchResultsDropdown(
                     modifier = Modifier,
                     cities = cities,
