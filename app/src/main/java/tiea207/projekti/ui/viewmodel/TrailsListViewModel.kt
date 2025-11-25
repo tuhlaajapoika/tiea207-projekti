@@ -3,12 +3,12 @@ package tiea207.projekti.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
@@ -46,14 +46,39 @@ class TrailsListViewModel(
     }
 
     /**
-     * Partially update the `favourite` flag for a trail without loading the full entity.
+     * Update the favorite flag for Trail
      *
      * @param id the primary key of the row to update.
      * @param favourite the new value for the `favourite` column.
      */
-    fun addToFavourites(id: Long, favourite: Boolean) {
-        CoroutineScope(Dispatchers.IO).launch {
-            lipasTrailDao.updateFavourite(id, favourite)
+    fun setFavourite(id: Long, favourite: Boolean) {
+        val previous = _lipasTrails.value.firstOrNull { it.id == id }?.favourite
+
+        if (previous == null) return
+
+        // optimistic UI update
+        _lipasTrails.update { list ->
+            list.map { (if (it.id == id) it.copy(favourite = favourite) else it) as LipasTrail }
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                addLipasTrailToFavourites(id, favourite)
+            } catch (e: Exception) {
+                Log.w("TrailsListViewModel", "Error updating favourite in database.", e)
+                // revert optimistic change on failure
+                _lipasTrails.update { list ->
+                    list.map { (if (it.id == id) it.copy(favourite = previous) else it) as LipasTrail }
+                }
+            }
         }
     }
+
+    /**
+     * Update favourite to the database
+     */
+    private suspend fun addLipasTrailToFavourites(id: Long, favourite: Boolean) {
+        lipasTrailDao.updateFavourite(id, favourite)
+    }
+
 }

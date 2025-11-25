@@ -33,4 +33,17 @@ class LipasTrail(
     owner = owner,
     favourite = favourite,
     markers = markers,
-)
+) {
+
+    override fun copy(favourite: Boolean): Trail {
+        return LipasTrail(
+            id = this.id,
+            name = this.name,
+            properties = this.properties,
+            location = this.location,
+            owner = this.owner,
+            favourite = favourite,
+            markers = this.markers
+        )
+    }
+}

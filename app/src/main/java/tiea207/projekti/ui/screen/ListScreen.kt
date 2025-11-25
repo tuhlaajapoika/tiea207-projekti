@@ -69,7 +69,7 @@ internal fun ListScreen(
                 .fillMaxSize(),
         ) {
             items(trails, { trail -> trail.id }) { trail ->
-                TrailItem(trail = trail, addToFavourites = viewModel::addToFavourites)
+                TrailItem(trail = trail, addToFavourites = viewModel::setFavourite)
             }
         }
     }

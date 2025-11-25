@@ -53,4 +53,17 @@ class LocalTrail(
             return LocalTrail(id, name, properties, location, owner, favourite = false)
         }
     }
+
+    override fun copy(favourite: Boolean): Trail {
+        return LocalTrail(
+            id = this.id,
+            name = this.name,
+            properties = this.properties,
+            location = this.location,
+            owner = this.owner,
+            favourite = favourite,
+            markers = this.markers
+        )
+    }
+
 }

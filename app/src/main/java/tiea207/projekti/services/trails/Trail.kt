@@ -18,6 +18,8 @@ abstract class Trail(
     @ColumnInfo(name = "favourite") val favourite: Boolean? = false,
     @ColumnInfo(name = "markers") val markers: List<Marker>? = emptyList()
 ) {
+    abstract fun copy(favourite: Boolean): Trail
+
 //    open fun getAllGeometries(): List<Feature> {
 // return location!!.geometries.features
 //    }
