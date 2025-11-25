@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.plcoding.composeswipetoreveal.SwipeablePopUp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import tiea207.projekti.services.location.LocationUpdateService
@@ -631,16 +632,16 @@ fun MarkerControl(
     ) {
         Text(text = "time: $timeSpent\ndistance: $totalDistance")
     }
-    /*
-    LazyColumn(
-        modifier = Modifier.fillMaxSize()
+
+    Column (
+        modifier = Modifier
+            .fillMaxSize(),
+        verticalArrangement = Arrangement.Bottom
     ) {
-        item {
-            SwipeablePopUp(
-                timeSpent,
-                totalDistance,
-                MaterialTheme.colorScheme.background)
-        }
+        SwipeablePopUp(
+            timeSpent,
+            totalDistance,
+            MaterialTheme.colorScheme.background
+        )
     }
-    */
 }
