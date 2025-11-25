@@ -358,7 +358,7 @@ fun MarkerControl(
                                         markerDesc.trim()
                                     ) { result ->
                                         messageTest = result
-                                    } //TODO: POISTA
+                                    } //TODO: POISTA YLLÄ OLEVA MARKERTEXT ^^
                                     addMarkerPopUp = false
                                     pauseRecording = false
                                 }
@@ -621,4 +621,26 @@ fun MarkerControl(
             bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 200.dp
         )
     )
+
+
+    Column(
+        modifier = Modifier
+            .padding(top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Top
+    ) {
+        Text(text = "time: $timeSpent\ndistance: $totalDistance")
+    }
+    /*
+    LazyColumn(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            SwipeablePopUp(
+                timeSpent,
+                totalDistance,
+                MaterialTheme.colorScheme.background)
+        }
+    }
+    */
 }

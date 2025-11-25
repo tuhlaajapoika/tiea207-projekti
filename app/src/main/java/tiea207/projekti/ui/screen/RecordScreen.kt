@@ -153,6 +153,8 @@ private fun GoogleMapView(
     val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle().value
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
+    val allMarkers by viewModel.allMarkers.collectAsStateWithLifecycle()
+    val allRoutePoints by viewModel.routePoints.collectAsStateWithLifecycle()
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
      * `cloudMapId` is for custom map styles.
@@ -250,6 +252,27 @@ private fun GoogleMapView(
                 state = MarkerState(position = markerPosition),
                 title = selectedTrail?.name,
                 snippet = snippet
+            )
+        }
+
+        // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
+        for (marker in allMarkers) {
+            Marker(
+                //TODO: Katso tarviiko erroria hoitaa
+                state = MarkerState(LatLng(marker.lat, marker.lon)),
+                title = marker.name,
+                snippet = marker.description
+            )
+        }
+
+        if (allRoutePoints.size > 1) {
+            val pointsOnRouteConverted = allRoutePoints.map {
+                LatLng(it.lat, it.lon)
+            }
+            Polyline(
+                points = pointsOnRouteConverted,
+                color = Color.Magenta,
+                width = 10f
             )
         }
     }
