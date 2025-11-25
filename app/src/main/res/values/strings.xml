@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Polku</string>
+    <string name="app_name">Polut</string>
     <!-- Custom cloud map style (notice billing limits)
     <string name="map_id_only_recreation">484ca2480bf929952b1ec4dc</string> -->
 </resources>
