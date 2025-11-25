@@ -1,7 +1,9 @@
 package tiea207.projekti.ui.components.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -16,7 +18,7 @@ enum class TopLevelDestination(
     val icon: ImageVector,
     val contentDescription: String
 ) {
-    //SEARCH("search", "Search", Icons.Default.Search, "Search"),
+    LOCAL_TRAILS("local_trails", "Your routes", Icons.AutoMirrored.Filled.DirectionsWalk, "Your routes"),
     RECORD("record", "Record", Icons.Default.FiberManualRecord, "Record"),
     TRAIL_LIST("trail_list", "List", Icons.AutoMirrored.Filled.List, "Trail list")
 }

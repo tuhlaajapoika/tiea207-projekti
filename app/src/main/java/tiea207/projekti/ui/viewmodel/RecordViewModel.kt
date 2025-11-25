@@ -39,6 +39,8 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
+import kotlin.Long
+import kotlin.String
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -130,7 +132,26 @@ class RecordViewModel(
 
     // Markers - variables -------------------------------------------------------------------------
 
-    private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
+    //private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
+    private val _allRoutes = MutableStateFlow<List<Route>>(
+        listOf(
+            Route(
+                name = "Testireitti: Jyväskylän Rantaraitti",
+                description = "Kiva iltalenkki",
+                length = 2.0,
+                coordinates = listOf(Coordinates(62.24, 25.75)),
+                markers = listOf(
+                    Marker(
+                        coordinates = Coordinates(62.24, 25.75),
+                        name = "kukka",
+                        description = "kaunis kukka",
+                        id = 1L
+                    )
+                )
+            )
+        )
+    )
+
     val allRoutes = _allRoutes.asStateFlow()
 
     private val _routePoints = MutableStateFlow<List<Coordinates>>(emptyList())
