@@ -9,9 +9,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import tiea207.projekti.ui.navigation.NavBar
-import tiea207.projekti.ui.navigation.PolkuNavHost
-import tiea207.projekti.ui.navigation.TopLevelDestination
+import tiea207.projekti.ui.components.navigation.NavBar
+import tiea207.projekti.ui.components.navigation.PolkuNavHost
+import tiea207.projekti.ui.components.navigation.TopLevelDestination
 
 /**
  * Base composable for the application's main UI components.

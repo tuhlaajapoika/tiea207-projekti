@@ -49,7 +49,7 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.services.trails.LipasTrail
-import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
+import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -130,7 +130,7 @@ internal fun RecordScreen(
             BaseControl(Modifier, context, viewModel)
         } else {
             // PERMISSIONS NOT GRANTED
-            Box() {
+            Box {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,

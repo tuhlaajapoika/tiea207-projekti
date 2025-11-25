@@ -8,7 +8,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
-import tiea207.projekti.ui.navigation.TopLevelDestination
+import tiea207.projekti.ui.components.navigation.TopLevelDestination
 
 /**
  * Remembers and creates an instance of [PolkuAppState]
