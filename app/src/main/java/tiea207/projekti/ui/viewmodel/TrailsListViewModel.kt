@@ -63,9 +63,32 @@ class TrailsListViewModel(
             initialValue = emptyList()
         )
 
-    // Load trails from DAO when the ViewModel is created
+    /** Sorting keys supported by the UI. */
+    enum class SortBy { NAME, LENGTH }
+
     init {
         // Not used currently.
+    }
+
+    /**
+     * Sort the in-memory trail list by the selected key. This affects only
+     * the `lipasTrails` StateFlow and does not modify the database.
+     *
+     * @param by the field to sort by
+     * @param ascending whether to sort ascending (default true)
+     */
+    fun sortTrails(by: SortBy, ascending: Boolean = true) {
+        _lipasTrails.update { list ->
+            when (by) {
+                SortBy.NAME -> if (ascending) list.sortedBy {
+                    it.name?.lowercase()
+                } else list.sortedByDescending { it.name?.lowercase() }
+
+                SortBy.LENGTH -> if (ascending) list.sortedBy {
+                    it.properties?.routeLength ?: 0.0
+                } else list.sortedByDescending { it.properties?.routeLength ?: 0.0 }
+            }
+        }
     }
 
     /**
