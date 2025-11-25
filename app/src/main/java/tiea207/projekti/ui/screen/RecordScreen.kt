@@ -259,7 +259,7 @@ private fun GoogleMapView(
         for (marker in allMarkers) {
             Marker(
                 //TODO: Katso tarviiko erroria hoitaa
-                state = MarkerState(LatLng(marker.coordinates.lat, marker.coordinates.lon)),
+                state = MarkerState(LatLng(marker.lat, marker.lon)),
                 title = marker.name,
                 snippet = marker.description
             )

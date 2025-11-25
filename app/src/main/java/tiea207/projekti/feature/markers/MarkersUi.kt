@@ -33,8 +33,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -359,7 +357,7 @@ fun MarkerControl(
                                         markerDesc.trim()
                                     ) { result ->
                                         messageTest = result
-                                    } //TODO: POISTA
+                                    } //TODO: POISTA YLLÄ OLEVA MARKERTEXT ^^
                                     addMarkerPopUp = false
                                     pauseRecording = false
                                 }
@@ -622,16 +620,26 @@ fun MarkerControl(
             bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 200.dp
         )
     )
-    //TODO: TÄMÄ POIS JOS POP UPIN HALUAA PIILOON
+
+
     Column(
         modifier = Modifier
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.Bottom
+            .padding(top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Top
     ) {
-        SwipeablePopUp(
-            timeSpent,
-            totalDistance,
-            MaterialTheme.colorScheme.background
-        )
+        Text(text = "time: $timeSpent\ndistance: $totalDistance")
     }
+    /*
+    LazyColumn(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            SwipeablePopUp(
+                timeSpent,
+                totalDistance,
+                MaterialTheme.colorScheme.background)
+        }
+    }
+    */
 }
