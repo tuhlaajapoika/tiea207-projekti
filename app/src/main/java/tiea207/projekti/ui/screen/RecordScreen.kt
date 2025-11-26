@@ -67,9 +67,9 @@ internal fun RecordScreen(
         factory = ViewModelFactory
     )
 ) {
-    // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle()
+    val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
@@ -157,6 +157,7 @@ internal fun RecordScreen(
         if (!isRecordingRoute) {
             SearchBarCompose(
                 query = searchQuery,
+                cities = cities,
                 filteredResults = filteredTrails,
                 hasMovedCamera = hasMovedCamera,
                 revertCamera = viewModel::revertCameraPosition,
