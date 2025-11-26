@@ -9,6 +9,8 @@ package tiea207.projekti.feature.markers
  * @param coordinates A list of [Coordinates] objects representing the path of the route.
  * @param markers A list of [Marker] objects placed along the route.
  */
+
+@Deprecated("Do not use")
 data class Route(
     var name: String,
     var description: String,
