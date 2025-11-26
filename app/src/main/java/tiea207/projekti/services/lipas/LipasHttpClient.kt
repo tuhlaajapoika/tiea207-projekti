@@ -10,27 +10,16 @@ import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
+import tiea207.projekti.services.AppHttpClient
 import tiea207.projekti.services.trails.LipasTrail
 
 // Handles fetching data from LIPAS
 class LipasHttpClient(private val db: AppDatabase) {
-    val httpClient = HttpClient(Android) {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 10000
-        }
-        install(ContentNegotiation) {
-            json(Json {
-                prettyPrint = true
-                isLenient = true
-                ignoreUnknownKeys = true
-            })
-        }
-    }
 
     suspend fun getPage(pageNumber: Int = 1, pageSize: Int = 50): LipasResponse {
         try {
             Log.i("LIPAS", "Fetching page $pageNumber (size $pageSize)")
-            val page: LipasResponse = httpClient
+            val page: LipasResponse = AppHttpClient.client
                 .get(
                     "https://api.lipas.fi/v2/sports-sites?" +
                             "page=${pageNumber}&" +

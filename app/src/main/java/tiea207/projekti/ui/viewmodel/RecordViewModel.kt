@@ -185,8 +185,8 @@ class RecordViewModel(
             }
         }
 
+        // Load all cities
         viewModelScope.launch {
-            // Load cities
             try {
                 databaseCitiesFlow.collect { cities ->
                     _cities.value = cities
