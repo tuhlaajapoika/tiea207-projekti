@@ -620,18 +620,7 @@ fun MarkerControl(
             bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 200.dp
         )
     )
-
-
     Column(
-        modifier = Modifier
-            .padding(top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()),
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.Top
-    ) {
-        Text(text = "time: $timeSpent\ndistance: $totalDistance")
-    }
-
-    Column (
         modifier = Modifier
             .fillMaxSize(),
         verticalArrangement = Arrangement.Bottom
