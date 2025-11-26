@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Color.Companion.Blue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,13 +48,23 @@ fun SwipeablePopUp(
     val scope = rememberCoroutineScope()
     val screenHeight = Resources.getSystem().displayMetrics.heightPixels
     println("Height: $screenHeight")
-    val startingHeight = 50.dp
+    //val startingHeight = 50.dp
+    var opacity = remember { (offset.value/contextMenuHeight).coerceIn(0f, 1f) }
+    var currentBg: Color
+    //TODO: Poista ylimääräiset muuttujat kun selvää mikä lopullinen
 
+    /*
+    if (opacity != 0f) {
+        currentBg = bgColor
+    } else {
+        currentBg = Color.Transparent
+    }*/
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .background(color = Blue)
+            //.background(currentBg)
+            .background(bgColor)
     ) {
         Row(
             modifier = Modifier
@@ -64,7 +73,7 @@ fun SwipeablePopUp(
                 }
         ) {
             Text(
-                "Tausta",
+                "DISTANCE: $distance",
                 modifier = Modifier.fillMaxHeight()
             )
         }
@@ -82,18 +91,18 @@ fun SwipeablePopUp(
                             }
                         },
                         onDragEnd = {
-                            when {/*
+                            when {
                                 offset.value >= contextMenuHeight / 2f -> {
                                     scope.launch {
                                         offset.animateTo(contextMenuHeight)
                                     }
-                                }*/
+                                }/*
                                 offset.value >= contextMenuHeight / 2f -> {
                                     scope.launch {
                                         offset.animateTo(
                                             contextMenuHeight + contextMenuHeight / 2f)
                                     }
-                                }
+                                }*/
 
                                 else -> {
                                     scope.launch {
@@ -119,9 +128,11 @@ fun SwipeablePopUp(
                     text = "TIME: $presentableTime \nDISTANCE: $distance",
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp)
-                        .padding(bottom = 50.dp)
-                        .background(color = bgColor)
+                        //.padding(10.dp)
+                        //.padding(bottom = 50.dp)
+                        .height(5.dp)
+                        //.background(currentBg)
+                        .background(bgColor)
                 )
             }
         }
