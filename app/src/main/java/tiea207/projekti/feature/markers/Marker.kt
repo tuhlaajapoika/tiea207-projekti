@@ -17,21 +17,16 @@ class Marker(
 ) {
     companion object {
         /**
-         * Factory container for creating [Marker] instances.
+         * Create a new [Marker] with the given latitude and longitude.
          *
-         * Provides helper functions to create markers with generated ids and constructed coordinates.
+         * @param lat Latitude in decimal degrees.
+         * @param lon Longitude in decimal degrees.
+         * @param name User-visible name for the marker.
+         * @param description Optional description for the marker. Defaults to an empty string.
+         * @param id Optional id for the marker. If `0L`, a random id is generated using `UUID.randomUUID().mostSignificantBits`.
+         * @return A new [Marker] instance.
          */
         @JvmStatic
-                /**
-                 * Create a new [Marker] with the given latitude and longitude.
-                 *
-                 * @param lat Latitude in decimal degrees.
-                 * @param lon Longitude in decimal degrees.
-                 * @param name User-visible name for the marker.
-                 * @param description Optional description for the marker. Defaults to an empty string.
-                 * @param id Optional id for the marker. If `0L`, a random id is generated using `UUID.randomUUID().mostSignificantBits`.
-                 * @return A new [Marker] instance.
-                 */
         fun createMarker(
             lat: Double,
             lon: Double,
