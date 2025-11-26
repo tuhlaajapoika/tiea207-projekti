@@ -250,7 +250,7 @@ class RecordViewModel(
     fun addRoute(route: Route) {
         _allRoutes.update { it + route }
         Log.d("RecordViewModel", "Route added: ${route.name}")
-        emptyMarkers() //tyhjentää heti lisäyksen jälkeen
+        emptyMarkers()
     }
 
     /**

@@ -237,10 +237,12 @@ fun MarkerControl(
     LaunchedEffect(true) {
         while (isActive) {
             viewModel.updateTime()
+            /* TODO: TÄMÄN VÄLIN VOI POISTAA, LÖYTYY POPUPISTA NYT
             val hours = timeSpent / 3600
             val minutes = (timeSpent % 3600) / 60
             val seconds = timeSpent % 60
-            Log.d("MarkersUI", String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
+                        Log.d("MarkersUI", String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
+            */
             delay(1_000) // 1 sekuntti
         }
     }
