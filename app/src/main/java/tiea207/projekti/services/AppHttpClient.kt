@@ -7,7 +7,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
-object AppHttpClient {
+internal object AppHttpClient {
     val client = HttpClient(Android) {
         install(HttpTimeout) {
             requestTimeoutMillis = 10000
