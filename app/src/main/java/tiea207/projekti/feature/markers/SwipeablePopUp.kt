@@ -46,11 +46,11 @@ fun SwipeablePopUp(
         Animatable(initialValue = 0f)
     }
     val scope = rememberCoroutineScope()
-    val screenHeight = Resources.getSystem().displayMetrics.heightPixels
-    println("Height: $screenHeight")
+    //val screenHeight = Resources.getSystem().displayMetrics.heightPixels
+    //println("Height: $screenHeight")
     //val startingHeight = 50.dp
-    var opacity = remember { (offset.value/contextMenuHeight).coerceIn(0f, 1f) }
-    var currentBg: Color
+    //var opacity = remember { (offset.value/contextMenuHeight).coerceIn(0f, 1f) }
+    //var currentBg: Color
     //TODO: Poista ylimääräiset muuttujat kun selvää mikä lopullinen
 
     /*
@@ -123,7 +123,9 @@ fun SwipeablePopUp(
                 val hours = time / 3600
                 val minutes = (time % 3600) / 60
                 val seconds = time % 60
-                val presentableTime = String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+                val presentableTime =
+                    String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+                //Formattia ei edes välttämättä tarvita edellä, mutta se on vaan välttämässä erroria.
                 Text( // Päällä oleva kenttä joka vedetään esiin
                     text = "TIME: $presentableTime \nDISTANCE: $distance",
                     modifier = Modifier
