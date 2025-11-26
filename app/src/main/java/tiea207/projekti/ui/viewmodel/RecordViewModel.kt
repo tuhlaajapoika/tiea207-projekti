@@ -250,7 +250,7 @@ class RecordViewModel(
     fun addRoute(route: Route) {
         _allRoutes.update { it + route }
         Log.d("RecordViewModel", "Route added: ${route.name}")
-        emptyMarkers()
+        emptyMarkers() //tyhjentää heti lisäyksen jälkeen
     }
 
     /**
@@ -305,7 +305,7 @@ class RecordViewModel(
         _allMarkers.value = emptyList()
         _totalDistance.value = 0.0
         _timeSpent.value = 0
-        println("Markers and points emptied before booting")
+        println("Markers and points emptied in preparation")
     }
 
     // Google Maps - functions ---------------------------------------------------------------------
