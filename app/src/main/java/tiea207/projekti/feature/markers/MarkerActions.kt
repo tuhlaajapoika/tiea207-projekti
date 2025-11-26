@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import tiea207.projekti.services.location.LocationRepository
 
@@ -24,11 +25,12 @@ fun addMarker(
             Manifest.permission.ACCESS_FINE_LOCATION
         ) != PackageManager.PERMISSION_GRANTED
     ) {
-        println("No location permission")
+        Log.w("addMarker", "No location permission")
         return
     }
 
     val location: Location? = LocationRepository.locations.value
+
     if (location != null) {
         val newMarker = Marker.createMarker(
             location.latitude,
@@ -36,10 +38,10 @@ fun addMarker(
             markerName,
             markerDesc
         )
-        println("Marker added (from repository)")
+        Log.d("addMarker", "Marker added")
         onResult(newMarker)
     } else {
-        println("Location null or not yet available")
+        Log.w("addMarker", "Location null or not available")
     }
 }
 

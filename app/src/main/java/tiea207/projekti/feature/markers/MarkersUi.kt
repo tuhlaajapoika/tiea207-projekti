@@ -2,6 +2,7 @@ package tiea207.projekti.feature.markers
 
 import android.content.Context
 import android.location.Location.distanceBetween
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -123,7 +124,7 @@ fun MarkerControl(
     LaunchedEffect(pauseRecording) {
         if (!pauseRecording) {
             while (isActive) {
-                println("Adding new point to list, size before: " + allRoutePoints.size)
+                Log.d("MarkersUI", "Adding new point to list, size before: " + allRoutePoints.size)
                 addPointOnTrack(context, locationFlow = viewModel.getLocationFlow()) { result ->
                     //allRoutePoints.add(result)
                     viewModel.addPoint(result)
@@ -135,15 +136,16 @@ fun MarkerControl(
                             result.lat, result.lon, distance
                         )
                         totalDistance += distance[0]
-                        println("distance: $totalDistance") //TODO: POISTA KUN OK
+                        Log.d("MarkersUI", "distance: $totalDistance") //TODO: POISTA KUN OK
                     }
                 }
                 delay(10_000) // 10 sekunnin viive
             }
         } else { //TODO: MAHDOLLINEN POISTO
-            println(
-                "Recording on pause, not adding new data points while on another screen \n" +
-                        "Adds the current point automatically when recording paused"
+            Log.d(
+                "MarkersUI",
+                "Recording on pause, not adding new data points while on another screen."
+                        + " Adds the current point automatically when recording paused."
             )
             addPointOnTrack(context, viewModel.getLocationFlow()) { result ->
                 //allRoutePoints.add(result)
@@ -159,7 +161,7 @@ fun MarkerControl(
         override fun onLocationResult(result: LocationResult) {
             val location = result.lastLocation ?: return // Jos null, palaa takaisin
             val point = Coordinate(location.latitude, location.longitude)
-            println("new point coordinates: $point")
+            Log.d("MarkersUI", "new point coordinates: $point")
             viewModel.addPoint(point)
         }
     }
@@ -191,13 +193,13 @@ fun MarkerControl(
 
     // AJASTIN =========================
 
-    LaunchedEffect(true) {
+    LaunchedEffect(true) { // TODO: siirrettävä Serviceen, jotta toimii taustalla
         while (isActive) {
             timeSpent += 1
             val hours = timeSpent / 3600
             val minutes = (timeSpent % 3600) / 60
             val seconds = timeSpent % 60
-            println(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
+            Log.d("MarkersUI", String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
             delay(1_000) // 1 sekuntti
         }
     }
