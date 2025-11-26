@@ -167,6 +167,27 @@ internal fun RecordScreen(
                 onTrailSelected = viewModel::onTrailSelected,
                 placeholder = "Hae reittiä..."
             )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+                            .plus(8.dp),
+                        bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+                    )
+            ) {
+                SearchBarCompose(
+                    query = searchQuery,
+                    filteredResults = filteredTrails,
+                    hasMovedCamera = hasMovedCamera,
+                    revertCamera = viewModel::revertCameraPosition,
+                    onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+                    onTrailSelected = viewModel::onTrailSelected,
+                    placeholder = "Hae reittiä..."
+                )
+            }
         }
     }
 }
