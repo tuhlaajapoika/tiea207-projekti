@@ -20,9 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.Trail
 
 @Composable
-fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
+fun TrailItem(trail: Trail, addToFavourites: (Long, Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
 
     Card(

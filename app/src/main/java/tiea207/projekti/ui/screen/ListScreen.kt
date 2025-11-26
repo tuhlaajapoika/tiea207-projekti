@@ -74,8 +74,6 @@ internal fun ListScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        items(trails, { trail -> trail.id }) { trail ->
-            TrailItem(trail = trail)
         SearchBarCompose(
             modifier = Modifier,
             query = query,
