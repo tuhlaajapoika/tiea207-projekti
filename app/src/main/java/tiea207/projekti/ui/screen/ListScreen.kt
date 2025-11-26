@@ -1,6 +1,5 @@
 package tiea207.projekti.ui.screen
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -42,9 +40,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.components.SearchBarCompose
+import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -62,6 +60,9 @@ internal fun ListScreen(
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
+    var query by remember { mutableStateOf("") }
+    var showFilterBox by remember { mutableStateOf(false) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -71,13 +72,13 @@ internal fun ListScreen(
     ) {
         SearchBarCompose(
             modifier = Modifier,
-            query = "",
+            query = query,
             hasMovedCamera = false,
             revertCamera = {},
             filteredResults = emptyList(),
-            onQueryChanged = {},
+            onQueryChanged = { query = it },
             onTrailSelected = {},
-            placeholder = "",
+            placeholder = "Hae reittiä...",
             enableDropdown = false
         )
 
@@ -92,11 +93,13 @@ internal fun ListScreen(
         )
 
         // TODO: this should be togglable
-        FilterBox(
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
-        )
+        if (showFilterBox) {
+            FilterBox(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp)
+            )
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -104,65 +107,6 @@ internal fun ListScreen(
         ) {
             items(trails, { trail -> trail.id }) { trail ->
                 TrailItem(trail = trail, addToFavourites = viewModel::setFavourite)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier
-            .padding(8.dp)
-            .animateContentSize(),
-        onClick = { expanded = !expanded }
-    ) {
-        Row {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = trail.name ?: "Nimetön reitti",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                if (expanded) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
-                    Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                    Text(text = "Suosikki: ${(trail.favourite ?: false)}")
-                    val isFavourite = trail.favourite ?: false
-                    Button(
-                        onClick = {
-                            addToFavourites(
-                                trail.id,
-                                !isFavourite
-                            )
-                        }, // use setFavourite
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text(
-                            if (isFavourite) "Remove favourite" else "Add to favourites",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .padding(12.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.End
-            ) {
-                Button(
-                    onClick = {
-                        // TODO: route selection logic here
-                    }
-                ) {
-                    Text(
-                        "Select route", // TODO: Change this
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
             }
         }
     }
