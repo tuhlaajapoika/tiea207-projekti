@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import tiea207.projekti.services.trails.LipasTrail
 @Composable
 fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    var isFavourite by remember { mutableStateOf(trail.favourite ?: false) }
 
     Card(
         modifier = Modifier
@@ -44,20 +46,17 @@ fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
                     Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                    Text(text = "Suosikki: ${(trail.favourite ?: false)}")
-                    val isFavourite = trail.favourite ?: false
                     Button(
                         onClick = {
-                            addToFavourites(
-                                trail.id,
-                                !isFavourite
-                            )
+                            addToFavourites(trail.id, !isFavourite)
+                            isFavourite = !isFavourite
                         }, // use setFavourite
-                        modifier = Modifier.padding(top = 8.dp)
                     ) {
-                        Text(
-                            if (isFavourite) "Remove favourite" else "Add to favourites",
-                            style = MaterialTheme.typography.titleMedium,
+                        // TODO: Improve the ui
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = "Valitset polku",
+                            tint = if (isFavourite) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -75,7 +74,7 @@ fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Select trail"
+                        contentDescription = "Valitse reitti"
                     )
                 }
             }
