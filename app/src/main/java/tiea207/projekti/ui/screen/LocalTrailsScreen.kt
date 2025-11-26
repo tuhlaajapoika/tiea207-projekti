@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -57,7 +59,7 @@ internal fun LocalTrails(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Ei omia reittejä",
+                text = "No personal routes yet.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -67,8 +69,26 @@ internal fun LocalTrails(
             modifier = modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top
         ) {
+            stickyHeader {
+                androidx.compose.material3.Surface(
+                    color = MaterialTheme.colorScheme.background, // Käytä taustaväriä
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Your own routes",
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 24.dp
+                            )
+                            .fillMaxWidth()
+                    )
+                }
+            }
             items(trails, { trail -> trail.name }) { trail ->
                 LocalTrailItem(trail = trail)
             }
@@ -87,13 +107,13 @@ fun LocalTrailItem(trail: Route) {
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
-                text = trail.name ?: "Nimetön reitti",
+                text = trail.name ?: "Nameless route",
                 style = MaterialTheme.typography.titleMedium
             )
             if (expanded) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Kuvaus: ${trail.description}")
-                Text(text = "Pituus: ${trail.length} m")
+                Text(text = "Description: ${trail.description}")
+                Text(text = "Length: ${trail.length} m")
             }
         }
     }

@@ -129,7 +129,7 @@ fun SearchBarCompose(
                 Button(
                     onClick = { revertCamera() },
                     modifier = Modifier.padding(vertical = 8.dp),
-                    content = { Text("Palaa") }
+                    content = { Text("Return") }
                 )
             }
         }
