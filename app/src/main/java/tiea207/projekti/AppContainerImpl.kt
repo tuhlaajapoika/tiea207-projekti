@@ -1,7 +1,6 @@
 package tiea207.projekti
 
 import android.content.Context
-import android.util.Log
 import android.util.Log.e
 import android.util.Log.i
 import androidx.room.Room
@@ -98,7 +97,6 @@ class AppContainerImpl(private val context: Context) : AppContainer {
      * Checks if the database is empty and populates it from the network if needed.
      */
     private fun prepopulateDatabase(cityDao: CityDao) {
-        context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
         CoroutineScope(Dispatchers.IO).launch {
             val alreadyPopulated = try {
                 cityDao.count() > 0

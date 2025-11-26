@@ -60,6 +60,7 @@ class RecordViewModel(
 
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     private val _cities = MutableStateFlow<List<City>>(emptyList())
+    val cities: StateFlow<List<City>> = _cities.asStateFlow()
 
     // SearchBar - variables -----------------------------------------------------------------------
 
@@ -76,25 +77,40 @@ class RecordViewModel(
     val hasMovedCameraToTrail: StateFlow<Boolean> = _hasMovedCameraToTrail.asStateFlow()
 
     @OptIn(FlowPreview::class)
-    val filteredTrails: StateFlow<List<LipasTrail>> = _searchQuery
-        .debounce(200) // Adds a small delay to avoid searching on every single keystroke.
-        .combine(_lipasTrails) { query, trails ->
-            // Don't show results if the query is too short or if a trail is selected
-            if (query.length < 2 || _trailIsSelected.value) {
-                emptyList()
-            } else {
-                trails.filter { trail ->
-                    (trail.name ?: "").contains(query, ignoreCase = true) ||
-                            (trail.location?.address ?: "").contains(query, ignoreCase = true)
-                    // You can add more search criteria here, e.g., location
-                }
+    val searchedTrails: StateFlow<List<LipasTrail>> = combine(
+        _searchQuery.debounce(200), // Debounce the search query
+        _lipasTrails,
+        _cities,
+        _trailIsSelected
+    ) { query, trails, cities, isSelected ->
+        // Don't show results if the query is too short or if a trail is selected
+        if (query.length < 2 || isSelected) {
+            emptyList()
+        } else {
+            val lowerCaseQuery = query.lowercase()
+            trails.filter { trail ->
+                val nameMatches = trail.name?.contains(lowerCaseQuery, ignoreCase = true) == true
+                val addressMatches =
+                    trail.location?.address?.contains(lowerCaseQuery, ignoreCase = true) == true
+
+                // Check if the trail is in a city that matches the query
+                val cityMatches = trail.cityCode?.let { code ->
+                    cities.any { city ->
+                        city.code == code.toInt() && city.name?.contains(
+                            lowerCaseQuery,
+                            ignoreCase = true
+                        ) == true
+                    }
+                } == true
+
+                nameMatches || cityMatches || addressMatches
             }
         }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000), // TODO: Test if replayExpirationMillis (cache reset) is needed
-            initialValue = emptyList()
-        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     // Markers - variables -------------------------------------------------------------------------
 
@@ -154,7 +170,7 @@ class RecordViewModel(
 
     // ViewModel init ------------------------------------------------------------------------------
 
-    // Load trails from DAO when the ViewModel is created
+    // Load trails and cities from DAOs when the ViewModel is created
     init {
         // When the database is updated (prepopulation),
         // this flow will emit the new list, and _lipasTrails will be updated.
@@ -167,6 +183,10 @@ class RecordViewModel(
             } catch (e: Exception) {
                 Log.e("RecordViewModel", "Error loading trails from database.", e)
             }
+        }
+
+        viewModelScope.launch {
+            // Load cities
             try {
                 databaseCitiesFlow.collect { cities ->
                     _cities.value = cities

@@ -10,6 +10,9 @@ interface CityDao {
     @Query("SELECT * FROM City")
     fun getAll(): Flow<List<City>>
 
+    @Query("SELECT * FROM City WHERE name = :name")
+    fun getByName(name: String): Flow<List<City>>
+
     @Query("SELECT COUNT(*) FROM City")
     suspend fun count(): Int
 
