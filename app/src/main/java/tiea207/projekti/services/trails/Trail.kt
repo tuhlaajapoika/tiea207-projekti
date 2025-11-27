@@ -1,29 +1,27 @@
 package tiea207.projekti.services.trails
 
-import androidx.room.ColumnInfo
-import androidx.room.ForeignKey
-import androidx.room.PrimaryKey
-import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Marker
 import tiea207.projekti.services.lipas.Properties
 
 /**
- * Do not use this class use implementations instead.
+ * Interface for LocalTrail and LipasTrail.
+ *
+ * @property id numeric identifier for the trail
+ * @property name optional human-readable name for the trail
+ * @property properties optional Lipas `Properties` containing metadata like route length
+ * @property location optional Lipas `Location` holding geometric information
+ * @property owner optional owner or creator identifier
+ * @property favourite optional flag indicating whether the trail is marked as a favorite
+ * @property markers optional list of Lipas `Marker` associated with this trail
  */
-abstract class Trail(
-    @PrimaryKey val id: Long,
-    @ColumnInfo(name = "name") val name: String?,
-    @ColumnInfo(name = "properties") val properties: Properties?,
-    @ColumnInfo(name = "location") val location: Location?,
-    @ColumnInfo(name = "owner") val owner: String?,
-    @ColumnInfo(name = "favourite") val favourite: Boolean? = false,
-    @ColumnInfo(name = "markers") val markers: List<Marker>? = emptyList()
-) {
-    abstract fun copy(favourite: Boolean): Trail
-
-//    open fun getAllGeometries(): List<Feature> {
-// return location!!.geometries.features
-//    }
-
+interface Trail {
+    val id: Long
+    val name: String?
+    val properties: Properties?
+    val location: Location?
+    val cityCode: String?
+    val owner: String?
+    val favourite: Boolean?
+    val markers: List<Marker>?
 }

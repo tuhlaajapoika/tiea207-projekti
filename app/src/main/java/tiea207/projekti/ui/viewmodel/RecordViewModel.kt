@@ -11,6 +11,8 @@ import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,21 +20,25 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import tiea207.projekti.services.trails.LipasTrail
-import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
-import tiea207.projekti.services.location.LocationRepository
-import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
+import tiea207.projekti.services.location.LocationRepository
+import tiea207.projekti.services.trails.LipasTrailDao
+import tiea207.projekti.services.trails.LocalTrail
+import tiea207.projekti.services.trails.LocalTrailDao
+import tiea207.projekti.services.trails.Trail
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -43,32 +49,36 @@ import tiea207.projekti.services.cities.CityDao
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
     cityDao: CityDao,
-    lipasTrailDao: LipasTrailDao
+    private val lipasTrailDao: LipasTrailDao,
+    private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
     // Uses LocationUpdateService to get the current location even when app is out of focus
     private val _currentLocation = MutableStateFlow<Location?>(null)
     val currentLocation = _currentLocation.asStateFlow()
 
-    // This is now the "source of truth" flow from the database
-    private val databaseTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
-
+    // These are now the "source of truth" flows from the database
+//    private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
+//    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
-    // Expose Lipas trails as a StateFlow so UI can collect and display names
-    private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+    // Expose trails and cities as StateFlows so UI can collect and display names
+//    private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+//    private val _localTrails = MutableStateFlow<List<LocalTrail>>(emptyList())
 
-    // Expose Lipas trails as a StateFlow so UI can collect and display names
-    private val _cities = MutableStateFlow<List<City>>(emptyList())
-    val cities: StateFlow<List<City>> = _cities.asStateFlow()
+    val cities: StateFlow<List<City>> = databaseCitiesFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     // SearchBar - variables -----------------------------------------------------------------------
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    private val _selectedTrail = MutableStateFlow<LipasTrail?>(null)
-    val selectedTrail: StateFlow<LipasTrail?> = _selectedTrail.asStateFlow()
+    private val _selectedTrail = MutableStateFlow<Trail?>(null)
+    val selectedTrail: StateFlow<Trail?> = _selectedTrail.asStateFlow()
 
     // UI dropdown menu reacts to trail selection
     private val _trailIsSelected = MutableStateFlow(false)
@@ -76,41 +86,45 @@ class RecordViewModel(
     private val _hasMovedCameraToTrail = MutableStateFlow(false)
     val hasMovedCameraToTrail: StateFlow<Boolean> = _hasMovedCameraToTrail.asStateFlow()
 
-    @OptIn(FlowPreview::class)
-    val searchedTrails: StateFlow<List<LipasTrail>> = combine(
-        _searchQuery.debounce(200), // Debounce the search query
-        _lipasTrails,
-        _cities,
-        _trailIsSelected
-    ) { query, trails, cities, isSelected ->
-        // Don't show results if the query is too short or if a trail is selected
-        if (query.length < 2 || isSelected) {
-            emptyList()
-        } else {
-            val lowerCaseQuery = query.lowercase()
-            trails.filter { trail ->
-                val nameMatches = trail.name?.contains(lowerCaseQuery, ignoreCase = true) == true
-                val addressMatches =
-                    trail.location?.address?.contains(lowerCaseQuery, ignoreCase = true) == true
+    // In case SQL queries aren't preferred.
+//    @OptIn(FlowPreview::class)
+//    val searchedTrails: StateFlow<List<Trail>> = combine(
+//        _searchQuery.debounce(200), // Debounce the search query
+//        allTrails,
+//        cities,
+//        _trailIsSelected
+//    ) { query, trails, cities, isSelected ->
+//        // Don't show results if the query is too short or if a trail is selected
+//        if (query.length < 2 || isSelected) {
+//            emptyList()
+//        } else {
+//            filterTrails(cities, trails, query)
+//        }
+//    }.stateIn(
+//        scope = viewModelScope,
+//        started = SharingStarted.WhileSubscribed(5000),
+//        initialValue = emptyList()
+//    )
 
-                // Check if the trail is in a city that matches the query
-                val cityMatches = trail.cityCode?.let { code ->
-                    cities.any { city ->
-                        city.code == code.toInt() && city.name?.contains(
-                            lowerCaseQuery,
-                            ignoreCase = true
-                        ) == true
-                    }
-                } == true
-
-                nameMatches || cityMatches || addressMatches
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    val searchedTrails: StateFlow<List<Trail>> = _searchQuery
+        .debounce(200)
+        .flatMapLatest { query ->
+            if (query.length < 2 || _trailIsSelected.value) {
+                flowOf(emptyList())
+            } else {
+                flow {
+                    val lipasResults = lipasTrailDao.getAllMatchingQuery(query)
+                    val localResults = localTrailDao.getAllMatchingQuery(query)
+                    emit(lipasResults + localResults)
+                }.flowOn(Dispatchers.IO)
             }
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     // Markers - variables -------------------------------------------------------------------------
 
@@ -130,7 +144,6 @@ class RecordViewModel(
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
     val cameraPositionState = CameraPositionState()
     private val _latLngBeforeTrailSelection = MutableStateFlow<LatLng?>(null)
-    val latLngBeforeTrailSelect = _latLngBeforeTrailSelection.asStateFlow()
 
     // MapProperties for GoogleMap()
     // It's needed for enabling location overlay: myLocationButton, blue location indicator etc.
@@ -170,32 +183,30 @@ class RecordViewModel(
 
     // ViewModel init ------------------------------------------------------------------------------
 
-    // Load trails and cities from DAOs when the ViewModel is created
     init {
-        // When the database is updated (prepopulation),
-        // this flow will emit the new list, and _lipasTrails will be updated.
+        // Test data for LocalTrail
         viewModelScope.launch {
-            try {
-                databaseTrailsFlow.collect { trails ->
-                    _lipasTrails.value = trails
-                    Log.d("RecordViewModel", "Database updated. Got ${trails.size} trails.")
+            if (localTrailDao.count() == 0) {
+                try {
+                    val trail1 = LocalTrail.createTrail(
+                        name = "00: Test Trail",
+                        routeLength = 11.11,
+                        cityCode = "179" // Jyväskylä
+                    )
+                    val trail2 = LocalTrail.createTrail(
+                        name = "01: Test Trail",
+                        routeLength = 22.22,
+                        cityCode = "091" // Helsinki
+                    )
+                    // Use upsert instead of insert for safety if they might already exist
+                    // Uncomment if you want to test global search
+                    //localTrailDao.upsertAll(listOf(trail1, trail2))
+                } catch (e: Exception) {
+                    Log.e("RecordViewModel", "Error inserting test trails.", e)
                 }
-            } catch (e: Exception) {
-                Log.e("RecordViewModel", "Error loading trails from database.", e)
             }
         }
 
-        // Load all cities
-        viewModelScope.launch {
-            try {
-                databaseCitiesFlow.collect { cities ->
-                    _cities.value = cities
-                    Log.d("RecordViewModel", "Database updated. Got ${cities.size} cities.")
-                }
-            } catch (e: Exception) {
-                Log.e("RecordViewModel", "Error loading cities from database.", e)
-            }
-        }
         // Collect latest location from the foreground service via LocationRepository
         viewModelScope.launch {
             LocationRepository.locations.collectLatest { location ->
@@ -216,7 +227,7 @@ class RecordViewModel(
         _trailIsSelected.value = false
     }
 
-    fun onTrailSelected(trail: LipasTrail) {
+    fun onTrailSelected(trail: Trail) {
         _selectedTrail.value = trail
         // Also update the query to show the selected trail's name
         _searchQuery.value = trail.name ?: ""

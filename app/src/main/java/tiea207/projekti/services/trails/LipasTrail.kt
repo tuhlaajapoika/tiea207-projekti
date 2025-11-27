@@ -2,6 +2,7 @@ package tiea207.projekti.services.trails
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.PrimaryKey
 import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Marker
 import tiea207.projekti.services.lipas.Properties
@@ -13,40 +14,19 @@ import tiea207.projekti.services.lipas.Properties
  * @param name optional human-readable name for the trail
  * @param properties optional Lipas `Properties` containing metadata like route length
  * @param location optional Lipas `Location` holding geometric information
+ * @param cityCode An optional identifier for the city where the trail is located.
  * @param owner optional owner or creator identifier
  * @param favourite optional flag indicating whether the trail is marked as a favorite
- * @param markers optional list of Lipas `Marker` associated with this trail; defaults to an empty list
+ * @param markers optional list of Lipas `Marker` associated with this trail
  */
 @Entity
-class LipasTrail(
-    id: Long,
-    name: String?,
-    properties: Properties?,
-    location: Location?,
-    owner: String?,
-    favourite: Boolean?,
-    markers: List<Marker>? = emptyList(),
-    @ColumnInfo(name = "city_code")
-    val cityCode: String? = location?.city?.code
-) : Trail(
-    id = id,
-    name = name,
-    properties = properties,
-    location = location,
-    owner = owner,
-    favourite = favourite,
-    markers = markers,
-) {
-
-    override fun copy(favourite: Boolean): Trail {
-        return LipasTrail(
-            id = this.id,
-            name = this.name,
-            properties = this.properties,
-            location = this.location,
-            owner = this.owner,
-            favourite = favourite,
-            markers = this.markers
-        )
-    }
-}
+data class LipasTrail(
+    @PrimaryKey override val id: Long,
+    @ColumnInfo(name = "name") override val name: String?,
+    @ColumnInfo(name = "properties") override val properties: Properties?,
+    @ColumnInfo(name = "location") override val location: Location?,
+    @ColumnInfo(name = "city_code") override val cityCode: String?,
+    @ColumnInfo(name = "owner") override val owner: String?,
+    @ColumnInfo(name = "favourite") override val favourite: Boolean?,
+    @ColumnInfo(name = "markers") override val markers: List<Marker>?
+) : Trail

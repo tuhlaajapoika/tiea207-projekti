@@ -3,8 +3,11 @@ package tiea207.projekti.services.trails
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import tiea207.projekti.services.lipas.SportSite
 
 /**
  * DAO for accessing and mutating [LipasTrail] entities in the Room database.
@@ -19,6 +22,20 @@ interface LipasTrailDao {
      */
     @Query("SELECT * FROM LipasTrail")
     fun getAll(): Flow<List<LipasTrail>>
+
+    /**
+     * Returns a simple list of all trails matching a query.
+     * Used by the CombinedTrailsPagingSource.
+     */
+    @Query(
+        """
+        SELECT * FROM LipasTrail
+            WHERE name LIKE '%' || :query || '%' OR
+            location LIKE '%' || :query || '%' OR
+            city_code IN (SELECT code FROM City WHERE name LIKE '%' || :query || '%')
+        """
+    )
+    suspend fun getAllMatchingQuery(query: String): List<LipasTrail>
 
     /**
      * Count all rows in the `LipasTrail` table.
@@ -36,6 +53,26 @@ interface LipasTrailDao {
     suspend fun insertAll(vararg lipasTrails: LipasTrail)
 
     /**
+     * Inserts or updates one or more [LipasTrail] entities.
+     *
+     * This operation is an "upsert":
+     * - If a [LipasTrail] with the same primary key (`id`) already exists, it will be updated.
+     * - If no such trail exists, a new one will be inserted.
+     *
+     * @param trails A list of [LipasTrail] entities to insert or update.
+     */
+    @Upsert
+    suspend fun upsertAll(trails: List<LipasTrail>)
+
+    /**
+     * Fetches only the user-specific data for all trails, for efficient merging.
+     *
+     * @return A list of [LipasTrailUserData] containing only the fields needed for merging.
+     */
+    @Query("SELECT id, favourite, markers FROM LipasTrail WHERE favourite = 1 OR (markers IS NOT NULL AND markers != '[]')")
+    suspend fun getAllUserData(): List<LipasTrailUserData>
+
+    /**
      * Update an existing [LipasTrail] row, matching by its primary key (`id`).
      * @param lipasTrail the entity with updated fields. Its `id` must match an existing row.
      * @return number of rows updated (0 if no row with the given `id` exists, 1 on success).
@@ -51,4 +88,42 @@ interface LipasTrailDao {
      */
     @Query("UPDATE LipasTrail SET favourite = :favourite WHERE id = :id")
     suspend fun updateFavourite(id: Long, favourite: Boolean)
+
+    @Transaction
+    suspend fun syncWithNetwork(sportSites: List<SportSite>) {
+        val existingUserData = getAllUserData().associateBy { it.id }
+
+        val trailsToUpsert = sportSites.map { sportSite ->
+            val existingData = existingUserData[sportSite.lipasId]
+            if (existingData != null) {
+                // Merge logic that updates existing
+                LipasTrail(
+                    id = sportSite.lipasId,
+                    name = sportSite.name,
+                    properties = sportSite.properties,
+                    location = sportSite.location,
+                    owner = sportSite.owner,
+                    cityCode = sportSite.location?.city?.code,
+                    favourite = existingData.favourite, // Preserves existing value
+                    markers = existingData.markers      // Preserve existing markers
+                )
+            } else {
+                LipasTrail(
+                    id = sportSite.lipasId,
+                    name = sportSite.name,
+                    properties = sportSite.properties,
+                    location = sportSite.location,
+                    owner = sportSite.owner,
+                    cityCode = sportSite.location?.city?.code,
+                    favourite = false,
+                    markers = null // For SQL queries: comparing null is faster than comparing "empty list" strings
+                )
+            }
+        }
+        upsertAll(trailsToUpsert)
+    }
+
+    @Query("SELECT * FROM LipasTrail WHERE city_code IS NULL")
+    suspend fun getTrailsWithNullCityCode(): List<LipasTrail>
+
 }

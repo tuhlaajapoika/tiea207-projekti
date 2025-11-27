@@ -1,8 +1,7 @@
 package tiea207.projekti
 
 import android.content.Context
-import android.util.Log.e
-import android.util.Log.i
+import android.util.Log
 import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -14,6 +13,7 @@ import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.cities.CityHttpClient
 import tiea207.projekti.services.lipas.LipasHttpClient
 import tiea207.projekti.services.trails.LipasTrailDao
+import tiea207.projekti.services.trails.LocalTrailDao
 
 /**
  * Default container class that implements AppContainer.
@@ -39,8 +39,7 @@ class AppContainerImpl(private val context: Context) : AppContainer {
             .build()
             .also { db ->
                 // Trigger the one-time data population.
-                prepopulateDatabase(db.cityDao())
-                prepopulateDatabase(db.lipasTrailDao())
+                initializeDatabase(db)
             }
     }
 
@@ -55,76 +54,58 @@ class AppContainerImpl(private val context: Context) : AppContainer {
         db.lipasTrailDao()
     }
 
-    /**
-     * Checks if the database is empty and populates it from the network if needed.
-     */
-    private fun prepopulateDatabase(lipasTrailDao: LipasTrailDao) {
-//        context.applicationContext.deleteDatabase("db") // TODO: comment in if there are problems
-        CoroutineScope(Dispatchers.IO).launch {
-            val alreadyPopulated = try {
-                lipasTrailDao.count() > 0
-            } catch (error: Exception) {
-                e("DB", "Failed to check LipasTrail table state", error)
-                false
-            }
-
-            if (alreadyPopulated) {
-                i("DB", "LipasTrail already populated; skipping prepopulation")
-                return@launch
-            }
-
-            try {
-                val httpClient = LipasHttpClient(db)
-                i("HTTP", "Calling populateTrailDatabase()")
-                httpClient.populateTrailDatabase()
-            } catch (error: Exception) {
-                e("DB", "populateTrailDatabase() failed, attempting fallback", error)
-                try {
-                    if (error.message?.contains("UnknownHostException") == false) {
-                        db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS LipasTrail")
-                        val httpClient = LipasHttpClient(db)
-                        httpClient.populateTrailDatabase()
-                    }
-                } catch (fallbackError: Exception) {
-                    e("DB", "Failed to populate LipasTrail Database", fallbackError)
-                }
-            }
-        }
+    override val localTrailDao: LocalTrailDao by lazy {
+        db.localTrailDao()
     }
 
-
     /**
-     * Checks if the database is empty and populates it from the network if needed.
+     * Initializes the database.
+     *
+     * Checks if database empty and additionally if city codes are missing, which are back-filled when needed.
      */
-    private fun prepopulateDatabase(cityDao: CityDao) {
+    private fun initializeDatabase(db: AppDatabase) {
         CoroutineScope(Dispatchers.IO).launch {
-            val alreadyPopulated = try {
-                cityDao.count() > 0
-            } catch (error: Exception) {
-                e("DB", "Failed to check City table state", error)
-                false
-            }
+            // context.applicationContext.deleteDatabase("db") // TODO: Commented out, removes database. Use if there are problems.
 
-            if (alreadyPopulated) {
-                i("DB", "Cities already populated; skipping prepopulation")
-                return@launch
-            }
-
-            try {
-                val httpClient = CityHttpClient(db)
-                i("HTTP", "Calling populateCityDatabase()")
-                httpClient.populateCityDatabase()
-            } catch (error: Exception) {
-                e("DB", "populateCityDatabase() failed, attempting fallback", error)
+            // Check LIPAS trails.
+            if (db.lipasTrailDao().count() == 0) {
+                Log.i("DB_INIT", "LipasTrail table is empty. Starting prepopulation...")
                 try {
-                    if (error.message?.contains("UnknownHostException") == false) {
-                        db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS City")
-                        val httpClient = CityHttpClient(db)
-                        httpClient.populateCityDatabase()
-                    }
-                } catch (fallbackError: Exception) {
-                    e("DB", "Failed to populate City Database", fallbackError)
+                    // Fetch all data from the network and populate the database.
+                    LipasHttpClient(db).populateTrailDatabase()
+                } catch (error: Exception) {
+                    Log.e("DB_INIT", "Failed to populate LipasTrail Database", error)
                 }
+            } else {
+                Log.d(
+                    "DB_INIT",
+                    "LipasTrail table already populated. Checking for missing city_codes..."
+                )
+                try {
+                    if (db.lipasTrailDao().getTrailsWithNullCityCode().isNotEmpty()) {
+                        Log.i(
+                            "DB_INIT",
+                            "Found trails with NULL city_code. Starting one-time sync to back-fill data..."
+                        )
+                        LipasHttpClient(db).populateTrailDatabase()
+                    } else {
+                        Log.d("DB_INIT", "All trails have city_codes. No back-fill needed.")
+                    }
+                } catch (error: Exception) {
+                    Log.e("DB_INIT", "Failed to check or back-fill city_codes.", error)
+                }
+            }
+
+            // Check cities (runs when table is empty).
+            if (db.cityDao().count() == 0) {
+                Log.i("DB_INIT", "City table is empty. Starting prepopulation...")
+                try {
+                    CityHttpClient(db).populateCityDatabase()
+                } catch (error: Exception) {
+                    Log.e("DB_INIT", "Failed to populate City Database", error)
+                }
+            } else {
+                Log.i("DB_INIT", "City table already populated. Skipping prepopulation.")
             }
         }
     }

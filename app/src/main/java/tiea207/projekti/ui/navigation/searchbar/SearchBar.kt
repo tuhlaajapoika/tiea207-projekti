@@ -36,9 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import tiea207.projekti.services.cities.City
-import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.Trail
 
 /**
  * Composable function for the search bar.
@@ -62,9 +64,9 @@ fun SearchBarCompose(
     cities: List<City>,
     hasMovedCamera: Boolean,
     revertCamera: () -> Unit,
-    filteredResults: List<LipasTrail>,
+    filteredResults: List<Trail>,
     onQueryChanged: (String) -> Unit,
-    onTrailSelected: (LipasTrail) -> Unit,
+    onTrailSelected: (Trail) -> Unit,
     placeholder: String = "Search..."
 ) {
 
@@ -124,8 +126,8 @@ fun SearchBarCompose(
                     modifier = Modifier,
                     cities = cities,
                     results = filteredResults,
-                    onTrailSelected = { trail: LipasTrail ->
-                        onTrailSelected(trail) // Notify the ViewModel
+                    onTrailSelected = { trail: Trail ->
+                        onTrailSelected(trail)
                         focusManager.clearFocus()
                     }
                 )
@@ -157,8 +159,8 @@ fun SearchBarCompose(
 fun SearchResultsDropdown(
     modifier: Modifier = Modifier, // Allow passing a modifier from the call site
     cities: List<City>,
-    results: List<LipasTrail>,
-    onTrailSelected: (LipasTrail) -> Unit
+    results: List<Trail>,
+    onTrailSelected: (Trail) -> Unit
 ) {
     val cityCodeToNameMap = remember(cities) {
         cities.associate { it.code to (it.name) }
@@ -207,14 +209,35 @@ fun SearchResultsDropdown(
 private fun SearchResultItem(
     modifier: Modifier = Modifier,
     cityName: String?,
-    trail: LipasTrail,
+    trail: Trail,
     onClick: () -> Unit
 ) {
     val name = remember(trail.name) {
         trail.name ?: "Tuntematon reitti"
     }
-    val location = remember(cityName, trail.location?.address) {
-        cityName ?: trail.location?.address ?: "Tuntematon sijainti"
+    val lengthKm = remember(trail.properties?.routeLength) {
+        trail.properties?.routeLength?.let { km ->
+            "$km km"
+        } ?: ""
+    }
+    val locationString = remember(cityName, trail.location?.address) {
+        buildString {
+            val address = trail.location?.address
+            if (!address.isNullOrBlank()) {
+                append(address)
+            }
+            if (!cityName.isNullOrBlank()) {
+                // If there was already an address, add a separator.
+                if (isNotEmpty()) {
+                    append(", ")
+                }
+                append(cityName)
+            }
+
+            if (isEmpty()) {
+                append("Tuntematon sijainti")
+            }
+        }
     }
 
     Card(
@@ -226,7 +249,27 @@ private fun SearchResultItem(
                 .clickable(onClick = onClick)
                 .padding(12.dp) // Standard padding for list items
         ) {
-            Text("$name — $location")
+            Column {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (lengthKm.isNotEmpty()) {
+                    Text(
+                        text = lengthKm,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp // Explicitly set smaller
+                    )
+                }
+                Text(
+                    text = locationString,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp // Explicitly set smaller
+                )
+            }
         }
     }
 }

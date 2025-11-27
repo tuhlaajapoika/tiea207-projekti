@@ -1,17 +1,10 @@
 package tiea207.projekti.services.lipas
 
 import android.util.Log
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.android.Android
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
 import tiea207.projekti.services.AppHttpClient
-import tiea207.projekti.services.trails.LipasTrail
 
 // Handles fetching data from LIPAS
 class LipasHttpClient(private val db: AppDatabase) {
@@ -49,22 +42,12 @@ class LipasHttpClient(private val db: AppDatabase) {
                     break
                 }
 
-                val lipasTrails = response.items.map { sportSite ->
-                    LipasTrail(
-                        id = sportSite.lipasId,
-                        name = sportSite.name,
-                        properties = sportSite.properties,
-                        location = sportSite.location,
-                        owner = sportSite.owner,
-                        favourite = false,
-                    )
-                }
-
                 try {
-                    db.lipasTrailDao().insertAll(*lipasTrails.toTypedArray())
-                    Log.i("LIPAS", "Inserted ${lipasTrails.size} LipasTrails from page $page")
+                    db.lipasTrailDao().syncWithNetwork(response.items)
+                    //db.lipasTrailDao().insertAll(*lipasTrails.toTypedArray())
+                    Log.i("LIPAS", "Synced ${response.items.size} LipasTrails from page $page")
                 } catch (e: Exception) {
-                    Log.e("LIPAS", "Database insert failed for page $page: $e", e)
+                    Log.e("LIPAS", "Database sync failed for page $page: $e", e)
                     // continue with next page; don't rethrow to allow partial population
                 }
             } catch (e: Exception) {
