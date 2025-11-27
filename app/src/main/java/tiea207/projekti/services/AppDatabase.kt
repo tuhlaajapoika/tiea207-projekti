@@ -10,7 +10,11 @@ import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.users.User
 import tiea207.projekti.services.users.UserDao
 
-@Database(entities = [LipasTrail::class, LocalTrail::class, User::class], version = 1)
+@Database(
+    entities = [LipasTrail::class, LocalTrail::class, User::class],
+    version = 1,
+    exportSchema = true // true by default
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun lipasTrailDao(): LipasTrailDao
