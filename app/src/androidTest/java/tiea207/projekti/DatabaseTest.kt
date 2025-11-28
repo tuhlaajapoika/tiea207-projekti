@@ -187,7 +187,7 @@ class DatabaseTest {
                 "Updated Trail Name",
                 25.7,
                 Geometry(),
-                "New Owner",
+                owner = "New Owner",
                 id = 100 // Same ID to update
             )
 
