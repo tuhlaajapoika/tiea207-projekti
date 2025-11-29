@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import tiea207.projekti.PermissionManager
+import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
@@ -48,6 +51,8 @@ import tiea207.projekti.services.trails.Trail
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
+    lipasTrailDao: LipasTrailDao,
+    val permissionManager: PermissionManager
     cityDao: CityDao,
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
@@ -301,6 +306,10 @@ class RecordViewModel(
         _mapProperties.value = _mapProperties.value.copy(
             isMyLocationEnabled = true
         )
+    }
+
+    fun onPermissionResult(result: Map<String, Boolean>) {
+        permissionManager.updatePermissions(result)
     }
 
     /**

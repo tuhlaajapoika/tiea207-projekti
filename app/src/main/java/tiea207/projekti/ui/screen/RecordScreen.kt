@@ -79,26 +79,13 @@ internal fun RecordScreen(
 
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-
-    var hasPermissions by rememberSaveable {
-        mutableStateOf(
-            // Check initial permission status
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
+    val hasPermissions by viewModel.permissionManager.hasPermissions.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = { permissions ->
             // Check if ALL permissions were granted in the dialog
-            hasPermissions = permissions.values.all { it }
+            viewModel.onPermissionResult(permissions)
         }
     )
 

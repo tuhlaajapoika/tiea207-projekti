@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Log
+import android.util.Log
 import androidx.core.app.ActivityCompat
+import tiea207.projekti.PermissionManager
 import tiea207.projekti.services.location.LocationRepository
 
 /**
@@ -15,16 +17,13 @@ import tiea207.projekti.services.location.LocationRepository
  * saa sen haettua
  */
 fun addMarker(
-    context: Context,
+    permissionManager: PermissionManager,
     markerName: String,
     markerDesc: String,
     onResult: (Marker) -> Unit
 ) {
-    if (ActivityCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-    ) {
+    val hasPermmission = permissionManager.hasPermissions.value
+    if (!hasPermmission) {
         Log.w("addMarker", "No location permission")
         return
     }
@@ -53,16 +52,13 @@ fun addMarker(
  * saa sen haettua
  */
 fun addMarkerText(
-    context: Context,
+    permissionManager: PermissionManager,
     markerName: String,
     markerDesc: String,
     onResult: (String) -> Unit
 ) {
-    if (ActivityCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-    ) {
+    val hasPermmission = permissionManager.hasPermissions.value
+    if (!hasPermmission) {
         onResult("Location permission not granted!")
         return
     }

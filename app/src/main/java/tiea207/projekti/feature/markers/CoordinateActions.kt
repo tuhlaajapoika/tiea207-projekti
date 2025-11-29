@@ -7,6 +7,7 @@ import android.location.Location
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import kotlinx.coroutines.flow.StateFlow
+import tiea207.projekti.PermissionManager
 
 /**
  * Lisää polulle uuden koordinaatin lukemalla nykyisen sijainnin StateFlow:lta kerran.
@@ -16,14 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
 fun addPointOnTrack(
     context: Context,
     locationFlow: StateFlow<Location?>,
+    permissionManager: PermissionManager,
     onResult: (Coordinates) -> Unit
 ) {
     // Oletus: permission check tehty jo RecordScreenissä, mutta tehdään varmistus.
-    if (ActivityCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-    ) {
+    val hasPermmission = permissionManager.hasPermissions.value
+    if (!hasPermmission) {
         Log.w("CoordinateActions", "No location permission")
         return
     }
