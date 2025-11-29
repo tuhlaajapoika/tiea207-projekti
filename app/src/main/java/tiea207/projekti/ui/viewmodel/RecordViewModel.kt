@@ -14,6 +14,7 @@ import com.google.maps.android.compose.MapUiSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +30,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import tiea207.projekti.PermissionManager
-import tiea207.projekti.PermissionState
+import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
@@ -49,7 +51,8 @@ import tiea207.projekti.services.trails.Trail
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
-    val permissionManager: PermissionManager,
+    lipasTrailDao: LipasTrailDao,
+    val permissionManager: PermissionManager
     cityDao: CityDao,
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
@@ -59,10 +62,16 @@ class RecordViewModel(
     private val _currentLocation = MutableStateFlow<Location?>(null)
     val currentLocation = _currentLocation.asStateFlow()
 
-    // Expose the PermissionState object directly from the manager.
-    val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
+    // These are now the "source of truth" flows from the database
+//    private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
+//    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
+    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
-    val cities: StateFlow<List<City>> = cityDao.getAll().stateIn(
+    // Expose trails and cities as StateFlows so UI can collect and display names
+//    private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+//    private val _localTrails = MutableStateFlow<List<LocalTrail>>(emptyList())
+
+    val cities: StateFlow<List<City>> = databaseCitiesFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
@@ -289,6 +298,21 @@ class RecordViewModel(
     // Google Maps - functions ---------------------------------------------------------------------
 
     /**
+     * Enables the location layer and fetches the initial position.
+     *
+     * This function will be called by the UI once permissions are granted.
+     */
+    fun onPermissionsGranted() {
+        _mapProperties.value = _mapProperties.value.copy(
+            isMyLocationEnabled = true
+        )
+    }
+
+    fun onPermissionResult(result: Map<String, Boolean>) {
+        permissionManager.updatePermissions(result)
+    }
+
+    /**
      * Fetches the initial location and sets the camera position.
      *
      * Runs on startup or after user has granted location permissions.
@@ -382,24 +406,16 @@ class RecordViewModel(
         _hasMovedCameraToTrail.value = false
     }
 
+    /**
+     * Returns the FusedLocationProviderClient for location updates.
+     *
+     * @return FusedLocationProviderClient
+     */
+    fun getLocationClient(): FusedLocationProviderClient {
+        return locationClient
+    }
+
     fun getLocationFlow(): StateFlow<Location?> {
         return currentLocation
-    }
-
-    // Permission handling -------------------------------------------------------------------------
-
-    /**
-     * TODO: documentation
-     */
-    fun onPermissionResult(result: Map<String, Boolean>) {
-        // Delegate the result directly to the PermissionManager.
-        permissionManager.onPermissionResult(result)
-    }
-
-    /**
-     * TODO: documentation
-     */
-    fun getMissingPermissions(): Array<String> {
-        return permissionManager.getMissingPermissions()
     }
 }

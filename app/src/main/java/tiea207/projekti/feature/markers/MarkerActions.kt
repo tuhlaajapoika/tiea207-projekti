@@ -1,7 +1,13 @@
 package tiea207.projekti.feature.markers
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Log
+import android.util.Log
+import androidx.core.app.ActivityCompat
+import tiea207.projekti.PermissionManager
 import tiea207.projekti.services.location.LocationRepository
 
 /**
@@ -11,18 +17,16 @@ import tiea207.projekti.services.location.LocationRepository
  * saa sen haettua
  */
 fun addMarker(
+    permissionManager: PermissionManager,
     markerName: String,
     markerDesc: String,
     onResult: (Marker) -> Unit
 ) {
-
-    /*
-    Permission check poistettu.
-
-    Sama tehdään, ja oikeudet varmistetaan jo RecordScreenissä, eikä äppiä ei voi käyttää ilman oikeuksia.
-    Yleisesti hyvä tehdä tarkastuskutsut siinä UI:n osiossa, jossa kyseistä ominaisuutta tarvitaan, ei täällä "irrallisessa funktiossa".
-    Lisäksi uuden PermissionManagerin luonti täällä ylläpitää uutta erillistä tilaa. PermissionManager instanssi luodaan AppContainerImpl:ssa.
-     */
+    val hasPermmission = permissionManager.hasPermissions.value
+    if (!hasPermmission) {
+        Log.w("addMarker", "No location permission")
+        return
+    }
 
     val location: Location? = LocationRepository.locations.value
 
@@ -48,18 +52,16 @@ fun addMarker(
  * saa sen haettua
  */
 fun addMarkerText(
+    permissionManager: PermissionManager,
     markerName: String,
     markerDesc: String,
     onResult: (String) -> Unit
 ) {
-
-    /*
-    Permission check poistettu.
-
-    Sama tehdään, ja oikeudet varmistetaan jo RecordScreenissä, eikä äppiä ei voi käyttää ilman oikeuksia.
-    Yleisesti hyvä tehdä tarkastuskutsut siinä UI:n osiossa, jossa kyseistä ominaisuutta tarvitaan, ei täällä "irrallisessa funktiossa".
-    Lisäksi uuden PermissionManagerin luonti täällä ylläpitää uutta erillistä tilaa. PermissionManager instanssi luodaan AppContainerImpl:ssa.
-     */
+    val hasPermmission = permissionManager.hasPermissions.value
+    if (!hasPermmission) {
+        onResult("Location permission not granted!")
+        return
+    }
 
     val location: Location? = LocationRepository.locations.value
     if (location != null) {
