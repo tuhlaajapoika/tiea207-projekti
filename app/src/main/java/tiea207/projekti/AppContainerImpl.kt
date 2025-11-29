@@ -15,6 +15,8 @@ import tiea207.projekti.services.lipas.LipasHttpClient
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrailDao
 
+private const val DB_INIT_LOG_TAG = "DB_INIT"
+
 /**
  * Default container class that implements AppContainer.
  *
@@ -78,44 +80,44 @@ class AppContainerImpl(private val context: Context) : AppContainer {
 
             // Check LIPAS trails.
             if (db.lipasTrailDao().count() == 0) {
-                Log.i("DB_INIT", "LipasTrail table is empty. Starting prepopulation...")
+                Log.i(DB_INIT_LOG_TAG, "LipasTrail table is empty. Starting prepopulation...")
                 try {
                     // Fetch all data from the network and populate the database.
                     LipasHttpClient(db).populateTrailDatabase()
                 } catch (error: Exception) {
-                    Log.e("DB_INIT", "Failed to populate LipasTrail Database", error)
+                    Log.e(DB_INIT_LOG_TAG, "Failed to populate LipasTrail Database", error)
                 }
             } else {
                 Log.d(
-                    "DB_INIT",
+                    DB_INIT_LOG_TAG,
                     "LipasTrail table already populated. Checking for missing city_codes..."
                 )
                 try {
                     // Check if any trails have NULL city_code and back-fill.
                     if (db.lipasTrailDao().getTrailsWithNullCityCode().isNotEmpty()) {
-                        Log.i(
-                            "DB_INIT",
+                        Log.d(
+                            DB_INIT_LOG_TAG,
                             "Found trails with NULL city_code. Starting one-time sync to back-fill data..."
                         )
                         LipasHttpClient(db).populateTrailDatabase()
                     } else {
-                        Log.d("DB_INIT", "All trails have city_codes. No back-fill needed.")
+                        Log.d(DB_INIT_LOG_TAG, "All trails have city_codes. No back-fill needed.")
                     }
                 } catch (error: Exception) {
-                    Log.e("DB_INIT", "Failed to check or back-fill city_codes.", error)
+                    Log.e(DB_INIT_LOG_TAG, "Failed to check or back-fill city_codes.", error)
                 }
             }
 
             // Check cities (runs when table is empty).
             if (db.cityDao().count() == 0) {
-                Log.i("DB_INIT", "City table is empty. Starting prepopulation...")
+                Log.i(DB_INIT_LOG_TAG, "City table is empty. Starting prepopulation...")
                 try {
                     CityHttpClient(db).populateCityDatabase()
                 } catch (error: Exception) {
-                    Log.e("DB_INIT", "Failed to populate City Database", error)
+                    Log.e(DB_INIT_LOG_TAG, "Failed to populate City Database", error)
                 }
             } else {
-                Log.i("DB_INIT", "City table already populated. Skipping prepopulation.")
+                Log.i(DB_INIT_LOG_TAG, "City table already populated. Skipping prepopulation.")
             }
         }
     }
