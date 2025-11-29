@@ -106,6 +106,7 @@ class RecordViewModel(
 //        initialValue = emptyList()
 //    )
 
+    // Using SQL queries enable better filtering and performance.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     val searchedTrails: StateFlow<List<Trail>> = _searchQuery
         .debounce(200)
@@ -114,13 +115,14 @@ class RecordViewModel(
                 flowOf(emptyList())
             } else {
                 flow {
+                    // Combine DAO results and emit as a single flow (do not run emit in parallel, see .emit docs)
                     val lipasResults = lipasTrailDao.getAllMatchingQuery(query)
                     val localResults = localTrailDao.getAllMatchingQuery(query)
                     emit(lipasResults + localResults)
-                }.flowOn(Dispatchers.IO)
+                }.flowOn(Dispatchers.IO) // Run DAOs in IO dispatcher to avoid blocking the main thread
             }
         }
-        .stateIn(
+        .stateIn( // Used for expensive operations
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()

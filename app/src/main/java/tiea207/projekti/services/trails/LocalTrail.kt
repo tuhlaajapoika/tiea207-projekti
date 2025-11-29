@@ -58,8 +58,9 @@ data class LocalTrail(
                 cityCode = cityCode,
                 owner = owner,
                 favourite = false,
-                markers = null // For SQL queries: comparing null is faster than comparing "empty list" strings
+                markers = null // For SQL queries it's faster to compare "null" than strings containing "[]"
             )
         }
     }
+    // Data class can create shallow copies with LocalTrail.copy()
 }

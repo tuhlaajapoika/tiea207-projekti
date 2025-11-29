@@ -17,15 +17,16 @@ interface LipasTrailDao {
     /**
      * Observe all rows in the `LipasTrail` table.
      *
-     * @return a cold [Flow] that emits the full list of trails; it re-emits whenever the table
-     * changes.
+     * @return a cold [Flow] that emits the full list of trails; it re-emits whenever the table changes.
      */
     @Query("SELECT * FROM LipasTrail")
     fun getAll(): Flow<List<LipasTrail>>
 
     /**
      * Returns a simple list of all trails matching a query.
-     * Used by the CombinedTrailsPagingSource.
+     * Used for the main search feature.
+     * @param query the search query.
+     * @return a list of [LipasTrail] matching the query.
      */
     @Query(
         """
@@ -89,6 +90,12 @@ interface LipasTrailDao {
     @Query("UPDATE LipasTrail SET favourite = :favourite WHERE id = :id")
     suspend fun updateFavourite(id: Long, favourite: Boolean)
 
+    /**
+     * Sync the local database with the network data preserving user data.
+     * Runs as Dao Transaction (for Upsert) to help with cursorWindow size.
+     * @param sportSites List containing [SportSite] entities synced from LIPAS.
+     * @see androidx.room.Transaction
+     */
     @Transaction
     suspend fun syncWithNetwork(sportSites: List<SportSite>) {
         val existingUserData = getAllUserData().associateBy { it.id }
@@ -108,6 +115,7 @@ interface LipasTrailDao {
                     markers = existingData.markers      // Preserve existing markers
                 )
             } else {
+                // Inserts new LipasTrail that has no user data.
                 LipasTrail(
                     id = sportSite.lipasId,
                     name = sportSite.name,
@@ -116,13 +124,17 @@ interface LipasTrailDao {
                     owner = sportSite.owner,
                     cityCode = sportSite.location?.city?.code,
                     favourite = false,
-                    markers = null // For SQL queries: comparing null is faster than comparing "empty list" strings
+                    markers = null // For SQL queries: comparing NULL is faster than comparing strings containing "[]"
                 )
             }
         }
         upsertAll(trailsToUpsert)
     }
 
+    /**
+     * Get all trails with NULL city_code for back-filling the missing data after sync.
+     * @return a list of trails with NULL city_code.
+     */
     @Query("SELECT * FROM LipasTrail WHERE city_code IS NULL")
     suspend fun getTrailsWithNullCityCode(): List<LipasTrail>
 

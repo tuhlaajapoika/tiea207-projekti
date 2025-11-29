@@ -30,3 +30,5 @@ data class LipasTrail(
     @ColumnInfo(name = "favourite") override val favourite: Boolean?,
     @ColumnInfo(name = "markers") override val markers: List<Marker>?
 ) : Trail
+
+// Data class can create shallow copies with LipasTrail.copy()

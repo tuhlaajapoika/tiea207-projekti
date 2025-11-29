@@ -23,6 +23,9 @@ import tiea207.projekti.services.trails.LocalTrailDao
  */
 class AppContainerImpl(private val context: Context) : AppContainer {
 
+    /**
+     * Provides an instance of the FusedLocationProviderClient.
+     */
     override val locationClient: FusedLocationProviderClient by lazy {
         LocationServices.getFusedLocationProviderClient(context)
     }
@@ -43,6 +46,9 @@ class AppContainerImpl(private val context: Context) : AppContainer {
             }
     }
 
+    /**
+     * Provides the CityDao directly, obtained from the database instance.
+     */
     override val cityDao: CityDao by lazy {
         db.cityDao()
     }
@@ -54,14 +60,17 @@ class AppContainerImpl(private val context: Context) : AppContainer {
         db.lipasTrailDao()
     }
 
+    /**
+     * Provides the LocalTrailDao directly, obtained from the database instance.
+     */
     override val localTrailDao: LocalTrailDao by lazy {
         db.localTrailDao()
     }
 
     /**
-     * Initializes the database.
-     *
-     * Checks if database empty and additionally if city codes are missing, which are back-filled when needed.
+     * Initializes the database and back-fills city codes if they are missing.
+     * @param db The database instance to initialize.
+     * @throws Exception if the database initialization fails.
      */
     private fun initializeDatabase(db: AppDatabase) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -82,6 +91,7 @@ class AppContainerImpl(private val context: Context) : AppContainer {
                     "LipasTrail table already populated. Checking for missing city_codes..."
                 )
                 try {
+                    // Check if any trails have NULL city_code and back-fill.
                     if (db.lipasTrailDao().getTrailsWithNullCityCode().isNotEmpty()) {
                         Log.i(
                             "DB_INIT",

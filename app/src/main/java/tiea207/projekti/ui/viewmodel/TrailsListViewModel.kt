@@ -38,28 +38,30 @@ class TrailsListViewModel(
     //private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
     //val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
-    val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow
+        .stateIn( // Used for expensive operations
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     val allTrails: StateFlow<List<Trail>> =
         combine(databaseLipasTrailsFlow, databaseLocalTrailsFlow) { lipasTrails, localTrails ->
             // The `+` operator works perfectly here because both LipasTrail and LocalTrail
             // implement the `Trail` interface. The result is a single `List<Trail>`.
             lipasTrails + localTrails
-        }.stateIn(
+        }.stateIn( // Used for expensive operations
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
-    val cities: StateFlow<List<City>> = databaseCitiesFlow.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    val cities: StateFlow<List<City>> = databaseCitiesFlow
+        .stateIn( // Used for expensive operations
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     // Load trails from DAO when the ViewModel is created
     init {

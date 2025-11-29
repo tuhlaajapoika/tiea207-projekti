@@ -220,6 +220,7 @@ private fun SearchResultItem(
             "$km km"
         } ?: ""
     }
+    // Build a string containing "address, city" if available.
     val locationString = remember(cityName, trail.location?.address) {
         buildString {
             val address = trail.location?.address
@@ -250,11 +251,13 @@ private fun SearchResultItem(
                 .padding(12.dp) // Standard padding for list items
         ) {
             Column {
+                // Trail's name with bigger font
                 Text(
                     text = name,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold
                 )
+                // Trail's length with smaller font
                 if (lengthKm.isNotEmpty()) {
                     Text(
                         text = lengthKm,
@@ -263,6 +266,7 @@ private fun SearchResultItem(
                         fontSize = 12.sp // Explicitly set smaller
                     )
                 }
+                // Trail's location with smaller font
                 Text(
                     text = locationString,
                     style = MaterialTheme.typography.bodyMedium,
