@@ -7,6 +7,11 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/**
+ * Manages permission to access location. Combine all seperate location permissions here.
+ *
+ * @param context The application context.
+ */
 class PermissionManager(private val context: Context) {
     private val _hasPermissions = MutableStateFlow(checkPermissions())
     val hasPermissions: StateFlow<Boolean> = _hasPermissions
