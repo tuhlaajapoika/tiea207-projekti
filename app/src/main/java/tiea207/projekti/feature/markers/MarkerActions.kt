@@ -16,13 +16,13 @@ import tiea207.projekti.services.location.LocationRepository
  * saa sen haettua
  */
 fun addMarker(
-    context: Context,
+    permissionManager: PermissionManager,
     markerName: String,
     markerDesc: String,
     onResult: (Marker) -> Unit
 ) {
-    val permissionManager = PermissionManager(context)
-    if (!permissionManager.hasPermissions.value) {
+    val hasPermission = permissionManager.hasPermissions.value
+    if (!hasPermission) {
         Log.w("addMarker", "No location permission")
         return
     }
@@ -51,13 +51,13 @@ fun addMarker(
  * saa sen haettua
  */
 fun addMarkerText(
-    context: Context,
+    permissionManager: PermissionManager,
     markerName: String,
     markerDesc: String,
     onResult: (String) -> Unit
 ) {
-    val permissionManager = PermissionManager(context)
-    if (!permissionManager.hasPermissions.value) {
+    val hasPermission = permissionManager.hasPermissions.value
+    if (!hasPermission) {
         onResult("Location permission not granted!")
         return
     }
