@@ -17,15 +17,22 @@ import tiea207.projekti.PermissionManager
 fun addPointOnTrack(
     context: Context,
     locationFlow: StateFlow<Location?>,
-    permissionManager: PermissionManager,
     onResult: (Coordinates) -> Unit
 ) {
-    // Oletus: permission check tehty jo RecordScreenissä, mutta tehdään varmistus.
-    val hasPermmission = permissionManager.hasPermissions.value
-    if (!hasPermmission) {
+    val permissionManager = PermissionManager(context)
+    if (!permissionManager.hasPermissions.value) {
         Log.w("CoordinateActions", "No location permission")
         return
     }
+    // Oletus: permission check tehty jo RecordScreenissä, mutta tehdään varmistus.
+    //if (ActivityCompat.checkSelfPermission(
+    //        context,
+    //        Manifest.permission.ACCESS_FINE_LOCATION
+    //    ) != PackageManager.PERMISSION_GRANTED
+    //) {
+    //    println("No location permission")
+    //    return
+    //}
 
     val location = locationFlow.value // Haetaan uusin arvo ilman keräystä
     if (location != null) {
