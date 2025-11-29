@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.Trail
 
 @Composable

@@ -25,24 +25,6 @@ fun FilterBox(modifier: Modifier = Modifier) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Show local",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Checkbox(
-                        checked = true,
-                        onCheckedChange = {},
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = MaterialTheme.colorScheme.primary,
-                            uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            checkmarkColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    )
-                }
-            }
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
                         "Only favourites",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface

@@ -78,7 +78,7 @@ fun SearchBarCompose(
             // and doesn't push the rest of the screen out of view.
             modifier = Modifier
                 .fillMaxWidth(),
-                //.widthIn(max = 400.dp) // TODO: remove if not needed for tablets, idea was to limit bar width
+            //.widthIn(max = 400.dp) // TODO: remove if not needed for tablets, idea was to limit bar width
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             TextField(
