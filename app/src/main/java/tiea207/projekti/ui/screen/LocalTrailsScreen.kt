@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,8 +28,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.ui.components.FilterBox
+import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.viewmodel.RecordViewModel
+import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
@@ -37,7 +40,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 @Composable
 internal fun LocalTrails(
     modifier: Modifier = Modifier,
-    viewModel: RecordViewModel = viewModel(
+    viewModel: TrailsListViewModel = viewModel(
         factory = ViewModelFactory
     )
 ) {
@@ -49,43 +52,55 @@ internal fun LocalTrails(
     )
     val trails by remember { mutableStateOf(listOf(trail)) }
     var showFilterBox by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
 
-    if (trails.isEmpty()) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "No personal routes yet.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
-        ) {
-            // TODO: this should be togglable
-            if (showFilterBox) {
-                FilterBox(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+    ) {
+        SearchBox(query = query, onQueryChanged = {}, viewModel = viewModel)
+
+        HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
+
+
+        if (trails.isEmpty()) {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No personal routes yet.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize(),
+        } else {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Top
             ) {
-                items(trails, { trail -> trail.id }) { trail ->
-                    TrailItem(trail = trail) { lon: Long, bol: Boolean -> Unit }
+                // TODO: this should be togglable
+                if (showFilterBox) {
+                    FilterBox(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp)
+                    )
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                ) {
+                    items(trails, { trail -> trail.id }) { trail ->
+                        TrailItem(trail = trail) { lon: Long, bol: Boolean -> Unit }
+                    }
                 }
             }
         }
