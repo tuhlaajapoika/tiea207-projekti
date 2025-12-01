@@ -624,6 +624,7 @@ fun MarkerControl(
             bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 200.dp
         )
     )
+    //TODO: TÄMÄ POIS JOS POP UPIN HALUAA PIILOON
     Column(
         modifier = Modifier
             .fillMaxSize(),

@@ -292,7 +292,7 @@ class RecordViewModel(
      * Lisää laskuriin yhden, vastaa sekunttia
      */
     fun updateTime() {
-        _timeSpent.update {it + 1}
+        _timeSpent.update { it + 1 }
     }
 
     /**
