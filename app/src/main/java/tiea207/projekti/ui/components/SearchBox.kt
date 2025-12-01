@@ -41,7 +41,7 @@ fun SearchBox(
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         onSortChanged = { sortBy, ascending ->
-            viewModel.sortTrails(sortBy, ascending)
+//            viewModel.sortTrails(sortBy, ascending)
         }
     )
 }

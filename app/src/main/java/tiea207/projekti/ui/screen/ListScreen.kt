@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
@@ -29,6 +30,7 @@ import tiea207.projekti.ui.components.navigation.TopLevelDestination
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
+import tiea207.projekti.utils.SortKeys
 
 /**
  * Composable that displays the main UI content for List screen.
@@ -45,9 +47,12 @@ internal fun ListScreen(
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
-    var query by remember { mutableStateOf("") }
 
-    var showFilterBox by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var sortKey by remember { mutableStateOf(SortKeys.NAME) }
+    var sortIsAscending by remember { mutableStateOf(true) }
+
+    var showFilterBox by remember { mutableStateOf(true) }
 
     Column(
         modifier = modifier
@@ -84,4 +89,3 @@ internal fun ListScreen(
         }
     }
 }
-
