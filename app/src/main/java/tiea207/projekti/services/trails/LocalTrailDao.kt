@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -24,6 +25,26 @@ interface LocalTrailDao {
     fun getAll(): Flow<List<LocalTrail>>
 
     /**
+     * Returns a simple list of all local trails matching a query.
+     * Used by the CombinedTrailsPagingSource.
+     */
+    @Query(
+        """
+            SELECT * FROM LocalTrail WHERE name LIKE '%' || :query || '%' OR
+                city_code IN (SELECT code FROM City WHERE name LIKE '%' || :query || '%')
+            """
+    )
+    suspend fun getAllMatchingQuery(query: String): List<LocalTrail>
+
+    /**
+     * Count all rows in the `LocalTrail` table.
+     *
+     * @return the number of stored trails.
+     */
+    @Query("SELECT COUNT(*) FROM LocalTrail")
+    suspend fun count(): Int
+
+    /**
      * Inserts one or more LocalTrail entities into the database.
      *
      * This is a suspending function and should be called from a coroutine. The
@@ -33,6 +54,16 @@ interface LocalTrailDao {
      */
     @Insert
     suspend fun insertAll(vararg localTrails: LocalTrail)
+
+    /**
+     * Inserts or updates one or more LocalTrail entities. Recommended for most "save" operations.
+     * - Updates if a LocalTrail with the same primary key (`id`) already exists.
+     * - Inserts a new one if no such trail exists.
+     *
+     * @param localTrails A list of LocalTrail entities to insert or update.
+     */
+    @Upsert
+    suspend fun upsertAll(localTrails: List<LocalTrail>)
 
     /**
      * Deletes the given LocalTrail from the database.

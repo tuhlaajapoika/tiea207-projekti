@@ -1,5 +1,6 @@
 package tiea207.projekti.services.trails
 
+import tiea207.projekti.services.lipas.CityCode
 import tiea207.projekti.services.lipas.Feature
 import tiea207.projekti.services.lipas.Geometries
 import tiea207.projekti.services.lipas.Geometry
@@ -16,14 +17,27 @@ class TrailFactory {
             name: String,
             routeLength: Double = 0.0,
             geometry: Geometry,
+            cityCode: String? = null,
             owner: String = "User",
             id: Long = 0,
         ): LocalTrail {
             val properties = Properties(routeLength = routeLength)
-            val location = Location(geometries = Geometries(listOf(Feature(geometry))))
+            val location = Location(
+                geometries = Geometries(listOf(Feature(geometry))),
+                city = CityCode(cityCode)
+            )
             val id = if (id != 0.toLong()) id else UUID.randomUUID().mostSignificantBits
 
-            return LocalTrail(id, name, properties, location, owner, favourite = false)
+            return LocalTrail(
+                id,
+                name,
+                properties,
+                location,
+                cityCode = cityCode,
+                owner,
+                markers = null,
+                favourite = false
+            )
         }
     }
 }

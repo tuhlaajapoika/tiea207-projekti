@@ -36,8 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import tiea207.projekti.services.trails.LipasTrail
+import androidx.compose.ui.unit.sp
+import tiea207.projekti.services.cities.City
+import tiea207.projekti.services.trails.Trail
 
 /**
  * Composable function for the search bar.
@@ -46,6 +49,7 @@ import tiea207.projekti.services.trails.LipasTrail
  *
  * @param modifier Modifier to be applied to the layout.
  * @param query The current search query.
+ * @param cities The list of cities.
  * @param hasMovedCamera Flag indicating if the camera position has moved.
  * @param revertCamera Function to revert the camera position.
  * @param filteredResults The list of filtered trails.
@@ -57,11 +61,12 @@ import tiea207.projekti.services.trails.LipasTrail
 fun SearchBarCompose(
     modifier: Modifier = Modifier,
     query: String,
+    cities: List<City>,
     hasMovedCamera: Boolean,
     revertCamera: () -> Unit,
-    filteredResults: List<LipasTrail>,
+    filteredResults: List<Trail>,
     onQueryChanged: (String) -> Unit,
-    onTrailSelected: (LipasTrail) -> Unit,
+    onTrailSelected: (Trail) -> Unit,
     placeholder: String = "Search..."
 ) {
 
@@ -119,9 +124,10 @@ fun SearchBarCompose(
             if (showDropdown) {
                 SearchResultsDropdown(
                     modifier = Modifier,
+                    cities = cities,
                     results = filteredResults,
-                    onTrailSelected = { trail: LipasTrail ->
-                        onTrailSelected(trail) // Notify the ViewModel
+                    onTrailSelected = { trail: Trail ->
+                        onTrailSelected(trail)
                         focusManager.clearFocus()
                     }
                 )
@@ -145,15 +151,20 @@ fun SearchBarCompose(
  * TODO: Adjust to search user recorded trails.
  *
  * @param modifier Modifier to be applied to the layout.
+ * @param cities The list of cities.
  * @param results The list of trails to display.
  * @param onTrailSelected The callback invoked when a trail is selected.
  */
 @Composable
 fun SearchResultsDropdown(
     modifier: Modifier = Modifier, // Allow passing a modifier from the call site
-    results: List<LipasTrail>,
-    onTrailSelected: (LipasTrail) -> Unit
+    cities: List<City>,
+    results: List<Trail>,
+    onTrailSelected: (Trail) -> Unit
 ) {
+    val cityCodeToNameMap = remember(cities) {
+        cities.associate { it.code to (it.name) }
+    }
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -173,8 +184,12 @@ fun SearchResultsDropdown(
                 items = results,
                 key = { trail -> trail.id }
             ) { trail ->
+                val cityName = trail.cityCode?.let { cityCode ->
+                    cityCodeToNameMap[cityCode.toInt()] ?: "Tuntematon kaupunki"
+                }
                 SearchResultItem(
                     modifier = Modifier.padding(horizontal = 8.dp), // Padding within the list item's content.
+                    cityName = cityName,
                     trail = trail,
                     onClick = { onTrailSelected(trail) }
                 )
@@ -186,20 +201,44 @@ fun SearchResultsDropdown(
 /**
  * A single item in the search result list, displayed in a Card.
  * @param modifier Modifier to be applied to the layout.
+ * @param cityName Name of the city where trail is located.
  * @param trail The trail to display.
  * @param onClick The callback invoked when the item is clicked.
  */
 @Composable
 private fun SearchResultItem(
     modifier: Modifier = Modifier,
-    trail: LipasTrail,
+    cityName: String?,
+    trail: Trail,
     onClick: () -> Unit
 ) {
     val name = remember(trail.name) {
-        trail.name ?: "Unknown Trail"
+        trail.name ?: "Tuntematon reitti"
     }
-    val locationAddress = remember(trail.location) {
-        trail.location?.address ?: "Unknown location"
+    val lengthKm = remember(trail.properties?.routeLength) {
+        trail.properties?.routeLength?.let { km ->
+            "$km km"
+        } ?: ""
+    }
+    // Build a string containing "address, city" if available.
+    val locationString = remember(cityName, trail.location?.address) {
+        buildString {
+            val address = trail.location?.address
+            if (!address.isNullOrBlank()) {
+                append(address)
+            }
+            if (!cityName.isNullOrBlank()) {
+                // If there was already an address, add a separator.
+                if (isNotEmpty()) {
+                    append(", ")
+                }
+                append(cityName)
+            }
+
+            if (isEmpty()) {
+                append("Tuntematon sijainti")
+            }
+        }
     }
 
     Card(
@@ -211,7 +250,30 @@ private fun SearchResultItem(
                 .clickable(onClick = onClick)
                 .padding(12.dp) // Standard padding for list items
         ) {
-            Text("$name — $locationAddress")
+            Column {
+                // Trail's name with bigger font
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                // Trail's length with smaller font
+                if (lengthKm.isNotEmpty()) {
+                    Text(
+                        text = lengthKm,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp // Explicitly set smaller
+                    )
+                }
+                // Trail's location with smaller font
+                Text(
+                    text = locationString,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp // Explicitly set smaller
+                )
+            }
         }
     }
 }

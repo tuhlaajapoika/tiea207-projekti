@@ -20,6 +20,10 @@ import tiea207.projekti.services.users.User
 import tiea207.projekti.services.users.UserDao
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
+import tiea207.projekti.services.lipas.Feature
+import tiea207.projekti.services.lipas.Geometries
+import tiea207.projekti.services.lipas.Location
+import tiea207.projekti.services.lipas.Properties
 
 @RunWith(Enclosed::class)
 class DatabaseTest {
@@ -102,18 +106,26 @@ class DatabaseTest {
                 0.0,
                 Geometry(),
                 "User",
-                id = 0
+                id = 22
             )
 
-            localTrailDao.insertAll(trail)
-            localTrailDao.updateTrail(
-                trail,
-                LocalTrail.createTrail("new_trail", 0.0, Geometry())
+            val updatedTrail = trail.copy(
+                name = "new_trail",
+                properties = Properties(routeLength = 10.0),
+                location = Location(geometries = Geometries(listOf(Feature(Geometry()))))
             )
+
+            localTrailDao.upsertAll(listOf(trail))
+            localTrailDao.upsertAll(listOf(updatedTrail))
+            //localTrailDao.insertAll(trail)
+            //localTrailDao.updateTrail(updatedTrail)
             val listOfTrails: List<LocalTrail> = localTrailDao.getAll().first()
 
             assertThat(listOfTrails.size, equalTo(1))
+            assertThat(listOfTrails[0].id, equalTo(trail.id))
+            assertThat(trail.id, equalTo(updatedTrail.id))
             assertThat(listOfTrails[0].name, equalTo("new_trail"))
+            assertThat(listOfTrails[0].properties?.routeLength, equalTo(10.0))
             assertThat(listOfTrails[0].owner, equalTo("User"))
         }
 

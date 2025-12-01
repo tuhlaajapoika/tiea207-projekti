@@ -29,6 +29,7 @@ TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 
 - [Android Code Search](https://cs.android.com)
 - [Android + SQlite](https://developer.android.com/training/data-storage/sqlite)
+    - [Automatic Migration](https://developer.android.com/training/data-storage/room/migrating-db-versions#automigrationspec) 
 - [Maps API](https://developers.google.com/maps/documentation/android-sdk/maps-compose)
 
 #### Builds
@@ -46,3 +47,4 @@ TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 ### Lipas
 
 - [Lipas API dokumentaatio](https://api.lipas.fi/v2/swagger-ui/index.html)
+- [Kunnat 2025](https://stat.fi/fi/luokitukset/kunta/kunta_1_20250101)

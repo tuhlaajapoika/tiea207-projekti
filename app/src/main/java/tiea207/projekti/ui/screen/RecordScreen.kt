@@ -48,7 +48,7 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import tiea207.projekti.feature.markers.BaseControl
-import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
@@ -67,9 +67,9 @@ internal fun RecordScreen(
         factory = ViewModelFactory
     )
 ) {
-    // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle()
+    val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
@@ -157,6 +157,7 @@ internal fun RecordScreen(
         if (!isRecordingRoute) {
             SearchBarCompose(
                 query = searchQuery,
+                cities = cities,
                 filteredResults = filteredTrails,
                 hasMovedCamera = hasMovedCamera,
                 revertCamera = viewModel::revertCameraPosition,
@@ -175,7 +176,7 @@ internal fun RecordScreen(
 private fun GoogleMapView(
     modifier: Modifier = Modifier,
     viewModel: RecordViewModel,
-    selectedTrail: LipasTrail?,
+    selectedTrail: Trail?,
     focusManager: FocusManager
 ) {
     val cameraPositionState = viewModel.cameraPositionState

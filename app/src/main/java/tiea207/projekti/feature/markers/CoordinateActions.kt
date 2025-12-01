@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import kotlinx.coroutines.flow.StateFlow
 
@@ -23,16 +24,16 @@ fun addPointOnTrack(
             Manifest.permission.ACCESS_FINE_LOCATION
         ) != PackageManager.PERMISSION_GRANTED
     ) {
-        println("No location permission")
+        Log.w("CoordinateActions", "No location permission")
         return
     }
 
     val location = locationFlow.value // Haetaan uusin arvo ilman keräystä
     if (location != null) {
         val newPoint = Coordinates(location.latitude, location.longitude)
-        println("Point added")
+        Log.d("CoordinateActions", "Point added")
         onResult(newPoint)
     } else {
-        println("Location null, no point added")
+        Log.w("CoordinateActions", "Location null, no point added")
     }
 }

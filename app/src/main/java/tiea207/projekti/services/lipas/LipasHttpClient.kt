@@ -1,85 +1,83 @@
 package tiea207.projekti.services.lipas
 
 import android.util.Log
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.android.Android
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
 import tiea207.projekti.services.AppDatabase
-import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.AppHttpClient
+import java.sql.SQLException
 
-// Handles fetching data from LIPAS
+// Constants for LipasHttpClient pages and logging
+private const val LIPAS_PAGE_SIZE = 100
+private const val LIPAS_LOG_TAG = "LIPAS"
+
+/**
+ * Class for fetching data from the LIPAS API and synchronizing with the database.
+ * @param db The Room database instance.
+ */
 class LipasHttpClient(private val db: AppDatabase) {
-    val httpClient = HttpClient(Android) {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 10000
-        }
-        install(ContentNegotiation) {
-            json(Json {
-                prettyPrint = true
-                isLenient = true
-                ignoreUnknownKeys = true
-            })
-        }
-    }
 
+    /**
+     * Fetches a page of data from the LIPAS API.
+     * @param pageNumber The page number to fetch.
+     * @param pageSize The number of items per page.
+     * @return [LipasResponse] containing the fetched data.
+     * @throws Exception if the request fails.
+     */
     suspend fun getPage(pageNumber: Int = 1, pageSize: Int = 50): LipasResponse {
         try {
-            Log.i("LIPAS", "Fetching page $pageNumber (size $pageSize)")
-            val page: LipasResponse = httpClient
+            val pageResponse: LipasResponse = AppHttpClient.client
                 .get(
                     "https://api.lipas.fi/v2/sports-sites?" +
                             "page=${pageNumber}&" +
                             "page-size=${pageSize}&" +
                             "statuses=active&statuses=out-of-service-temporarily&type-codes=4401"
                 ).body()
-            Log.i("LIPAS", "Fetched page $pageNumber with ${page.items.size} items")
-            return page
+            Log.d(LIPAS_LOG_TAG, "Fetched page $pageNumber with ${pageResponse.items.size} items")
+            return pageResponse
         } catch (e: Exception) {
-            Log.e("LIPAS", "HTTP GET request failed for page $pageNumber: $e")
+            Log.e(LIPAS_LOG_TAG, "HTTP GET request failed for page $pageNumber: $e")
             throw e
         }
     }
 
+    /**
+     * Populates the database with all available data from the LIPAS API.
+     * @throws Exception if the request or database operation fails.
+     */
     suspend fun populateTrailDatabase() {
-        for (page in 1..17) {
+        var page = 1
+
+        while (true) { // Replacement for hardcoded pages
             try {
-                val response: LipasResponse = try {
-                    getPage(page, 100)
-                } catch (e: Exception) {
-                    Log.e("LIPAS", "Skipping page $page due to fetch error", e)
-                    continue
-                }
+                Log.d("LIPAS", "Fetching page $page...")
+                val response: LipasResponse = getPage(page, LIPAS_PAGE_SIZE)
 
                 if (response.items.isEmpty()) {
-                    Log.i("LIPAS", "No items on page $page; stopping population")
-                    break
-                }
-
-                val lipasTrails = response.items.map { sportSite ->
-                    LipasTrail(
-                        id = sportSite.lipasId,
-                        name = sportSite.name,
-                        properties = sportSite.properties,
-                        location = sportSite.location,
-                        owner = sportSite.owner,
-                        favourite = false,
-                    )
+                    Log.i(LIPAS_LOG_TAG, "No more items found. Population complete.")
+                    break // Exit the loop gracefully
                 }
 
                 try {
-                    db.lipasTrailDao().insertAll(*lipasTrails.toTypedArray())
-                    Log.i("LIPAS", "Inserted ${lipasTrails.size} LipasTrails from page $page")
-                } catch (e: Exception) {
-                    Log.e("LIPAS", "Database insert failed for page $page: $e", e)
-                    // continue with next page; don't rethrow to allow partial population
+                    db.lipasTrailDao().syncWithNetwork(response.items)
+                    Log.i(
+                        LIPAS_LOG_TAG,
+                        "Synced ${response.items.size} LIPAS trails from page $page."
+                    )
+                } catch (e: SQLException) {
+                    Log.e(
+                        LIPAS_LOG_TAG,
+                        "Failed to sync ${response.items.size} LIPAS trails from page $page.",
+                        e
+                    )
                 }
+
+                page++ // Prepare for the next page
+
             } catch (e: Exception) {
-                Log.e("LIPAS", "Unexpected error while processing page $page: $e", e)
+                // Log the error but continue, allowing for partial population.
+                Log.e(LIPAS_LOG_TAG, "Failed to process data from page $page.", e)
+                page++ // Prevent retrying a failed page
             }
         }
     }
