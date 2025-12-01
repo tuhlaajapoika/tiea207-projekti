@@ -18,8 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
-@Preview(showBackground = true)
-fun FilterBox(modifier: Modifier = Modifier) {
+fun FilterBox(
+    modifier: Modifier = Modifier,
+    showOnlyFavourites: Boolean = false,
+    toggleFavourites: (value: Boolean) -> Unit = {}
+) {
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column {
@@ -30,8 +33,10 @@ fun FilterBox(modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Checkbox(
-                        checked = false,
-                        onCheckedChange = {},
+                        checked = showOnlyFavourites,
+                        onCheckedChange = {
+                            toggleFavourites(!showOnlyFavourites)
+                        },
                         colors = CheckboxDefaults.colors(
                             checkedColor = MaterialTheme.colorScheme.primary,
                             uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,

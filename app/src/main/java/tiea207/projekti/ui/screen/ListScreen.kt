@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -18,12 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import tiea207.projekti.services.trails.Trail
-import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.components.navigation.TopLevelDestination
@@ -49,6 +45,7 @@ internal fun ListScreen(
     val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
     var query by remember { mutableStateOf("") }
+    var showOnlyFavourites by remember { mutableStateOf(false) }
     var sortKey by remember { mutableStateOf(SortKeys.NAME) }
     var sortIsAscending by remember { mutableStateOf(true) }
 
@@ -60,31 +57,29 @@ internal fun ListScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
 
-        SearchBox(query = query, onQueryChanged = {}, viewModel = viewModel)
+        SearchBox(
+            query = query,
+            onQueryChanged = {},
+            viewModel = viewModel,
+            showOnlyFavourites = showOnlyFavourites,
+            toggleFavourites = { showOnlyFavourites = it })
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
-
-        // TODO: this should be togglable
-        if (showFilterBox) {
-            FilterBox(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp)
-            )
-        }
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
             items(trails, { trail -> trail.id }) { trail ->
-                TrailItem(
-                    trail = trail,
-                    onSelectTrail = { selected ->
-                        sharedViewModel.selectTrail(selected)
-                        navigateToScreen(TopLevelDestination.RECORD)
-                    },
-                    addToFavourites = viewModel::setFavourite)
+                if (!showOnlyFavourites || trail.favourite == true)
+                    TrailItem(
+                        trail = trail,
+                        onSelectTrail = { selected ->
+                            sharedViewModel.selectTrail(selected)
+                            navigateToScreen(TopLevelDestination.RECORD)
+                        },
+                        addToFavourites = viewModel::setFavourite
+                    )
             }
         }
     }

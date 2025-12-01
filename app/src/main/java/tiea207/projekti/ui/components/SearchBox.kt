@@ -12,6 +12,8 @@ import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 fun SearchBox(
     query: String,
     onQueryChanged: () -> Unit,
+    showOnlyFavourites: Boolean = false,
+    toggleFavourites: (value: Boolean) -> Unit = {},
     viewModel: TrailsListViewModel
 ) {
     // Search bar at the top (was previously in a separate Box that got overlapped)
@@ -33,7 +35,7 @@ fun SearchBox(
         )
     }
 
-    FilterBox()
+    FilterBox(showOnlyFavourites = showOnlyFavourites, toggleFavourites = toggleFavourites)
 
     // Sort controls section
     SortControls(
