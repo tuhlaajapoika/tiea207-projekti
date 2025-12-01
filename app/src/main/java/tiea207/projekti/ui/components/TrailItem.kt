@@ -26,7 +26,11 @@ import androidx.compose.ui.unit.dp
 import tiea207.projekti.services.trails.Trail
 
 @Composable
-fun TrailItem(trail: Trail, addToFavourites: (Long, Boolean) -> Unit) {
+fun TrailItem(
+    trail: Trail,
+    onSelectTrail: (Trail) -> Unit,
+    addToFavourites: (Long, Boolean) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(trail.favourite ?: false) }
 
@@ -69,7 +73,7 @@ fun TrailItem(trail: Trail, addToFavourites: (Long, Boolean) -> Unit) {
             ) {
                 Button(
                     onClick = {
-                        // TODO: route selection logic here
+                        onSelectTrail(trail)
                     }
                 ) {
                     Icon(

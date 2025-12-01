@@ -147,5 +147,4 @@ class TrailsListViewModel(
     private suspend fun addLipasTrailToFavourites(id: Long, favourite: Boolean) {
         lipasTrailDao.updateFavourite(id, favourite)
     }
-
 }

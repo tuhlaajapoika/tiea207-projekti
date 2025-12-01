@@ -51,6 +51,7 @@ import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
@@ -63,6 +64,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
+    sharedViewModel: SharedViewModel,
     viewModel: RecordViewModel = viewModel(
         factory = ViewModelFactory
     )
@@ -71,6 +73,7 @@ internal fun RecordScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
+    val sharedSelectedTrail by sharedViewModel.selectedTrail.collectAsStateWithLifecycle()
 
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
 
@@ -113,6 +116,15 @@ internal fun RecordScreen(
     // Gets the initial location once and not on every recompose.
     LaunchedEffect(Unit) {
         viewModel.getInitialLocation()
+    }
+
+    LaunchedEffect(sharedSelectedTrail) {
+        sharedSelectedTrail?.let { trail ->
+            // Pass the trail to the RecordViewModel
+            viewModel.onTrailSelected(trail)
+            // Consume the event so it's not processed again on recompose
+            sharedViewModel.consumeTrailSelection()
+        }
     }
 
     // Build UI based on the `hasPermissions` state

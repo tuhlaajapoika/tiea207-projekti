@@ -25,6 +25,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
+import tiea207.projekti.ui.components.navigation.TopLevelDestination
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -32,9 +34,11 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
  * Composable that displays the main UI content for List screen.
  */
 @Composable
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 internal fun ListScreen(
     modifier: Modifier = Modifier,
+    sharedViewModel: SharedViewModel,
+    navigateToScreen: (TopLevelDestination) -> Unit,
     viewModel: TrailsListViewModel = viewModel(
         factory = ViewModelFactory
     )
@@ -69,7 +73,13 @@ internal fun ListScreen(
                 .fillMaxSize(),
         ) {
             items(trails, { trail -> trail.id }) { trail ->
-                TrailItem(trail = trail, addToFavourites = viewModel::setFavourite)
+                TrailItem(
+                    trail = trail,
+                    onSelectTrail = { selected ->
+                        sharedViewModel.selectTrail(selected)
+                        navigateToScreen(TopLevelDestination.RECORD)
+                    },
+                    addToFavourites = viewModel::setFavourite)
             }
         }
     }

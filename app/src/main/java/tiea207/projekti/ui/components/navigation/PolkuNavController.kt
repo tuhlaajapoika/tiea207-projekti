@@ -1,13 +1,16 @@
 package tiea207.projekti.ui.components.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import tiea207.projekti.ui.PolkuAppState
 import tiea207.projekti.ui.screen.ListScreen
 import tiea207.projekti.ui.screen.LocalTrails
 import tiea207.projekti.ui.screen.RecordScreen
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 
 /**
  * Provides the navigation graph for the main application screens.
@@ -25,16 +28,40 @@ fun PolkuNavHost(
     appState: PolkuAppState,
     startDestination: String = TopLevelDestination.RECORD.route // RECORD as a default destination
 ) {
+    val navController = appState.navController
+
     NavHost(
-        navController = appState.navController,
+        navController = navController,
         startDestination = startDestination
     ) {
         TopLevelDestination.entries.forEach { destination ->
-            composable(destination.route) {
+            composable(destination.route) { backStackEntry ->
+                // Find the NavBackStackEntry for the entire graph
+                val navGraphEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(navController.graph.id)
+                }
+
+                // Create the shared ViewModel, scoped to the graph's back stack entry
+                val sharedViewModel: SharedViewModel =
+                    viewModel(viewModelStoreOwner = navGraphEntry)
+
                 when (destination) {
-                    TopLevelDestination.LOCAL_TRAILS -> LocalTrails(modifier = modifier)
-                    TopLevelDestination.RECORD -> RecordScreen(modifier = modifier)
-                    TopLevelDestination.TRAIL_LIST -> ListScreen(modifier = modifier)
+                    TopLevelDestination.LOCAL_TRAILS -> LocalTrails(
+                        modifier = modifier,
+                        navigateToScreen = appState::navigateToTopLevelDestination,
+                        sharedViewModel = sharedViewModel
+                    )
+
+                    TopLevelDestination.RECORD -> RecordScreen(
+                        modifier = modifier,
+                        sharedViewModel = sharedViewModel
+                    )
+
+                    TopLevelDestination.TRAIL_LIST -> ListScreen(
+                        modifier = modifier,
+                        navigateToScreen = appState::navigateToTopLevelDestination,
+                        sharedViewModel = sharedViewModel
+                    )
                 }
             }
         }

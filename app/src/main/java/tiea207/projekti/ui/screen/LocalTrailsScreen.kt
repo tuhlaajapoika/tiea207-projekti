@@ -30,7 +30,8 @@ import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.ui.components.FilterBox
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
-import tiea207.projekti.ui.viewmodel.RecordViewModel
+import tiea207.projekti.ui.components.navigation.TopLevelDestination
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -40,6 +41,8 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 @Composable
 internal fun LocalTrails(
     modifier: Modifier = Modifier,
+    sharedViewModel: SharedViewModel,
+    navigateToScreen: (TopLevelDestination) -> Unit,
     viewModel: TrailsListViewModel = viewModel(
         factory = ViewModelFactory
     )
@@ -99,7 +102,13 @@ internal fun LocalTrails(
                         .fillMaxSize(),
                 ) {
                     items(trails, { trail -> trail.id }) { trail ->
-                        TrailItem(trail = trail) { lon: Long, bol: Boolean -> Unit }
+                        TrailItem(
+                            trail = trail,
+                            onSelectTrail = { selected ->
+                                sharedViewModel.selectTrail(selected)
+                                navigateToScreen(TopLevelDestination.RECORD)
+                            },
+                        ) { lon: Long, bol: Boolean -> Unit }
                     }
                 }
             }
