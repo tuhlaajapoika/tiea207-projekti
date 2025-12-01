@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +41,14 @@ fun TrailItem(
             .animateContentSize(),
         onClick = { expanded = !expanded }
     ) {
-        Row {
-            Column(modifier = Modifier.padding(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Left column takes remaining space so the name can wrap
+            Column(modifier = Modifier.weight(1f).padding(12.dp)) {
                 Text(
                     text = trail.name ?: "Nimetön reitti",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (expanded) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -65,10 +69,9 @@ fun TrailItem(
                     }
                 }
             }
+            // Trailing column wraps to its content so the arrow is always visible
             Column(
-                modifier = Modifier
-                    .padding(12.dp)
-                    .fillMaxWidth(),
+                modifier = Modifier.padding(12.dp),
                 horizontalAlignment = Alignment.End
             ) {
                 Button(
