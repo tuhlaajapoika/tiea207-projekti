@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Log
-import android.util.Log
-import android.util.Log
 import androidx.core.app.ActivityCompat
 import tiea207.projekti.PermissionManager
 import tiea207.projekti.services.location.LocationRepository
@@ -28,14 +26,6 @@ fun addMarker(
         Log.w("addMarker", "No location permission")
         return
     }
-    //if (ActivityCompat.checkSelfPermission(
-    //        context,
-    //        Manifest.permission.ACCESS_FINE_LOCATION
-    //    ) != PackageManager.PERMISSION_GRANTED
-    //) {
-    //    println("No location permission")
-    //    return
-    //}
 
     val location: Location? = LocationRepository.locations.value
 

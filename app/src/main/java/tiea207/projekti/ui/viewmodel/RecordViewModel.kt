@@ -38,7 +38,6 @@ import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.location.LocationRepository
-import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
@@ -51,8 +50,7 @@ import tiea207.projekti.services.trails.Trail
  */
 class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
-    lipasTrailDao: LipasTrailDao,
-    val permissionManager: PermissionManager
+    val permissionManager: PermissionManager,
     cityDao: CityDao,
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao

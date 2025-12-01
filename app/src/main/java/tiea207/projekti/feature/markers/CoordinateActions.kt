@@ -19,21 +19,12 @@ fun addPointOnTrack(
     locationFlow: StateFlow<Location?>,
     onResult: (Coordinates) -> Unit
 ) {
+    // Oletus: permission check tehty jo RecordScreenissä, mutta tehdään varmistus.
     val permissionManager = PermissionManager(context)
     if (!permissionManager.hasPermissions.value) {
         Log.w("CoordinateActions", "No location permission")
         return
     }
-    // Oletus: permission check tehty jo RecordScreenissä, mutta tehdään varmistus.
-    //if (ActivityCompat.checkSelfPermission(
-    //        context,
-    //        Manifest.permission.ACCESS_FINE_LOCATION
-    //    ) != PackageManager.PERMISSION_GRANTED
-    //) {
-    //    println("No location permission")
-    //    return
-    //}
-
     val location = locationFlow.value // Haetaan uusin arvo ilman keräystä
     if (location != null) {
         val newPoint = Coordinates(location.latitude, location.longitude)
