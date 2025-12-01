@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
@@ -35,7 +37,7 @@ class TrailsListViewModel(
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
     // Expose Lipas trails as a StateFlow so UI can collect and display names
-    //private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+    private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
     //val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
     val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow

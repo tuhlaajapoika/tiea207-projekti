@@ -24,6 +24,7 @@ fun SearchBox(
             query = query,
             hasMovedCamera = false,
             revertCamera = {},
+            cities = emptyList(),
             filteredResults = emptyList(),
             onQueryChanged = { onQueryChanged() },
             onTrailSelected = {},

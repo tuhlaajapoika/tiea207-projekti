@@ -62,7 +62,8 @@ fun SearchBarCompose(
     filteredResults: List<Trail>,
     onQueryChanged: (String) -> Unit,
     onTrailSelected: (Trail) -> Unit,
-    placeholder: String = "Search..."
+    placeholder: String = "Search...",
+    enableDropdown: Boolean = true
 ) {
 
     val focusManager = LocalFocusManager.current

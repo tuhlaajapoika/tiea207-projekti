@@ -49,8 +49,6 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import tiea207.projekti.feature.markers.BaseControl
 import tiea207.projekti.services.trails.Trail
-import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
-import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
@@ -157,16 +155,6 @@ internal fun RecordScreen(
             }
         }
         if (!isRecordingRoute) {
-            SearchBarCompose(
-                query = searchQuery,
-                cities = cities,
-                filteredResults = filteredTrails,
-                hasMovedCamera = hasMovedCamera,
-                revertCamera = viewModel::revertCameraPosition,
-                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
-                onTrailSelected = viewModel::onTrailSelected,
-                placeholder = "Hae reittiä..."
-            )
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -182,6 +170,7 @@ internal fun RecordScreen(
                     query = searchQuery,
                     filteredResults = filteredTrails,
                     hasMovedCamera = hasMovedCamera,
+                    cities = cities,
                     revertCamera = viewModel::revertCameraPosition,
                     onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
                     onTrailSelected = viewModel::onTrailSelected,

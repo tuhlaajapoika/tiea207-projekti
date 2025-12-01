@@ -41,14 +41,13 @@ data class LocalTrail(
             geometry: Geometry = Geometry(),
             cityCode: String? = null,
             owner: String = "User",
-            address: String = "", owner: String = "User",
+            address: String = "",
             id: Long = 0,
         ): LocalTrail {
             val properties = Properties(routeLength = routeLength)
-            val id = if (id != 0.toLong()) id else UUID.randomUUID().mostSignificantBits // TODO: Random ID leaves residual test data
             val location = Location(
                 address = address,
-                city = CityCode(cityCode)
+                city = CityCode(cityCode),
                 geometries = Geometries(listOf(Feature(geometry)))
             )
             val id = if (id != 0.toLong()) id else UUID.randomUUID().mostSignificantBits
