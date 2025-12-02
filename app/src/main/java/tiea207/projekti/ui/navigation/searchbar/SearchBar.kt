@@ -45,8 +45,6 @@ import tiea207.projekti.services.trails.Trail
 /**
  * Composable function for the search bar.
  *
- * TODO: Adjust to search user recorded trails.
- *
  * @param modifier Modifier to be applied to the layout.
  * @param query The current search query.
  * @param cities The list of cities.

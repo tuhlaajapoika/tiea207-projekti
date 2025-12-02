@@ -107,7 +107,6 @@ fun MarkerControl(
     val allMarkers = recordingState.markers
     val routePoints = recordingState.routePoints
     val totalDistance = recordingState.totalDistance
-    val timeSpent = recordingState.time
 
 //    var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 //    val allRoutes by viewModel.allRoutes.collectAsStateWithLifecycle(initialValue = emptyList()) // TODO: POISTA
@@ -123,7 +122,7 @@ fun MarkerControl(
 
     // Main buttons after recording has started.
     Column(
-        modifier = modifier.padding(bottom = 8.dp),
+        modifier = modifier,
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Bottom
     ) {
