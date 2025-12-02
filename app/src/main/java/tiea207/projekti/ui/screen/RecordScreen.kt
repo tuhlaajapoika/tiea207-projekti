@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
+import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.SwipeMenuHandleHeight
 import tiea207.projekti.ui.components.SwipeUpMenu
@@ -85,7 +87,7 @@ internal fun RecordScreen(
     // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
 
-    val safeDrawingInsets = WindowInsets.safeDrawing.asPaddingValues()
+    val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
 
     // SwipeUpMenu specifics
     var swipeMenuOffset by remember { mutableFloatStateOf(0f) }
@@ -113,6 +115,7 @@ internal fun RecordScreen(
                 modifier = Modifier.fillMaxSize(),
                 viewModel = viewModel,
                 recordingState = recordingState,
+                cities = cities,
                 selectedTrail = selectedTrail,
                 focusManager = focusManager,
                 swipeMenuOffset = swipeMenuOffset,
@@ -122,18 +125,18 @@ internal fun RecordScreen(
             if (!recordingState.isRecording) {
                 // If not recording, show the simple "Start" button control.
                 RecordingControl(
-                    modifier = Modifier.padding(safeDrawingInsets),
+                    modifier = Modifier.padding(systemBarsInsets),
                     viewModel
                 )
             } else {
                 MarkerControl(
-                    modifier = Modifier.padding(safeDrawingInsets)
+                    modifier = Modifier.padding(systemBarsInsets)
                         .align(Alignment.BottomStart)
                         // Moves the buttons together with SwipeUpMenu element calculating the offset
                         // The negative sign is because offset moves down for positive Y.
                         .offset {
                             val staticOffset =
-                                safeDrawingInsets.calculateBottomPadding() + SwipeMenuHandleHeight
+                                systemBarsInsets.calculateBottomPadding() + SwipeMenuHandleHeight
                             val dynamicOffset = swipeMenuOffset.toDp()
                             val yOffset = -(staticOffset + dynamicOffset)
                             IntOffset(x = 0, y = yOffset.toPx().roundToInt())
@@ -206,6 +209,7 @@ private fun GoogleMapView(
     modifier: Modifier = Modifier,
     viewModel: RecordViewModel,
     recordingState: RecordingState,
+    cities: List<City>,
     selectedTrail: Trail?,
     focusManager: FocusManager,
     swipeMenuOffset: Float,
@@ -220,6 +224,16 @@ private fun GoogleMapView(
     val isRecording = recordingState.isRecording
     val allMarkers = recordingState.markers
     val allRoutePoints = recordingState.routePoints
+
+    val cityCodeToNameMap = remember(cities) {
+        cities.associate { it.code to (it.name) }
+    }
+
+    val cityName = remember(selectedTrail?.id) { ->
+        selectedTrail?.cityCode?.let { cityCode ->
+            cityCodeToNameMap[cityCode.toInt()] ?: ""
+        } ?: ""
+    }
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -246,7 +260,7 @@ private fun GoogleMapView(
 
     // For each trail's feature, create a list of LatLng objects for Polylines.
     val featuresLatLng: List<List<LatLng>> =
-        remember(selectedTrail) {
+        remember(selectedTrail?.id) {
             selectedTrailFeatures?.mapNotNull { feature ->
                 feature.geometry?.coordinates?.mapNotNull { coordinate ->
                     val longitude = coordinate.getOrNull(0)
@@ -260,6 +274,7 @@ private fun GoogleMapView(
             } ?: emptyList()
         }
 
+    // Create list of LatLng objects of the current recording for Polylines.
     val routeLatLng: List<LatLng> = remember(allRoutePoints.size) {
         allRoutePoints.map {
             LatLng(it.latitude, it.longitude)
@@ -271,7 +286,7 @@ private fun GoogleMapView(
     LaunchedEffect(featuresLatLng, hasMovedCamera) {
         if (!hasMovedCamera) {
             featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
-                viewModel.setCameraPosition(firstCoordinate, 14f)
+                viewModel.setCameraPosition(firstCoordinate)
             }
         }
     }
@@ -334,14 +349,36 @@ private fun GoogleMapView(
             }
         }
 
+//        // Take the first LatLng from features and set the marker
+//        featuresLatLng.firstOrNull()?.firstOrNull()?.let { markerPosition ->
+//            val address = selectedTrail?.location?.address ?: "Unknown address"
+//            val routeLength = selectedTrail?.properties?.routeLength
+//            val snippet = if (routeLength != null && routeLength > 0) {
+//                "$address – $routeLength km"
+//            } else {
+//                address
+//            }
+//            Marker(
+//                state = MarkerState(position = markerPosition),
+//                title = selectedTrail?.name,
+//                snippet = snippet
+//            )
+//        }
+
         // Take the first LatLng from features and set the marker
         featuresLatLng.firstOrNull()?.firstOrNull()?.let { markerPosition ->
-            val address = selectedTrail?.location?.address ?: "Unknown address"
-            val routeLength = selectedTrail?.properties?.routeLength
-            val snippet = if (routeLength != null && routeLength > 0) {
-                "$address – $routeLength km"
-            } else {
-                address
+            val snippet = remember(selectedTrail?.id) {
+                buildString {
+                    append(selectedTrail?.location?.address ?: "Tuntematon osoite")
+                    if (cityName.isNotEmpty()) {
+                        append(", $cityName")
+                    }
+                    selectedTrail?.properties?.routeLength?.let { length ->
+                        if (length > 0) {
+                            append(" – $length km")
+                        }
+                    }
+                }
             }
             Marker(
                 state = MarkerState(position = markerPosition),

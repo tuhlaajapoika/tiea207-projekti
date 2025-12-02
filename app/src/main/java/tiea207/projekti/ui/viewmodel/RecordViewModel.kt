@@ -241,7 +241,7 @@ class RecordViewModel(
      * @param latLng LatLng coordinates
      * @param zoom camera view's zoom level
      */
-    fun setCameraPosition(latLng: LatLng, zoom: Float) {
+    fun setCameraPosition(latLng: LatLng, zoom: Float = cameraPositionState.position.zoom) {
         _latLngBeforeTrailSelection.value = cameraPositionState.position.target
         val cameraPosition = CameraPosition.builder()
             .bearing(0f) // North
