@@ -1,7 +1,5 @@
 package tiea207.projekti.ui.screen
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,21 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.GoogleMapOptions
@@ -77,34 +70,24 @@ internal fun RecordScreen(
     // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
     val isRecordingRoute by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
 
-    val context = LocalContext.current
+    //val context = LocalContext.current // TODO: remove unused
     val focusManager = LocalFocusManager.current
-    val hasPermissions by viewModel.permissionManager.hasPermissions.collectAsStateWithLifecycle()
+
+    val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
-        onResult = { permissions ->
-            // Check if ALL permissions were granted in the dialog
-            viewModel.onPermissionResult(permissions)
-        }
+        onResult = viewModel::onPermissionResult // Directly pass the event handler
     )
-
-    // A LaunchedEffect that triggers when `hasPermissions` becomes true
-    LaunchedEffect(hasPermissions) {
-        if (hasPermissions) {
-            // Tell the ViewModel that permissions are granted so that the location layer gets enabled.
-            viewModel.onPermissionsGranted()
-        }
-    }
 
     // Gets the initial location once and not on every recompose.
     LaunchedEffect(Unit) {
         viewModel.getInitialLocation()
     }
 
-    // Build UI based on the `hasPermissions` state
+    // Draw UI based on the result of `permissionState.hasLocationPermission`
     Box(modifier = modifier) {
-        if (hasPermissions) {
+        if (permissionState.hasLocationPermission) {
             // PERMISSIONS GRANTED
             GoogleMapView(
                 modifier = Modifier.fillMaxSize(),
@@ -114,10 +97,10 @@ internal fun RecordScreen(
             )
 
             // Markers
-            BaseControl(Modifier, context, viewModel)
+            BaseControl(Modifier, viewModel)
         } else {
             // PERMISSIONS NOT GRANTED
-            Box() {
+            Box {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
@@ -129,12 +112,10 @@ internal fun RecordScreen(
                         modifier = Modifier.padding(16.dp)
                     )
                     Button(onClick = {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
-                        )
+                        val missingPermissions = viewModel.getMissingPermissions()
+                        if (missingPermissions.isNotEmpty()) {
+                            permissionLauncher.launch(missingPermissions)
+                        }
                     }) {
                         Text("Request Permissions")
                     }
