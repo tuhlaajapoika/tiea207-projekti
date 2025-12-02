@@ -24,7 +24,7 @@ object ViewModelFactory : ViewModelProvider.Factory {
         if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
             return RecordViewModel(
                 locationClient = container.locationClient,
-                permissionManager = PermissionManager(application.applicationContext),
+                permissionManager = container.permissionManager,
                 cityDao = container.cityDao,
                 lipasTrailDao = container.lipasTrailDao,
                 localTrailDao = container.localTrailDao

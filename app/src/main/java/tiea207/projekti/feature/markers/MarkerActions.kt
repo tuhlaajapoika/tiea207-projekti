@@ -1,12 +1,7 @@
 package tiea207.projekti.feature.markers
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Log
-import androidx.core.app.ActivityCompat
-import tiea207.projekti.PermissionManager
 import tiea207.projekti.services.location.LocationRepository
 
 /**
@@ -16,27 +11,18 @@ import tiea207.projekti.services.location.LocationRepository
  * saa sen haettua
  */
 fun addMarker(
-    context: Context,
     markerName: String,
     markerDesc: String,
     onResult: (Marker) -> Unit
 ) {
-    val hasPermission = permissionManager.hasPermissions.value
-    if (!hasPermission) {
-        Log.w("addMarker", "No location permission")
-    val permissionManager = PermissionManager(context)
-    if (!permissionManager.hasPermissions.value) {
-        println("No locatin permission")
-        return
-    }
-    //if (ActivityCompat.checkSelfPermission(
-    //        context,
-    //        Manifest.permission.ACCESS_FINE_LOCATION
-    //    ) != PackageManager.PERMISSION_GRANTED
-    //) {
-    //    println("No location permission")
-    //    return
-    //}
+
+    /*
+    Permission check poistettu.
+
+    Sama tehdään, ja oikeudet varmistetaan jo RecordScreenissä, eikä äppiä ei voi käyttää ilman oikeuksia.
+    Yleisesti hyvä tehdä tarkastuskutsut siinä UI:n osiossa, jossa kyseistä ominaisuutta tarvitaan, ei täällä "irrallisessa funktiossa".
+    Lisäksi uuden PermissionManagerin luonti täällä ylläpitää uutta erillistä tilaa. PermissionManager instanssi luodaan AppContainerImpl:ssa.
+     */
 
     val location: Location? = LocationRepository.locations.value
 
@@ -62,23 +48,18 @@ fun addMarker(
  * saa sen haettua
  */
 fun addMarkerText(
-    context: Context,
     markerName: String,
     markerDesc: String,
     onResult: (String) -> Unit
 ) {
-    val permissionManager = PermissionManager(context)
-    if (!permissionManager.hasPermissions.value) {
-        println("Location permission not granted!")
-        return
-    }
-    //if (ActivityCompat.checkSelfPermission(
-    //        context,
-    //        Manifest.permission.ACCESS_FINE_LOCATION
-    //    ) != PackageManager.PERMISSION_GRANTED
-    //) {
-    //    onResult("Location permission not granted!")
-    //}
+
+    /*
+    Permission check poistettu.
+
+    Sama tehdään, ja oikeudet varmistetaan jo RecordScreenissä, eikä äppiä ei voi käyttää ilman oikeuksia.
+    Yleisesti hyvä tehdä tarkastuskutsut siinä UI:n osiossa, jossa kyseistä ominaisuutta tarvitaan, ei täällä "irrallisessa funktiossa".
+    Lisäksi uuden PermissionManagerin luonti täällä ylläpitää uutta erillistä tilaa. PermissionManager instanssi luodaan AppContainerImpl:ssa.
+     */
 
     val location: Location? = LocationRepository.locations.value
     if (location != null) {

@@ -3,6 +3,8 @@ package tiea207.projekti.feature.markers
 import android.content.Context
 import android.location.Location.distanceBetween
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import java.util.Locale
 
@@ -59,9 +63,16 @@ import java.util.Locale
 
 //============================================================================== Compose elementit
 @Composable
-fun BaseControl(modifier: Modifier, context: Context, viewModel: RecordViewModel) {
+fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
 
+    val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
     val showMarkers by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
+    val context = LocalContext.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = viewModel::onPermissionResult // The ViewModel handles the result
+    )
 
     Box(
         modifier = modifier
@@ -72,32 +83,61 @@ fun BaseControl(modifier: Modifier, context: Context, viewModel: RecordViewModel
         if (!showMarkers) {
             Button(
                 onClick = {
-                    viewModel.emptyMarkers() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
-                    viewModel.toggleShowAddMarkers() // muuttuu -> true
+                    // (Double)check if we have all necessary permissions
+                    if (permissionState.hasLocationPermission && permissionState.hasNotificationPermission) {
+                        // Permissions granted: Start recording
+                        Log.d(
+                            "MARKERS_BASE_CONTROL",
+                            "Permissions already granted. Starting recording."
+                        )
+                        startRecording(viewModel, context)
+                    } else {
+                        // Permissions not granted: request the missing permissions
+                        Log.d("MARKERS_BASE_CONTROL", "Permissions missing. Launching request.")
+                        val missingPermissions = viewModel.getMissingPermissions()
+                        permissionLauncher.launch(missingPermissions)
+                    }
                 },
                 Modifier.padding(
                     bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
                 )
-            ) { Text("Start recording") }
+            ) { Text("Aloita tallennus") }
         } else {
             MarkerControl(
                 Modifier.padding(
                     bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
                 ),
-                context,
                 viewModel,
-                stopRecording = {
-                    viewModel.toggleShowAddMarkers() // muuttuu -> false
-                }
+                stopRecording = { stopRecording(viewModel, context) }
             )
         }
     }
 }
 
+/**
+ * A helper function for start recording logic.
+ * @param viewModel The ViewModel instance.
+ * @param context The application context.
+ */
+private fun startRecording(viewModel: RecordViewModel, context: Context) {
+    viewModel.emptyMarkers() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
+    viewModel.toggleShowAddMarkers() // muuttuu -> true
+    LocationUpdateService.startService(context) // Start background location service
+}
+
+/**
+ * A helper function for stop recording logic.
+ * @param viewModel The ViewModel instance.
+ * @param context The application context.
+ */
+private fun stopRecording(viewModel: RecordViewModel, context: Context) {
+    viewModel.toggleShowAddMarkers() // muuttuu -> false
+    LocationUpdateService.stopService(context) // Stop background location service
+}
+
 @Composable
 fun MarkerControl(
     modifier: Modifier,
-    context: Context,
     viewModel: RecordViewModel,
     stopRecording: () -> Unit
 ) {
@@ -125,7 +165,7 @@ fun MarkerControl(
         if (!pauseRecording) {
             while (isActive) {
                 Log.d("MarkersUI", "Adding new point to list, size before: " + allRoutePoints.size)
-                addPointOnTrack(context, locationFlow = viewModel.getLocationFlow()) { result ->
+                addPointOnTrack(locationFlow = viewModel.getLocationFlow()) { result ->
                     //allRoutePoints.add(result)
                     viewModel.addPoint(result)
                     if (allRoutePoints.size > 1) {
@@ -147,7 +187,7 @@ fun MarkerControl(
                 "Recording on pause, not adding new data points while on another screen."
                         + " Adds the current point automatically when recording paused."
             )
-            addPointOnTrack(context, viewModel.getLocationFlow()) { result ->
+            addPointOnTrack(viewModel.getLocationFlow()) { result ->
                 //allRoutePoints.add(result)
                 viewModel.addPoint(result)
             }
@@ -284,7 +324,9 @@ fun MarkerControl(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -303,7 +345,6 @@ fun MarkerControl(
                             onClick = {
                                 if (markerName.trim() != "") {
                                     addMarker(
-                                        context,
                                         markerName.trim(),
                                         markerDesc.trim()
                                     ) { result ->
@@ -311,7 +352,6 @@ fun MarkerControl(
                                         viewModel.addMarker(result)
                                     }
                                     addMarkerText(
-                                        context,
                                         markerName.trim(),
                                         markerDesc.trim()
                                     ) { result ->
@@ -560,7 +600,9 @@ fun MarkerControl(
                                         allMarkers
                                     )
                                     viewModel.addRoute(route)
-                                    stopRecording() // Lopettaa tallentamisen ja palautuu kokonaan alkuperäiseen näkymään
+                                    // Stops recording and returns to the pre-recording state
+                                    // Calls MarkersUi's private helper function stopRecording(...)
+                                    stopRecording()
                                 }
                             }
                         ) { Text("Add", maxLines = 1) }
