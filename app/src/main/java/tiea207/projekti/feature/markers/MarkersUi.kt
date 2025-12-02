@@ -13,18 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -35,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,21 +37,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tiea207.projekti.services.location.LocationUpdateService
-import tiea207.projekti.ui.components.SwipeUpMenu
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
-import kotlin.math.roundToInt
 
-
-// Define the height of the swipe menu handle as a constant
-private val SwipeMenuHandleHeight = 56.dp
 
 /*
  * Kaikki radat, tässä vain testinä jotta tallennusta saa testattua.
@@ -66,16 +53,12 @@ private val SwipeMenuHandleHeight = 56.dp
  * TODO: Update Documentation
  */
 @Composable
-fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
-
-    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
-    val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
+fun RecordingControl(modifier: Modifier, viewModel: RecordViewModel) {
 
     val context = LocalContext.current
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
 
-    // SwipeMenu specifics
-    var swipeMenuOffset by remember { mutableFloatStateOf(0f) }
-
+    val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = viewModel::onPermissionResult // The ViewModel handles the result
@@ -107,40 +90,6 @@ fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
                     bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
                 )
             ) { Text("Aloita tallennus") }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight() // Fill the space given by the parent Box
-            ) {
-                MarkerControl(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = 8.dp)
-                        // Moves the buttons together with SwipeUpMenu element calculating the offset
-                        // The negative sign is because offset moves down for positive Y.
-                        .offset {
-                            val yOffset = -(SwipeMenuHandleHeight.toPx() + swipeMenuOffset)
-                            IntOffset(x = 0, y = yOffset.roundToInt())
-                        },
-                    viewModel = viewModel,
-                    recordingState = recordingState,
-                    stopRecording = { stopRecording(viewModel, context) }
-                )
-                SwipeUpMenu(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(
-                            WindowInsets.safeContent.only(WindowInsetsSides.Bottom)
-                        ),
-                    time = recordingState.time,
-                    distance = recordingState.totalDistance.toDouble(),
-                    bgColor = MaterialTheme.colorScheme.background,
-                    onOffsetChanged = { newOffset ->
-                        swipeMenuOffset = newOffset // Update the offset state here
-                    }
-                )
-            }
         }
     }
 }
@@ -149,9 +98,10 @@ fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
 fun MarkerControl(
     modifier: Modifier,
     viewModel: RecordViewModel,
-    recordingState: RecordingState,
-    stopRecording: () -> Unit
+    recordingState: RecordingState
 ) {
+
+    val context = LocalContext.current
 
     // From the refactored recording logic and state
     val allMarkers = recordingState.markers
@@ -173,7 +123,7 @@ fun MarkerControl(
 
     // Main buttons after recording has started.
     Column(
-        modifier = modifier,
+        modifier = modifier.padding(bottom = 8.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Bottom
     ) {
@@ -495,18 +445,8 @@ fun MarkerControl(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button( // Peruutusnappi
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                addRoutePopUp = false
-                                viewModel.resumeRecording()
-                            }
-                        ) { Text("Peruuta", maxLines = 1) }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
                         Button( // Hyväksymisnappi
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(0.5f),
                             onClick = {
                                 if (routeName.trim() != "") {
                                     val route = createRoute(
@@ -517,10 +457,29 @@ fun MarkerControl(
                                         markers = allMarkers
                                     )
                                     viewModel.addRoute(route)
-                                    stopRecording() // Calls this file's private function stopRecording(...)
+                                    stopRecording(viewModel, context)
                                 }
                             }
-                        ) { Text("Lisää", maxLines = 1) }
+                        ) { Text("Tallenna", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button( // Cancel button, resumes recording
+                            modifier = Modifier.weight(0.5f),
+                            onClick = {
+                                addRoutePopUp = false
+                                viewModel.resumeRecording()
+                            }
+                        ) { Text("Peruuta", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button( // Stops recording and doesn't save the route.
+                            modifier = Modifier.weight(0.33f),
+                            onClick = {
+                                stopRecording(viewModel, context)
+                            }
+                        ) { Icon(Icons.Default.Delete, contentDescription = "Poista tallennus") }
                     }
                 }
             }

@@ -8,26 +8,37 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,11 +51,16 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
-import tiea207.projekti.feature.markers.BaseControl
+import tiea207.projekti.feature.markers.MarkerControl
+import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.ui.components.SwipeMenuHandleHeight
+import tiea207.projekti.ui.components.SwipeUpMenu
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
+import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
+import kotlin.math.roundToInt
 
 /**
  * Composable that displays the main UI content for Record screen.
@@ -68,13 +84,16 @@ internal fun RecordScreen(
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
 
     // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
-    val isRecording = viewModel.recordingState.collectAsStateWithLifecycle().value.isRecording
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
 
-    //val context = LocalContext.current // TODO: remove unused
+    // SwipeUpMenu specifics
+    var swipeMenuOffset by remember { mutableFloatStateOf(0f) }
+
+    // Search bar specifics
+    var searchBarHeight by remember { mutableIntStateOf(0) }
     val focusManager = LocalFocusManager.current
 
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
-
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = viewModel::onPermissionResult // Directly pass the event handler
@@ -92,12 +111,44 @@ internal fun RecordScreen(
             GoogleMapView(
                 modifier = Modifier.fillMaxSize(),
                 viewModel = viewModel,
+                recordingState = recordingState,
                 selectedTrail = selectedTrail,
-                focusManager = focusManager
+                focusManager = focusManager,
+                swipeMenuOffset = swipeMenuOffset,
+                searchBarHeight = searchBarHeight
             )
 
-            // Recording and marker buttons
-            BaseControl(Modifier, viewModel)
+            if (!recordingState.isRecording) {
+                // If not recording, show the simple "Start" button control.
+                RecordingControl(Modifier, viewModel)
+            } else {
+                MarkerControl(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = 8.dp)
+                        // Moves the buttons together with SwipeUpMenu element calculating the offset
+                        // The negative sign is because offset moves down for positive Y.
+                        .offset {
+                            val yOffset = -(SwipeMenuHandleHeight.toPx() + swipeMenuOffset)
+                            IntOffset(x = 0, y = yOffset.roundToInt())
+                        },
+                    viewModel = viewModel,
+                    recordingState = recordingState
+                )
+                SwipeUpMenu(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(
+                            WindowInsets.safeContent.only(WindowInsetsSides.Bottom)
+                        ),
+                    time = recordingState.time,
+                    distance = recordingState.totalDistance.toDouble(),
+                    bgColor = MaterialTheme.colorScheme.background,
+                    onOffsetChanged = { newOffset ->
+                        swipeMenuOffset = newOffset // Update the offset state here
+                    }
+                )
+            }
         } else {
             // PERMISSIONS NOT GRANTED
             Box {
@@ -122,8 +173,13 @@ internal fun RecordScreen(
                 }
             }
         }
-        if (!isRecording) {
+        // Show search bar only when not recording
+        if (!recordingState.isRecording) {
             SearchBarCompose(
+                modifier = Modifier,
+                queryFieldModifier = Modifier.onSizeChanged { newSize ->
+                    searchBarHeight = newSize.height
+                },
                 query = searchQuery,
                 cities = cities,
                 filteredResults = filteredTrails,
@@ -144,8 +200,11 @@ internal fun RecordScreen(
 private fun GoogleMapView(
     modifier: Modifier = Modifier,
     viewModel: RecordViewModel,
+    recordingState: RecordingState,
     selectedTrail: Trail?,
-    focusManager: FocusManager
+    focusManager: FocusManager,
+    swipeMenuOffset: Float,
+    searchBarHeight: Int
 ) {
     val cameraPositionState = viewModel.cameraPositionState
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
@@ -153,6 +212,7 @@ private fun GoogleMapView(
     val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle().value
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
+    val isRecording = recordingState.isRecording
     val allMarkers = viewModel.recordingState.collectAsStateWithLifecycle().value.markers
     val allRoutePoints = viewModel.recordingState.collectAsStateWithLifecycle().value.routePoints
 
@@ -211,6 +271,30 @@ private fun GoogleMapView(
         }
     }
 
+    // Padding calculations move Google Maps' buttons dynamically depending which elements are visible
+    val topPadding = with(LocalDensity.current) {
+        val searchBarHeightDp = searchBarHeight.toDp().plus(24.dp)
+        val safePadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+
+        remember(searchBarHeightDp, !isRecording) {
+            if (!isRecording) {
+                safePadding + searchBarHeightDp + 8.dp // 8.dp margin
+            } else {
+                safePadding
+            }
+        }
+    }
+
+    val bottomPadding = with(LocalDensity.current) {
+        remember(swipeMenuOffset, isRecording) {
+            if (isRecording) {
+                SwipeMenuHandleHeight + swipeMenuOffset.toDp() // convert pixels to dp
+            } else {
+                0.dp
+            }
+        }
+    }
+
     GoogleMap(
         modifier = modifier.background(themeBackground),
         cameraPositionState = cameraPositionState,
@@ -226,11 +310,10 @@ private fun GoogleMapView(
             // Hardcoded LayoutDirection.Ltr (Ltr vs Rtl; English vs Arabic) is not recommended for production but good enough for this project.
             start = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateStartPadding(LayoutDirection.Ltr),
-            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                    + 100.dp, // moves buttons from the top closer to the bottom
+            top = topPadding,
             end = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateEndPadding(LayoutDirection.Ltr),
-            // bottom, not needed because of WindowInsets
+            bottom = bottomPadding
         )
     ) {
         // Build Polyline segments from all the trail's features and their coordinates

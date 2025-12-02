@@ -60,6 +60,7 @@ import tiea207.projekti.services.trails.Trail
 @Composable
 fun SearchBarCompose(
     modifier: Modifier = Modifier,
+    queryFieldModifier: Modifier = Modifier,
     query: String,
     cities: List<City>,
     hasMovedCamera: Boolean,
@@ -98,6 +99,7 @@ fun SearchBarCompose(
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(queryFieldModifier)
                     .onFocusChanged { focusState ->
                         if (!focusState.isFocused) {
                             showDropdown = false

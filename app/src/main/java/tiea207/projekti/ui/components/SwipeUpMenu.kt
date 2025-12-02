@@ -33,7 +33,7 @@ import tiea207.projekti.util.toFormattedTimeString
 import kotlin.math.roundToInt
 
 // Give the handle a fixed, reasonable height (used in Surface element)
-val SwipeMenuHandleHeight = 56.dp
+val SwipeMenuHandleHeight = 48.dp
 
 /**
  * A composable that represents a swipe-up menu.
