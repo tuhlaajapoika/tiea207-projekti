@@ -1,6 +1,5 @@
 package com.plcoding.composeswipetoreveal
 
-import android.content.res.Resources
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,16 +27,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import tiea207.projekti.util.toFormattedTimeString
 
+/**
+ * TODO: Documentation
+ */
 @Composable
-fun SwipeablePopUp(
+fun SwipeUpMenu(
     time: Int,
     distance: Double,
     bgColor: Color
 ) {
+    val formattedTime = time.toFormattedTimeString()
+
     var contextMenuHeight by remember {
         mutableFloatStateOf(0f)
     }
@@ -73,7 +76,7 @@ fun SwipeablePopUp(
                 }
         ) {
             Text(
-                "DISTANCE: $distance",
+                "MATKA: $distance",
                 modifier = Modifier.fillMaxHeight()
             )
         }
@@ -120,14 +123,9 @@ fun SwipeablePopUp(
                         alpha = (offset.value / contextMenuHeight).coerceIn(0f, 1f)
                     }
             ) {
-                val hours = time / 3600
-                val minutes = (time % 3600) / 60
-                val seconds = time % 60
-                val presentableTime =
-                    String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
                 //Formattia ei edes välttämättä tarvita edellä, mutta se on vaan välttämässä erroria.
                 Text( // Päällä oleva kenttä joka vedetään esiin
-                    text = "TIME: $presentableTime \nDISTANCE: $distance",
+                    text = "AIKA: $formattedTime \nMATKA: $distance", // Using projekti.util.TimeUtils.kt for formatting
                     modifier = Modifier
                         .fillMaxSize()
                         //.padding(10.dp)

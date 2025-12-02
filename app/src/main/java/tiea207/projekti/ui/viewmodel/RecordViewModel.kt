@@ -14,6 +14,8 @@ import com.google.maps.android.compose.MapUiSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import tiea207.projekti.PermissionManager
@@ -40,6 +43,9 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.ui.state.RecordingState
+import tiea207.projekti.util.toFormattedTimeString
+import kotlin.collections.plus
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -126,9 +132,16 @@ class RecordViewModel(
 
     // Markers - variables -------------------------------------------------------------------------
 
+    private val _recordingState = MutableStateFlow(RecordingState())
+    val recordingState: StateFlow<RecordingState> = _recordingState.asStateFlow()
+
+    private var recordingJob: Job? = null
+    private var timerJob: Job? = null
+
     private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
     val allRoutes = _allRoutes.asStateFlow()
 
+    /* Replaced with [RecordingState]
     private val _routePoints = MutableStateFlow<List<Coordinates>>(emptyList())
     val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
 
@@ -141,6 +154,7 @@ class RecordViewModel(
     val totalDistance = _totalDistance.asStateFlow()
     private val _timeSpent = MutableStateFlow(0)
     val timeSpent = _timeSpent.asStateFlow()
+     */
 
     // Google Maps - variables ---------------------------------------------------------------------
 
@@ -241,6 +255,101 @@ class RecordViewModel(
     // Markers - functions -------------------------------------------------------------------------
 
     /**
+     * Starts the process of collecting location points for a new route.
+     * This should be called when the user starts recording.
+     */
+    fun startRouteRecording() {
+        if (_recordingState.value.isRecording) return // Already running
+
+        // Reset state for a new recording session
+        _recordingState.value = RecordingState(isRecording = true, isPaused = false)
+
+        // Start collecting location points
+        recordingJob = viewModelScope.launch(Dispatchers.IO) {
+            Log.d("RecordViewModel", "Starting route recording collection.")
+            LocationRepository.locations.collectLatest { location ->
+                // Only process the location if recording is active and not paused.
+                if (location == null || !_recordingState.value.isRecording || _recordingState.value.isPaused) {
+                    return@collectLatest
+                }
+
+                val newPoint = Coordinates(location.latitude, location.longitude)
+
+                _recordingState.update { currentState ->
+                    val currentPoints = currentState.routePoints
+                    val distanceToAdd = if (currentPoints.isNotEmpty()) {
+                        val previousPoint = currentPoints.last()
+                        val distanceResults = FloatArray(1)
+                        Location.distanceBetween(
+                            previousPoint.latitude, previousPoint.longitude,
+                            newPoint.latitude, newPoint.longitude,
+                            distanceResults
+                        )
+                        distanceResults[0]
+                    } else {
+                        0f
+                    }
+
+                    // Update the state with the new point and distance
+                    currentState.copy(
+                        routePoints = currentPoints + newPoint,
+                        totalDistance = currentState.totalDistance + distanceToAdd
+                    )
+                }
+            }
+        }
+
+        // Start the timer
+        // TODO: test if we need to move the logic to a service?
+        timerJob = viewModelScope.launch {
+            Log.d("RecordViewModel", "Starting timer.")
+            while (isActive) {
+                delay(1_000)
+                if (_recordingState.value.isRecording && !_recordingState.value.isPaused) {
+                    _recordingState.update { it.copy(time = it.time + 1) }
+                    val formattedTime = _recordingState.value.time.toFormattedTimeString()
+                    Log.d(
+                        "RecordViewModel",
+                        "Recording time: $formattedTime"
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Stops the collection of location points and the timer, resets [RecordingState].
+     */
+    fun stopRouteRecording() {
+        recordingJob?.cancel()
+        timerJob?.cancel()
+        recordingJob = null
+        timerJob = null
+        _recordingState.update { it.copy(isRecording = false) }
+        Log.d("RecordViewModel", "Stopped route recording.")
+    }
+
+    /**
+     * Pauses the collection of location points and the timer.
+     */
+    fun pauseRecording() {
+        if (_recordingState.value.isRecording && !_recordingState.value.isPaused) {
+            _recordingState.update { it.copy(isPaused = true) }
+            Log.d("RecordViewModel", "Recording paused.")
+        }
+    }
+
+    /**
+     * Resumes the collection of location points and the timer.
+     */
+    fun resumeRecording() {
+        if (_recordingState.value.isRecording && _recordingState.value.isPaused) {
+            _recordingState.update { it.copy(isPaused = false) }
+            Log.d("RecordViewModel", "Recording resumed.")
+        }
+    }
+
+    /**
      * Adds a route to the route list.
      *
      * A temporary function for testing routes.
@@ -250,78 +359,65 @@ class RecordViewModel(
     fun addRoute(route: Route) {
         _allRoutes.update { it + route }
         Log.d("RecordViewModel", "Route added: ${route.name}")
-        emptyMarkers() //tyhjentää heti lisäyksen jälkeen
+        //emptyMarkers() //tyhjentää heti lisäyksen jälkeen
     }
 
-    /**
-     * Toggles visibility of markers.
-     */
-    fun toggleShowAddMarkers() {
-        _showAddingRoute.value = !_showAddingRoute.value
-    }
 
-    /**
-     * Adds a point to the route.
-     */
-    fun addPoint(point: Coordinates) {
-        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
-    }
+//    /**
+//     * Toggles visibility of markers.
+//     */
+//    fun toggleShowAddMarkers() {
+//        _showAddingRoute.value = !_showAddingRoute.value
+//    }
+//
+//    /**
+//     * Adds a point to the route.
+//     */
+//    fun addPoint(point: Coordinates) {
+//        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
+//    }
 
     /**
      * Adds a marker to the route.
      */
     fun addMarker(marker: Marker) {
-        _allMarkers.update { it + marker }
+        _recordingState.update { it.copy(markers = it.markers + marker) }
     }
 
     /**
      * Removes a marker from the route.
      */
     fun removeMarker(marker: Marker) {
-        _allMarkers.update { it - marker }
+        _recordingState.update { it.copy(markers = it.markers - marker) }
     }
 
-    /**
-     * Päivittää kuljetun reitin pituuden tuodulla uudella pituudella
-     */
-    fun updateDistance(distance: Float) {
-        _totalDistance.update { it + distance }
-    }
+//    /**
+//     * Päivittää kuljetun reitin pituuden tuodulla uudella pituudella
+//     */
+//    fun updateDistance(distance: Float) {
+//        _totalDistance.update { it + distance }
+//    }
+//
+//    /**
+//     * Lisää laskuriin yhden, vastaa sekunttia
+//     */
+//    fun updateTime() {
+//        _timeSpent.update { it + 1 }
+//    }
 
-    /**
-     * Lisää laskuriin yhden, vastaa sekunttia
-     */
-    fun updateTime() {
-        _timeSpent.update { it + 1 }
-    }
-
-    /**
-     * Päivittää kuljetun reitin pituuden tuodulla uudella pituudella
-     */
-    fun updateDistance(distance: Float) {
-        _totalDistance.update { it + distance }
-    }
-
-    /**
-     * Lisää laskuriin yhden, vastaa sekunttia
-     */
-    fun updateTime() {
-        _timeSpent.update {it + 1}
-    }
-
-    /**
-     * Empties old markers and points for a new route. Also empties the total time spent and distance
-     * traveled
-     * Function is called when `_showAddingRoute = false` which is when the user is done recording.
-     */
-    fun emptyMarkers() {
-        _routePoints.value = emptyList()
-        _allMarkers.value = emptyList()
-        _totalDistance.value = 0.0
-        _timeSpent.value = 0
-        println("Markers and points emptied in preparation")
-        Log.d("RecordViewModel","Markers and points emptied before starting")
-    }
+//    /**
+//     * Empties old markers and points for a new route. Also empties the total time spent and distance
+//     * traveled
+//     * Function is called when `_showAddingRoute = false` which is when the user is done recording.
+//     */
+//    fun emptyMarkers() {
+//        _routePoints.value = emptyList()
+//        _allMarkers.value = emptyList()
+//        _totalDistance.value = 0.0
+//        _timeSpent.value = 0
+//        println("Markers and points emptied in preparation")
+//        Log.d("RecordViewModel","Markers and points emptied before starting")
+//    }
 
     // Google Maps - functions ---------------------------------------------------------------------
 

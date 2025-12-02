@@ -1,8 +1,40 @@
 package tiea207.projekti.feature.markers
 
-import android.location.Location
 import android.util.Log
 import tiea207.projekti.services.location.LocationRepository
+
+
+/**
+ * Creates a new Marker object based on the current location from the location repository.
+ *
+ * This is a synchronous function that returns a Marker if a location is available or null otherwise.
+ *
+ * @param markerName The name for the new marker.
+ * @param markerDesc The description for the new marker.
+ * @return A new [Marker] instance, or null if the current location is not available.
+ */
+fun createMarkerAtCurrentLocation(
+    markerName: String,
+    markerDesc: String
+): Marker? {
+    val location = LocationRepository.locations.value
+
+    return if (location != null) {
+        val newMarker = Marker.createMarker(
+            name = markerName,
+            description = markerDesc,
+            latitude = location.latitude,
+            longitude = location.longitude
+        )
+        Log.d("MarkerActions", "New marker created at current location.")
+        newMarker
+    } else {
+        Log.w("MarkerActions", "Could not create marker, location is not available.")
+        null
+    }
+}
+
+/*
 
 /**
  * Lisätään uusi markkeri luodun luokan avulla
@@ -28,10 +60,10 @@ fun addMarker(
 
     if (location != null) {
         val newMarker = Marker.createMarker(
-            location.latitude,
-            location.longitude,
-            markerName,
-            markerDesc
+            name = markerName,
+            description = markerDesc,
+            latitude = location.latitude,
+            longitude = location.longitude
         )
         Log.d("addMarker", "Marker added")
         onResult(newMarker)
@@ -68,3 +100,5 @@ fun addMarkerText(
         onResult("Location null, nothing added")
     }
 }
+
+ */
