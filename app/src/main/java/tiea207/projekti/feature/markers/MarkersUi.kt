@@ -1,7 +1,6 @@
 package tiea207.projekti.feature.markers
 
 import android.content.Context
-import android.location.Location.distanceBetween
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,12 +44,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.plcoding.composeswipetoreveal.SwipeablePopUp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import com.plcoding.composeswipetoreveal.SwipeUpMenu
 import tiea207.projekti.services.location.LocationUpdateService
+import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
-import java.util.Locale
 
 /*
  * Kaikki radat, tässä vain testinä jotta tallennusta saa testattua.
@@ -64,8 +60,9 @@ import java.util.Locale
 @Composable
 fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
 
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
-    val showMarkers by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
+    //val showMarkers by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
     val context = LocalContext.current
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -79,7 +76,7 @@ fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
             .windowInsetsPadding(WindowInsets.safeContent),
         contentAlignment = Alignment.BottomStart
     ) {
-        if (!showMarkers) {
+        if (!recordingState.isRecording) {
             Button(
                 onClick = {
                     // (Double)check if we have all necessary permissions
@@ -107,45 +104,32 @@ fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
                     bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
                 ),
                 viewModel,
+                recordingState = recordingState,
                 stopRecording = { stopRecording(viewModel, context) }
             )
         }
     }
 }
 
-/**
- * A helper function for start recording logic.
- * @param viewModel The ViewModel instance.
- * @param context The application context.
- */
-private fun startRecording(viewModel: RecordViewModel, context: Context) {
-    viewModel.emptyMarkers() //tyhjentää vanhat tallennukset pois, aloittaa uuden tallennuksen puhtaalta pöydältä
-    viewModel.toggleShowAddMarkers() // muuttuu -> true
-    LocationUpdateService.startService(context) // Start background location service
-}
-
-/**
- * A helper function for stop recording logic.
- * @param viewModel The ViewModel instance.
- * @param context The application context.
- */
-private fun stopRecording(viewModel: RecordViewModel, context: Context) {
-    viewModel.toggleShowAddMarkers() // muuttuu -> false
-    LocationUpdateService.stopService(context) // Stop background location service
-}
-
 @Composable
 fun MarkerControl(
     modifier: Modifier,
     viewModel: RecordViewModel,
+    recordingState: RecordingState,
     stopRecording: () -> Unit
 ) {
     val allRoutes by viewModel.allRoutes.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    // From the revised recording logic and state
+    val allMarkers = recordingState.markers
+    val routePoints = recordingState.routePoints
+    val totalDistance = recordingState.totalDistance
+    val timeSpent = recordingState.time
+
+
     var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 
-    val allRoutePoints by viewModel.routePoints.collectAsStateWithLifecycle()
     // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
-    val allMarkers by viewModel.allMarkers.collectAsStateWithLifecycle()
     var selectedMarker by remember { mutableStateOf<Marker?>(null) }
     // ^^ Tallentaa markkerin tuohon kun on 1, muuten tyhjä. Käytetään muokkaukseen/poistoon
 
@@ -153,99 +137,6 @@ fun MarkerControl(
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
     var viewMarker by remember { mutableStateOf(false) }
     var addRoutePopUp by remember { mutableStateOf(false) }
-    var pauseRecording by remember { mutableStateOf(false) }
-
-    //var totalDistance by remember { mutableDoubleStateOf(0.0) }
-    //var timeSpent by remember { mutableIntStateOf(0) }
-    val totalDistance by viewModel.totalDistance.collectAsStateWithLifecycle()
-    val timeSpent by viewModel.timeSpent.collectAsStateWithLifecycle()
-
-    // TOIMIVA LOOPPERI, VAIHDA. Toimii kun appi aktiivinen, ei kuitenkaan voi hakea näin kun taustalla
-
-    LaunchedEffect(pauseRecording) {
-        if (!pauseRecording) {
-            while (isActive) {
-                Log.d("MarkersUI", "Adding new point to list, size before: " + allRoutePoints.size)
-                addPointOnTrack(locationFlow = viewModel.getLocationFlow()) { result ->
-                    //allRoutePoints.add(result)
-                    viewModel.addPoint(result)
-                    if (allRoutePoints.size > 1) {
-                        val previousPoint = allRoutePoints[allRoutePoints.size - 1]
-                        val distance = FloatArray(1)
-                        distanceBetween(
-                            previousPoint.lat, previousPoint.lon,
-                            result.lat, result.lon, distance
-                        )
-                        viewModel.updateDistance(distance[0])
-                        println("distance: $totalDistance") //TODO: POISTA KUN OK
-                    }
-                }
-                delay(10_000) // 10 sekunnin viive
-            }
-        } else { //TODO: MAHDOLLINEN POISTO
-            Log.d(
-                "MarkersUI",
-                "Recording on pause, not adding new data points while on another screen."
-                        + " Adds the current point automatically when recording paused."
-            )
-            addPointOnTrack(viewModel.getLocationFlow()) { result ->
-                //allRoutePoints.add(result)
-                viewModel.addPoint(result)
-            }
-        }
-    }
-
-    // UUSI LOOPPERI, EI TOIMI :D, väärä malli
-    /*
-    val client = viewModel.getLocationClient()
-    val callback = object : LocationCallback() {
-        override fun onLocationResult(result: LocationResult) {
-            val location = result.lastLocation ?: return // Jos null, palaa takaisin
-            val point = Coordinate(location.latitude, location.longitude)
-            Log.d("MarkersUI", "new point coordinates: $point")
-            viewModel.addPoint(point)
-        }
-    }
-
-    fun start() {
-        if (ActivityCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        )
-            client.requestLocationUpdates(
-                request,
-                callback,
-                Looper.getMainLooper())
-    }
-
-    fun stop() {
-        client.removeLocationUpdates(callback)
-    }
-
-    LaunchedEffect(pauseRecording) {
-        if (!pauseRecording) {
-            start()
-        } else {
-            stop()
-        }
-    }
-    */
-
-    // AJASTIN =========================
-
-    LaunchedEffect(true) {
-        while (isActive) {
-            viewModel.updateTime()
-            /* TODO: TÄMÄN VÄLIN VOI POISTAA, LÖYTYY POPUPISTA NYT
-            val hours = timeSpent / 3600
-            val minutes = (timeSpent % 3600) / 60
-            val seconds = timeSpent % 60
-                        Log.d("MarkersUI", String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
-            */
-            delay(1_000) // 1 sekuntti
-        }
-    }
 
     // Main buttons after recording has started.
     Column(
@@ -256,23 +147,21 @@ fun MarkerControl(
         Button( // Lisää markkerin
             onClick = {
                 addMarkerPopUp = true
-                pauseRecording = true
             }
-        ) { Text("Add Marker") }
+        ) { Text("Lisää merkki") }
 
         Button( // Avaa listauksen lisätyistä markkereista
             onClick = {
                 viewMarkerListPopUp = true
-                pauseRecording = true
             }
-        ) { Text("View Marker List") }
+        ) { Text("Näytä merkkilista") }
 
         Button( // Lopettaa tallentamisen
             onClick = {
+                viewModel.pauseRecording()
                 addRoutePopUp = true
-                pauseRecording = true
             }
-        ) { Text("Finish Recording") }
+        ) { Text("Lopeta tallennus") }
     }
 
     // Avaa popupin lisäämistä varten ja lisää markkerin listaan
@@ -281,7 +170,6 @@ fun MarkerControl(
             onDismissRequest = {
                 // Same as pressing cancel button
                 addMarkerPopUp = false
-                pauseRecording = false
             },
             properties = DialogProperties(
                 dismissOnClickOutside = false,  // Can't be closed accidentally
@@ -312,7 +200,7 @@ fun MarkerControl(
                         onValueChange = {
                             markerName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Name: ") },
+                        label = { Text("Nimi: ") },
                         modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
                     )
 
@@ -322,7 +210,7 @@ fun MarkerControl(
                         onValueChange = {
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Description: ") },
+                        label = { Text("Kuvaus: ") },
                         modifier = Modifier.padding(8.dp),
                     )
 
@@ -337,34 +225,28 @@ fun MarkerControl(
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 addMarkerPopUp = false
-                                pauseRecording = false
                             }
-                        ) { Text("Cancel", maxLines = 1) }
+                        ) { Text("Peruuta", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Hyväksymisnappi
                             modifier = Modifier.weight(1f),
                             onClick = {
-                                if (markerName.trim() != "") {
-                                    addMarker(
+                                if (markerName.trim().isNotEmpty()) {
+                                    val newMarker = createMarkerAtCurrentLocation(
                                         markerName.trim(),
                                         markerDesc.trim()
-                                    ) { result ->
-                                        //allMarkers.add(result)
-                                        viewModel.addMarker(result)
+                                    )
+                                    if (newMarker != null) {
+                                        viewModel.addMarker(newMarker)
+                                        addMarkerPopUp = false
+                                    } else {
+                                        // TODO: Optionally show a Toast to the user that location is not available
                                     }
-                                    addMarkerText(
-                                        markerName.trim(),
-                                        markerDesc.trim()
-                                    ) { result ->
-                                        messageTest = result
-                                    } //TODO: POISTA YLLÄ OLEVA MARKERTEXT ^^
-                                    addMarkerPopUp = false
-                                    pauseRecording = false
                                 }
                             }
-                        ) { Text("Add", maxLines = 1) }
+                        ) { Text("Lisää", maxLines = 1) }
                     }
                 }
             }
@@ -377,7 +259,6 @@ fun MarkerControl(
             onDismissRequest = {
                 // Same as pressing close button
                 viewMarkerListPopUp = false
-                pauseRecording = false
             },
             properties = DialogProperties(
                 dismissOnClickOutside = false,  // Can't be closed accidentally
@@ -408,16 +289,15 @@ fun MarkerControl(
                         )
                     }
                     if (allMarkers.isEmpty()) {
-                        Text("No added markers")
+                        Text("Ei merkkejä")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         // Sulkee näkymän
                         onClick = {
                             viewMarkerListPopUp = false
-                            pauseRecording = false
                         },
-                    ) { Text("Close") }
+                    ) { Text("Sulje") }
                 }
             }
         }
@@ -446,7 +326,7 @@ fun MarkerControl(
             ) { //TODO: Älä käytä samaa koodia, voisiko yhdistää "add marker" kanssa
                 item {
                     Text(
-                        text = "Edit marker",
+                        text = "Muokkaa merkkiä",
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 25.sp,
@@ -459,7 +339,7 @@ fun MarkerControl(
                         onValueChange = {
                             markerName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Name: ") },
+                        label = { Text("Nimi: ") },
                         modifier = Modifier.padding(8.dp)
                     )
 
@@ -469,7 +349,7 @@ fun MarkerControl(
                         onValueChange = {
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Description: ") },
+                        label = { Text("Kuvaus: ") },
                         modifier = Modifier.padding(8.dp)
                     )
 
@@ -487,7 +367,7 @@ fun MarkerControl(
                                 viewMarkerListPopUp = true
                                 selectedMarker = null
                             }
-                        ) { Text("Cancel", maxLines = 1) }
+                        ) { Text("Peruuta", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -502,7 +382,7 @@ fun MarkerControl(
                                     selectedMarker = null
                                 }
                             }
-                        ) { Text("Save", maxLines = 1) }
+                        ) { Text("Tallenna", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -515,7 +395,7 @@ fun MarkerControl(
                                 viewMarker = false
                                 viewMarkerListPopUp = true
                             }
-                        ) { Icon(Icons.Default.Delete, contentDescription = "Delete marker") }
+                        ) { Icon(Icons.Default.Delete, contentDescription = "Poista merkki") }
                     }
                 }
             }
@@ -531,7 +411,7 @@ fun MarkerControl(
             onDismissRequest = {
                 // Same as pressing cancel button
                 addRoutePopUp = false
-                pauseRecording = false
+                viewModel.resumeRecording()
             },
             properties = DialogProperties(
                 dismissOnClickOutside = false,  // Can't be closed accidentally
@@ -547,7 +427,7 @@ fun MarkerControl(
             ) {
                 item {
                     Text(
-                        text = "Add route",
+                        text = "Lisää reitti",
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 25.sp,
@@ -560,7 +440,7 @@ fun MarkerControl(
                         onValueChange = {
                             routeName = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Name: ") },
+                        label = { Text("Nimi: ") },
                         modifier = Modifier.padding(8.dp)
                     )
 
@@ -570,7 +450,7 @@ fun MarkerControl(
                         onValueChange = {
                             routeDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Description: ") },
+                        label = { Text("Kuvaus: ") },
                         modifier = Modifier.padding(8.dp)
                     )
 
@@ -585,9 +465,9 @@ fun MarkerControl(
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 addRoutePopUp = false
-                                pauseRecording = false
+                                viewModel.resumeRecording()
                             }
-                        ) { Text("Cancel", maxLines = 1) }
+                        ) { Text("Peruuta", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -596,19 +476,17 @@ fun MarkerControl(
                             onClick = {
                                 if (routeName.trim() != "") {
                                     val route = createRoute(
-                                        routeName.trim(),
-                                        routeDesc.trim(),
-                                        totalDistance,
-                                        allRoutePoints,
-                                        allMarkers
+                                        name = routeName.trim(),
+                                        description = routeDesc.trim(),
+                                        distance = totalDistance.toDouble(),
+                                        coordinates = routePoints,
+                                        markers = allMarkers
                                     )
                                     viewModel.addRoute(route)
-                                    // Stops recording and returns to the pre-recording state
-                                    // Calls MarkersUi's private helper function stopRecording(...)
-                                    stopRecording()
+                                    stopRecording() // Calls this file's private function stopRecording(...)
                                 }
                             }
-                        ) { Text("Add", maxLines = 1) }
+                        ) { Text("Lisää", maxLines = 1) }
                     }
                 }
             }
@@ -627,10 +505,30 @@ fun MarkerControl(
             .fillMaxSize(),
         verticalArrangement = Arrangement.Bottom
     ) {
-        SwipeablePopUp(
+        SwipeUpMenu(
             timeSpent,
-            totalDistance,
+            totalDistance.toDouble(),
             MaterialTheme.colorScheme.background
         )
     }
+}
+
+/**
+ * A helper function for start recording logic.
+ * @param viewModel The ViewModel instance.
+ * @param context The application context.
+ */
+private fun startRecording(viewModel: RecordViewModel, context: Context) {
+    LocationUpdateService.startService(context) // Start background location service
+    viewModel.startRouteRecording()
+}
+
+/**
+ * A helper function for stop recording logic.
+ * @param viewModel The ViewModel instance.
+ * @param context The application context.
+ */
+private fun stopRecording(viewModel: RecordViewModel, context: Context) {
+    LocationUpdateService.stopService(context) // Stop background location service
+    viewModel.stopRouteRecording()
 }

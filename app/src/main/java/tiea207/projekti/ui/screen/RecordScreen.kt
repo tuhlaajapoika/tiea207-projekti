@@ -68,7 +68,7 @@ internal fun RecordScreen(
     val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
 
     // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
-    val isRecordingRoute by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
+    val isRecording = viewModel.recordingState.collectAsStateWithLifecycle().value.isRecording
 
     //val context = LocalContext.current // TODO: remove unused
     val focusManager = LocalFocusManager.current
@@ -122,7 +122,7 @@ internal fun RecordScreen(
                 }
             }
         }
-        if (!isRecordingRoute) {
+        if (!isRecording) {
             SearchBarCompose(
                 query = searchQuery,
                 cities = cities,
@@ -153,8 +153,9 @@ private fun GoogleMapView(
     val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle().value
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
-    val allMarkers by viewModel.allMarkers.collectAsStateWithLifecycle()
-    val allRoutePoints by viewModel.routePoints.collectAsStateWithLifecycle()
+    val allMarkers = viewModel.recordingState.collectAsStateWithLifecycle().value.markers
+    val allRoutePoints = viewModel.recordingState.collectAsStateWithLifecycle().value.routePoints
+
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
      * `cloudMapId` is for custom map styles.
@@ -193,6 +194,12 @@ private fun GoogleMapView(
                 }
             } ?: emptyList()
         }
+
+    val pointsOnRouteConverted: List<LatLng> = remember(allRoutePoints.size) {
+        allRoutePoints.map {
+            LatLng(it.latitude, it.longitude)
+        }
+    }
 
     // Take the first LatLng from features and moves the camera.
     // hasMovedCameraToTrail prevents launching on recompose.
@@ -256,24 +263,23 @@ private fun GoogleMapView(
         }
 
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
-        for (marker in allMarkers) {
+        allMarkers.forEach { marker ->
             Marker(
                 //TODO: Katso tarviiko erroria hoitaa
-                state = MarkerState(LatLng(marker.lat, marker.lon)),
+                state = MarkerState(LatLng(marker.coordinates.latitude, marker.coordinates.longitude)),
                 title = marker.name,
                 snippet = marker.description
             )
         }
 
-        if (allRoutePoints.size > 1) {
-            val pointsOnRouteConverted = allRoutePoints.map {
-                LatLng(it.lat, it.lon)
+        if (pointsOnRouteConverted.size > 1) {
+            pointsOnRouteConverted.forEach { // TODO: Check validity
+                Polyline(
+                    points = listOf(it),
+                    color = Color.Magenta,
+                    width = 10f
+                )
             }
-            Polyline(
-                points = pointsOnRouteConverted,
-                color = Color.Magenta,
-                width = 10f
-            )
         }
     }
 }

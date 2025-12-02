@@ -1,10 +1,8 @@
 package tiea207.projekti.feature.markers
 
-import android.content.Context
 import android.location.Location
 import android.util.Log
 import kotlinx.coroutines.flow.StateFlow
-import tiea207.projekti.PermissionManager
 
 /**
  * Lisää polulle uuden koordinaatin lukemalla nykyisen sijainnin StateFlow:lta kerran.
