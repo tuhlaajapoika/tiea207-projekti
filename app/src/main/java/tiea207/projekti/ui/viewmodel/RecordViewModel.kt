@@ -294,7 +294,6 @@ class RecordViewModel(
     private var timerJob: Job? = null
 
     private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
-    val allRoutes = _allRoutes.asStateFlow()
 
     /**
      * Starts the process of collecting location points for a new route.

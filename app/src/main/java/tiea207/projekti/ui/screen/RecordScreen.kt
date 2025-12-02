@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
@@ -86,6 +85,8 @@ internal fun RecordScreen(
     // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
 
+    val safeDrawingInsets = WindowInsets.safeDrawing.asPaddingValues()
+
     // SwipeUpMenu specifics
     var swipeMenuOffset by remember { mutableFloatStateOf(0f) }
 
@@ -120,17 +121,22 @@ internal fun RecordScreen(
 
             if (!recordingState.isRecording) {
                 // If not recording, show the simple "Start" button control.
-                RecordingControl(Modifier, viewModel)
+                RecordingControl(
+                    modifier = Modifier.padding(safeDrawingInsets),
+                    viewModel
+                )
             } else {
                 MarkerControl(
-                    modifier = Modifier
+                    modifier = Modifier.padding(safeDrawingInsets)
                         .align(Alignment.BottomStart)
-                        .padding(bottom = 8.dp)
                         // Moves the buttons together with SwipeUpMenu element calculating the offset
                         // The negative sign is because offset moves down for positive Y.
                         .offset {
-                            val yOffset = -(SwipeMenuHandleHeight.toPx() + swipeMenuOffset)
-                            IntOffset(x = 0, y = yOffset.roundToInt())
+                            val staticOffset =
+                                safeDrawingInsets.calculateBottomPadding() + SwipeMenuHandleHeight
+                            val dynamicOffset = swipeMenuOffset.toDp()
+                            val yOffset = -(staticOffset + dynamicOffset)
+                            IntOffset(x = 0, y = yOffset.toPx().roundToInt())
                         },
                     viewModel = viewModel,
                     recordingState = recordingState
@@ -139,11 +145,10 @@ internal fun RecordScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(
-                            WindowInsets.safeContent.only(WindowInsetsSides.Bottom)
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                         ),
                     time = recordingState.time,
-                    distance = recordingState.totalDistance.toDouble(),
-                    bgColor = MaterialTheme.colorScheme.background,
+                    distance = recordingState.totalDistance,
                     onOffsetChanged = { newOffset ->
                         swipeMenuOffset = newOffset // Update the offset state here
                     }
@@ -213,8 +218,8 @@ private fun GoogleMapView(
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
     val isRecording = recordingState.isRecording
-    val allMarkers = viewModel.recordingState.collectAsStateWithLifecycle().value.markers
-    val allRoutePoints = viewModel.recordingState.collectAsStateWithLifecycle().value.routePoints
+    val allMarkers = recordingState.markers
+    val allRoutePoints = recordingState.routePoints
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -255,7 +260,7 @@ private fun GoogleMapView(
             } ?: emptyList()
         }
 
-    val pointsOnRouteConverted: List<LatLng> = remember(allRoutePoints.size) {
+    val routeLatLng: List<LatLng> = remember(allRoutePoints.size) {
         allRoutePoints.map {
             LatLng(it.latitude, it.longitude)
         }
@@ -319,7 +324,7 @@ private fun GoogleMapView(
         // Build Polyline segments from all the trail's features and their coordinates
         if (featuresLatLng.isNotEmpty()) {
             featuresLatLng.forEach { coordinates ->
-                if (coordinates.size >= 2) {
+                if (coordinates.size > 1) {
                     Polyline(
                         points = coordinates,
                         color = Color.Magenta,
@@ -360,10 +365,10 @@ private fun GoogleMapView(
             )
         }
 
-        if (pointsOnRouteConverted.size > 1) {
-            pointsOnRouteConverted.forEach { // TODO: Check code validity
+        if (routeLatLng.size > 1) {
+            listOf(routeLatLng).forEach { points ->
                 Polyline(
-                    points = listOf(it),
+                    points = points,
                     color = Color.Magenta,
                     width = 10f
                 )

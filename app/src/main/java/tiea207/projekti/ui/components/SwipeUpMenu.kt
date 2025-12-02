@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,12 +24,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import tiea207.projekti.util.toFormattedKilometersString
 import tiea207.projekti.util.toFormattedTimeString
 import kotlin.math.roundToInt
 
@@ -41,17 +42,18 @@ val SwipeMenuHandleHeight = 48.dp
  * @param modifier The modifier for the composable.
  * @param time The time value to be displayed in the menu.
  * @param distance The distance value to be displayed in the menu.
- * @param bgColor The background color of the menu.
  * @param onOffsetChanged A callback that is invoked when the offset of the menu changes.
  */
 @Composable
 fun SwipeUpMenu(
     modifier: Modifier,
     time: Int,
-    distance: Double,
-    bgColor: Color,
+    distance: Float,
     onOffsetChanged: (Float) -> Unit
 ) {
+    val backgroundColor = MaterialTheme.colorScheme.surface
+
+    val formattedDistance = distance.toFormattedKilometersString()
     val formattedTime = time.toFormattedTimeString()
 
     var contextMenuHeight by remember {
@@ -63,7 +65,7 @@ fun SwipeUpMenu(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(offset.value) {
-        onOffsetChanged(offset.value)
+        onOffsetChanged(offset.value) // Callback for notifying other UI elements about the offset.
     }
 
     // This modifier contains all the drag and size logic.
@@ -109,7 +111,8 @@ fun SwipeUpMenu(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .background(bgColor)
+            //.height(SwipeMenuHandleHeight * 2)
+            .background(backgroundColor)
     ) {
         // HIDDEN content
         Column(
@@ -119,7 +122,7 @@ fun SwipeUpMenu(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = "MATKA: $distance")
+            Text(text = "MATKA: $formattedDistance")
             // Add more details here later (e.g., average speed)
         }
 
@@ -130,7 +133,7 @@ fun SwipeUpMenu(
                 .height(SwipeMenuHandleHeight)
                 .offset { IntOffset(0, -offset.value.roundToInt()) }
                 .then(dragModifier), // Apply the drag logic to the handle
-            color = bgColor // Ensure the handle has the same background color
+            color = backgroundColor // Ensure the handle has the same background color
         ) {
             Box(
                 modifier = Modifier
