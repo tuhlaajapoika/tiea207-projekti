@@ -266,14 +266,19 @@ private fun GoogleMapView(
         allMarkers.forEach { marker ->
             Marker(
                 //TODO: Katso tarviiko erroria hoitaa
-                state = MarkerState(LatLng(marker.coordinates.latitude, marker.coordinates.longitude)),
+                state = MarkerState(
+                    LatLng(
+                        marker.coordinates.latitude,
+                        marker.coordinates.longitude
+                    )
+                ),
                 title = marker.name,
                 snippet = marker.description
             )
         }
 
         if (pointsOnRouteConverted.size > 1) {
-            pointsOnRouteConverted.forEach { // TODO: Check validity
+            pointsOnRouteConverted.forEach { // TODO: Check code validity
                 Polyline(
                     points = listOf(it),
                     color = Color.Magenta,
