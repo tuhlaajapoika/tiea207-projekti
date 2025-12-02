@@ -301,7 +301,6 @@ class RecordViewModel(
         _mapProperties.value = _mapProperties.value.copy(
             isMyLocationEnabled = true
         )
-        getInitialLocation()
     }
 
     /**
