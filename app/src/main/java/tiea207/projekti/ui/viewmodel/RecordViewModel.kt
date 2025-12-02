@@ -40,12 +40,10 @@ import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.trails.LipasTrailDao
-import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.util.toFormattedTimeString
-import kotlin.collections.plus
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -61,10 +59,6 @@ class RecordViewModel(
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
-    // Uses LocationUpdateService to get the current location even when app is out of focus
-    private val _currentLocation = MutableStateFlow<Location?>(null)
-    val currentLocation = _currentLocation.asStateFlow()
-
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
 
@@ -74,7 +68,34 @@ class RecordViewModel(
         initialValue = emptyList()
     )
 
-    // SearchBar - variables -----------------------------------------------------------------------
+    // ViewModel init ------------------------------------------------------------------------------
+
+//    init {
+//        // Test data for LocalTrail
+//        viewModelScope.launch {
+//            if (localTrailDao.count() == 0) {
+//                try {
+//                    val trail1 = LocalTrail.createTrail(
+//                        name = "00: Test Trail",
+//                        routeLength = 11.11,
+//                        cityCode = "179" // Jyväskylä
+//                    )
+//                    val trail2 = LocalTrail.createTrail(
+//                        name = "01: Test Trail",
+//                        routeLength = 22.22,
+//                        cityCode = "091" // Helsinki
+//                    )
+//                    // Use upsert instead of insert for safety if they might already exist
+//                    // Uncomment if you want to test global search
+//                    //localTrailDao.upsertAll(listOf(trail1, trail2))
+//                } catch (e: Exception) {
+//                    Log.e("RecordViewModel", "Error inserting test trails.", e)
+//                }
+//            }
+//        }
+//    }
+
+    // SearchBar section ---------------------------------------------------------------------------
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -87,26 +108,6 @@ class RecordViewModel(
 
     private val _hasMovedCameraToTrail = MutableStateFlow(false)
     val hasMovedCameraToTrail: StateFlow<Boolean> = _hasMovedCameraToTrail.asStateFlow()
-
-    // In case SQL queries aren't preferred.
-//    @OptIn(FlowPreview::class)
-//    val searchedTrails: StateFlow<List<Trail>> = combine(
-//        _searchQuery.debounce(200), // Debounce the search query
-//        allTrails,
-//        cities,
-//        _trailIsSelected
-//    ) { query, trails, cities, isSelected ->
-//        // Don't show results if the query is too short or if a trail is selected
-//        if (query.length < 2 || isSelected) {
-//            emptyList()
-//        } else {
-//            filterTrails(cities, trails, query)
-//        }
-//    }.stateIn(
-//        scope = viewModelScope,
-//        started = SharingStarted.WhileSubscribed(5000),
-//        initialValue = emptyList()
-//    )
 
     // Using SQL queries enable better filtering and performance.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -130,33 +131,25 @@ class RecordViewModel(
             initialValue = emptyList()
         )
 
-    // Markers - variables -------------------------------------------------------------------------
+    fun onSearchQueryChanged(query: String) {
+        _searchQuery.value = query
+        // If the user clears the query, we should also clear the selection
+        if (query.isBlank()) {
+            _selectedTrail.value = null
+        }
+        // Query changed, set to false here so that dropdown menu is visible again
+        _trailIsSelected.value = false
+    }
 
-    private val _recordingState = MutableStateFlow(RecordingState())
-    val recordingState: StateFlow<RecordingState> = _recordingState.asStateFlow()
+    fun onTrailSelected(trail: Trail) {
+        _selectedTrail.value = trail
+        // Also update the query to show the selected trail's name
+        _searchQuery.value = trail.name ?: ""
+        _trailIsSelected.value = true
+        _hasMovedCameraToTrail.value = false
+    }
 
-    private var recordingJob: Job? = null
-    private var timerJob: Job? = null
-
-    private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
-    val allRoutes = _allRoutes.asStateFlow()
-
-    /* Replaced with [RecordingState]
-    private val _routePoints = MutableStateFlow<List<Coordinates>>(emptyList())
-    val routePoints = _routePoints.asStateFlow() // read only markkereille että saa composeen
-
-    private val _allMarkers = MutableStateFlow<List<Marker>>(emptyList()) // suositeltu käyttää muuttumattomana listana
-    val allMarkers = _allMarkers.asStateFlow() //read only markkereille että saa composeen
-    private var _showAddingRoute = MutableStateFlow(false)
-    val showAddingRoute: StateFlow<Boolean> = _showAddingRoute.asStateFlow()
-
-    private val _totalDistance = MutableStateFlow(0.0)
-    val totalDistance = _totalDistance.asStateFlow()
-    private val _timeSpent = MutableStateFlow(0)
-    val timeSpent = _timeSpent.asStateFlow()
-     */
-
-    // Google Maps - variables ---------------------------------------------------------------------
+    // Google Maps section -------------------------------------------------------------------------
 
     // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
     val cameraPositionState = CameraPositionState()
@@ -198,61 +191,110 @@ class RecordViewModel(
         )
     }
 
-    // ViewModel init ------------------------------------------------------------------------------
-
-    init {
-        // Test data for LocalTrail
-        viewModelScope.launch {
-            if (localTrailDao.count() == 0) {
+    /**
+     * Fetches the initial location and sets the camera position.
+     *
+     * Runs on startup or after user has granted location permissions.
+     */
+    internal fun getInitialLocation() {
+        // Check if the position is (0,0) which means it was restored/reset by recompose etc.
+        if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
+            // Use coroutines in a ViewModel to prevent blocking.
+            viewModelScope.launch {
                 try {
-                    val trail1 = LocalTrail.createTrail(
-                        name = "00: Test Trail",
-                        routeLength = 11.11,
-                        cityCode = "179" // Jyväskylä
+                    // await() is a suspending extension function for Task<T>
+                    val location = locationClient.lastLocation.await()
+                    val targetLatLng = if (location != null) {
+                        LatLng(location.latitude, location.longitude)
+                    } else {
+                        LatLng(62.24, 25.75) // Jyväskylä
+                    }
+                    cameraPositionState.position = CameraPosition.fromLatLngZoom(targetLatLng, 15f)
+                } catch (e: SecurityException) {
+                    // Catch SecurityException if permissions are somehow revoked after the check.
+                    // For now, just set the default position
+                    Log.e(
+                        "RecordViewModel",
+                        "Failed to get location due to security exception, default location used.",
+                        e
                     )
-                    val trail2 = LocalTrail.createTrail(
-                        name = "01: Test Trail",
-                        routeLength = 22.22,
-                        cityCode = "091" // Helsinki
+                    // Disable the location layer for GoogleMap().
+                    _mapProperties.value = _mapProperties.value.copy(
+                        isMyLocationEnabled = false
                     )
-                    // Use upsert instead of insert for safety if they might already exist
-                    // Uncomment if you want to test global search
-                    //localTrailDao.upsertAll(listOf(trail1, trail2))
+                    val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
+                    cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
                 } catch (e: Exception) {
-                    Log.e("RecordViewModel", "Error inserting test trails.", e)
+                    // Handle other potential exceptions.
+                    // For now, just set the default position
+                    Log.e("RecordViewModel", "Failed, default location used.", e)
+                    val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
+                    cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
                 }
             }
         }
+    }
 
-        // Collect latest location from the foreground service via LocationRepository
-        viewModelScope.launch {
-            LocationRepository.locations.collectLatest { location ->
-                _currentLocation.value = location
-            }
+    /**
+     * Sets GoogleMap camera position to the specified location.
+     *
+     * @param latLng LatLng coordinates
+     * @param zoom camera view's zoom level
+     */
+    fun setCameraPosition(latLng: LatLng, zoom: Float) {
+        _latLngBeforeTrailSelection.value = cameraPositionState.position.target
+        val cameraPosition = CameraPosition.builder()
+            .bearing(0f) // North
+            .target(latLng)
+            .zoom(zoom)
+            .build()
+
+        cameraPositionState.position = cameraPosition
+        _hasMovedCameraToTrail.value = true
+    }
+
+    /**
+     * Reverts to previous GoogleMap camera position before a trail was selected.
+     */
+    fun revertCameraPosition() {
+        _latLngBeforeTrailSelection.value?.let { previousLatLng ->
+            val cameraPosition = CameraPosition.builder()
+                .target(previousLatLng) // Use the non-null `previousLatLng`
+                .bearing(0f)            // North
+                .tilt(0f)               // Optional: Reset tilt to a flat view
+                .zoom(15f)              // Or a previous zoom level if you stored it
+                .build()
+
+            cameraPositionState.position = cameraPosition
+            resetTrailSelection()
+        } ?: run {
+            // Executes if `_latLngBeforeTrailSelect.value` was null.
+            Log.e(
+                "RecordViewModel",
+                "revertCameraPosition called but no previous position was saved."
+            )
         }
     }
 
-    // SearchBar - functions -----------------------------------------------------------------------
-
-    fun onSearchQueryChanged(query: String) {
-        _searchQuery.value = query
-        // If the user clears the query, we should also clear the selection
-        if (query.isBlank()) {
-            _selectedTrail.value = null
-        }
-        // Query changed, set to false here so that dropdown menu is visible again
+    /**
+     * Resets trail selection and states related to trail selection.
+     */
+    private fun resetTrailSelection() {
+        _selectedTrail.value = null
         _trailIsSelected.value = false
-    }
-
-    fun onTrailSelected(trail: Trail) {
-        _selectedTrail.value = trail
-        // Also update the query to show the selected trail's name
-        _searchQuery.value = trail.name ?: ""
-        _trailIsSelected.value = true
         _hasMovedCameraToTrail.value = false
     }
 
-    // Markers - functions -------------------------------------------------------------------------
+    // Recording section ---------------------------------------------------------------------------
+
+    private val _recordingState = MutableStateFlow(RecordingState())
+    val recordingState: StateFlow<RecordingState> = _recordingState.asStateFlow()
+
+    private var recordingJob: Job? = null
+    private var timerJob: Job? = null
+
+    private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
+    val allRoutes = _allRoutes.asStateFlow()
 
     /**
      * Starts the process of collecting location points for a new route.
@@ -362,21 +404,6 @@ class RecordViewModel(
         //emptyMarkers() //tyhjentää heti lisäyksen jälkeen
     }
 
-
-//    /**
-//     * Toggles visibility of markers.
-//     */
-//    fun toggleShowAddMarkers() {
-//        _showAddingRoute.value = !_showAddingRoute.value
-//    }
-//
-//    /**
-//     * Adds a point to the route.
-//     */
-//    fun addPoint(point: Coordinates) {
-//        _routePoints.update { it + point } // it vetoaa tämänhetkiseen listaan
-//    }
-
     /**
      * Adds a marker to the route.
      */
@@ -391,135 +418,7 @@ class RecordViewModel(
         _recordingState.update { it.copy(markers = it.markers - marker) }
     }
 
-//    /**
-//     * Päivittää kuljetun reitin pituuden tuodulla uudella pituudella
-//     */
-//    fun updateDistance(distance: Float) {
-//        _totalDistance.update { it + distance }
-//    }
-//
-//    /**
-//     * Lisää laskuriin yhden, vastaa sekunttia
-//     */
-//    fun updateTime() {
-//        _timeSpent.update { it + 1 }
-//    }
-
-//    /**
-//     * Empties old markers and points for a new route. Also empties the total time spent and distance
-//     * traveled
-//     * Function is called when `_showAddingRoute = false` which is when the user is done recording.
-//     */
-//    fun emptyMarkers() {
-//        _routePoints.value = emptyList()
-//        _allMarkers.value = emptyList()
-//        _totalDistance.value = 0.0
-//        _timeSpent.value = 0
-//        println("Markers and points emptied in preparation")
-//        Log.d("RecordViewModel","Markers and points emptied before starting")
-//    }
-
-    // Google Maps - functions ---------------------------------------------------------------------
-
-    /**
-     * Fetches the initial location and sets the camera position.
-     *
-     * Runs on startup or after user has granted location permissions.
-     */
-    internal fun getInitialLocation() {
-        // Check if the position is (0,0) which means it was restored/reset by recompose etc.
-        if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
-            // Use coroutines in a ViewModel to prevent blocking.
-            viewModelScope.launch {
-                try {
-                    // await() is a suspending extension function for Task<T>
-                    val location = locationClient.lastLocation.await()
-                    val targetLatLng = if (location != null) {
-                        LatLng(location.latitude, location.longitude)
-                    } else {
-                        LatLng(62.24, 25.75) // Jyväskylä
-                    }
-                    cameraPositionState.position = CameraPosition.fromLatLngZoom(targetLatLng, 15f)
-                } catch (e: SecurityException) {
-                    // Catch SecurityException if permissions are somehow revoked after the check.
-                    // For now, just set the default position
-                    Log.e(
-                        "RecordViewModel",
-                        "Failed to get location due to security exception, default location used.",
-                        e
-                    )
-                    // Disable the location layer for GoogleMap().
-                    _mapProperties.value = _mapProperties.value.copy(
-                        isMyLocationEnabled = false
-                    )
-                    val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-                    cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
-                } catch (e: Exception) {
-                    // Handle other potential exceptions.
-                    // For now, just set the default position
-                    Log.e("RecordViewModel", "Failed, default location used.", e)
-                    val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-                    cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, 15f)
-                }
-            }
-        }
-    }
-
-    /**
-     * Sets GoogleMap camera position to the specified location.
-     *
-     * @param latLng LatLng coordinates
-     * @param zoom camera view's zoom level
-     */
-    fun setCameraPosition(latLng: LatLng, zoom: Float) {
-        _latLngBeforeTrailSelection.value = cameraPositionState.position.target
-        val cameraPosition = CameraPosition.builder()
-            .bearing(0f) // North
-            .target(latLng)
-            .zoom(zoom)
-            .build()
-
-        cameraPositionState.position = cameraPosition
-        _hasMovedCameraToTrail.value = true
-    }
-
-    /**
-     * Reverts to previous GoogleMap camera position before a trail was selected.
-     */
-    fun revertCameraPosition() {
-        _latLngBeforeTrailSelection.value?.let { previousLatLng ->
-            val cameraPosition = CameraPosition.builder()
-                .target(previousLatLng) // Use the non-null `previousLatLng`
-                .bearing(0f)            // North
-                .tilt(0f)               // Optional: Reset tilt to a flat view
-                .zoom(15f)              // Or a previous zoom level if you stored it
-                .build()
-
-            cameraPositionState.position = cameraPosition
-            resetTrailSelection()
-        } ?: run {
-            // Executes if `_latLngBeforeTrailSelect.value` was null.
-            Log.e(
-                "RecordViewModel",
-                "revertCameraPosition called but no previous position was saved."
-            )
-        }
-    }
-
-    /**
-     * Resets trail selection and states related to trail selection.
-     */
-    private fun resetTrailSelection() {
-        _selectedTrail.value = null
-        _trailIsSelected.value = false
-        _hasMovedCameraToTrail.value = false
-    }
-
-    fun getLocationFlow(): StateFlow<Location?> {
-        return currentLocation
-    }
-
-    // Permission handling -------------------------------------------------------------------------
+    // Permissions section -------------------------------------------------------------------------
 
     /**
      * TODO: documentation
