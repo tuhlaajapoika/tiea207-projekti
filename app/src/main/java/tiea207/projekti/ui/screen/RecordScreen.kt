@@ -96,7 +96,7 @@ internal fun RecordScreen(
                 focusManager = focusManager
             )
 
-            // Markers
+            // Recording and marker buttons
             BaseControl(Modifier, viewModel)
         } else {
             // PERMISSIONS NOT GRANTED

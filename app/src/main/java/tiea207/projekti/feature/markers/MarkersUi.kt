@@ -13,9 +13,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.systemBars
@@ -31,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,31 +44,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.plcoding.composeswipetoreveal.SwipeUpMenu
 import tiea207.projekti.services.location.LocationUpdateService
+import tiea207.projekti.ui.components.SwipeUpMenu
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
+import kotlin.math.roundToInt
+
+
+// Define the height of the swipe menu handle as a constant
+private val SwipeMenuHandleHeight = 56.dp
 
 /*
  * Kaikki radat, tässä vain testinä jotta tallennusta saa testattua.
  * TODO: Laita oikea tallennuspaikka sitten kun selvää minkä alle ja missä muodossa. Tämä vain VÄLIAIKAINEN
+ * TODO: Update Documentation
  */
-
-//var allRoutes = mutableListOf<Route>() // Used by RouteActions.addRoute()
-
-//============================================================================== Compose elementit
 @Composable
 fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
 
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
-    //val showMarkers by viewModel.showAddingRoute.collectAsStateWithLifecycle(initialValue = false)
+
     val context = LocalContext.current
+
+    // SwipeMenu specifics
+    var swipeMenuOffset by remember { mutableFloatStateOf(0f) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -71,9 +82,7 @@ fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
     )
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeContent),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomStart
     ) {
         if (!recordingState.isRecording) {
@@ -99,14 +108,39 @@ fun BaseControl(modifier: Modifier, viewModel: RecordViewModel) {
                 )
             ) { Text("Aloita tallennus") }
         } else {
-            MarkerControl(
-                Modifier.padding(
-                    bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-                ),
-                viewModel,
-                recordingState = recordingState,
-                stopRecording = { stopRecording(viewModel, context) }
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight() // Fill the space given by the parent Box
+            ) {
+                MarkerControl(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = 8.dp)
+                        // Moves the buttons together with SwipeUpMenu element calculating the offset
+                        // The negative sign is because offset moves down for positive Y.
+                        .offset {
+                            val yOffset = -(SwipeMenuHandleHeight.toPx() + swipeMenuOffset)
+                            IntOffset(x = 0, y = yOffset.roundToInt())
+                        },
+                    viewModel = viewModel,
+                    recordingState = recordingState,
+                    stopRecording = { stopRecording(viewModel, context) }
+                )
+                SwipeUpMenu(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(
+                            WindowInsets.safeContent.only(WindowInsetsSides.Bottom)
+                        ),
+                    time = recordingState.time,
+                    distance = recordingState.totalDistance.toDouble(),
+                    bgColor = MaterialTheme.colorScheme.background,
+                    onOffsetChanged = { newOffset ->
+                        swipeMenuOffset = newOffset // Update the offset state here
+                    }
+                )
+            }
         }
     }
 }
@@ -118,16 +152,15 @@ fun MarkerControl(
     recordingState: RecordingState,
     stopRecording: () -> Unit
 ) {
-    val allRoutes by viewModel.allRoutes.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    // From the revised recording logic and state
+    // From the refactored recording logic and state
     val allMarkers = recordingState.markers
     val routePoints = recordingState.routePoints
     val totalDistance = recordingState.totalDistance
     val timeSpent = recordingState.time
 
-
-    var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
+//    var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
+//    val allRoutes by viewModel.allRoutes.collectAsStateWithLifecycle(initialValue = emptyList()) // TODO: POISTA
 
     // JOS MITÄÄN EI LISÄTÄ, SILLOIN SIJAINTIA EI OLE SAATAVILLA. VIRHE SIELTÄ
     var selectedMarker by remember { mutableStateOf<Marker?>(null) }
@@ -154,7 +187,7 @@ fun MarkerControl(
             onClick = {
                 viewMarkerListPopUp = true
             }
-        ) { Text("Näytä merkkilista") }
+        ) { Text("Näytä merkit") }
 
         Button( // Lopettaa tallentamisen
             onClick = {
@@ -221,15 +254,6 @@ fun MarkerControl(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button( // Peruutusnappi
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                addMarkerPopUp = false
-                            }
-                        ) { Text("Peruuta", maxLines = 1) }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
                         Button( // Hyväksymisnappi
                             modifier = Modifier.weight(1f),
                             onClick = {
@@ -247,6 +271,15 @@ fun MarkerControl(
                                 }
                             }
                         ) { Text("Lisää", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button( // Peruutusnappi
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                addMarkerPopUp = false
+                            }
+                        ) { Text("Peruuta", maxLines = 1) }
                     }
                 }
             }
@@ -360,19 +393,9 @@ fun MarkerControl(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button( // Peruutusnappi
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                viewMarker = false
-                                viewMarkerListPopUp = true
-                                selectedMarker = null
-                            }
-                        ) { Text("Peruuta", maxLines = 1) }
-
-                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Editoinnin hyväksyminen
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(0.5f),
                             onClick = {
                                 if (markerName.trim() != "") {
                                     selectedMarker!!.name = markerName
@@ -386,8 +409,19 @@ fun MarkerControl(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
+                        Button( // Peruutusnappi
+                            modifier = Modifier.weight(0.5f),
+                            onClick = {
+                                viewMarker = false
+                                viewMarkerListPopUp = true
+                                selectedMarker = null
+                            }
+                        ) { Text("Peruuta", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Button( // Poistaa kyseisen alkion kokonaan
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(0.33f),
                             onClick = {
                                 //allMarkers.remove(selectedMarker)
                                 selectedMarker?.let { viewModel.removeMarker(it) }
@@ -403,9 +437,9 @@ fun MarkerControl(
     }
 
     /*
-     * TODO: Voisiko tämän siistiä tai yhdistää markkerien lisäämisen/muokkaamisen kanssa
-     * Sillä nyt menee aika paljon samaa molemmissa. Eroavat reknteeltaan mutta silti
-     */
+ * TODO: Voisiko tämän siistiä tai yhdistää markkerien lisäämisen/muokkaamisen kanssa
+ * Sillä nyt menee aika paljon samaa molemmissa. Eroavat reknteeltaan mutta silti
+ */
     if (addRoutePopUp) {
         Dialog(
             onDismissRequest = {
@@ -492,25 +526,13 @@ fun MarkerControl(
             }
         }
     }
-
-    // Debugging print
-    Text( //TODO: POISTA
-        text = "saved routes: ${allRoutes.size}\n\n$messageTest\ndistance: $totalDistance",
-        modifier = Modifier.padding(
-            bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 200.dp
-        )
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        SwipeUpMenu(
-            timeSpent,
-            totalDistance.toDouble(),
-            MaterialTheme.colorScheme.background
-        )
-    }
+//        // Debugging print
+//        Text( //TODO: POISTA
+//            text = "saved routes: ${allRoutes.size}\n\n$messageTest\ndistance: $totalDistance",
+//            modifier = Modifier.padding(
+//                bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 200.dp
+//            )
+//        )
 }
 
 /**
