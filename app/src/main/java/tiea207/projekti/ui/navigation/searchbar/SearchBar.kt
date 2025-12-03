@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,8 +47,6 @@ import tiea207.projekti.services.trails.Trail
  * @param modifier Modifier to be applied to the layout.
  * @param query The current search query.
  * @param cities The list of cities.
- * @param hasMovedCamera Flag indicating if the camera position has moved.
- * @param revertCamera Function to revert the camera position.
  * @param filteredResults The list of filtered trails.
  * @param onQueryChanged Function to handle query changes.
  * @param onTrailSelected Function to handle trail selection.
@@ -61,8 +58,6 @@ fun SearchBarCompose(
     queryFieldModifier: Modifier = Modifier,
     query: String,
     cities: List<City>,
-    hasMovedCamera: Boolean,
-    revertCamera: () -> Unit,
     filteredResults: List<Trail>,
     onQueryChanged: (String) -> Unit,
     onTrailSelected: (Trail) -> Unit,
@@ -113,7 +108,7 @@ fun SearchBarCompose(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "tyhjennä haku"
+                                contentDescription = "Tyhjennä haku"
                             )
                         }
                     }
@@ -130,15 +125,6 @@ fun SearchBarCompose(
                         onTrailSelected(trail)
                         focusManager.clearFocus()
                     }
-                )
-            }
-
-            // TODO: Moves back to the position where user has moved and not the GPS location
-            if (!showDropdown && hasMovedCamera) {
-                Button(
-                    onClick = { revertCamera() },
-                    modifier = Modifier.padding(vertical = 8.dp),
-                    content = { Text("Palaa") }
                 )
             }
         }

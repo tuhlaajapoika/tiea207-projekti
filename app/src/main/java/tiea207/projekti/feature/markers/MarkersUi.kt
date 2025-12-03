@@ -75,13 +75,13 @@ fun RecordingControl(modifier: Modifier, viewModel: RecordViewModel) {
                     if (permissionState.hasLocationPermission && permissionState.hasNotificationPermission) {
                         // Permissions granted: Start recording
                         Log.d(
-                            "MARKERS_BASE_CONTROL",
-                            "Permissions already granted. Starting recording."
+                            "RecordingControl",
+                            "Starting recording state."
                         )
                         startRecording(viewModel, context)
                     } else {
                         // Permissions not granted: request the missing permissions
-                        Log.d("MARKERS_BASE_CONTROL", "Permissions missing. Launching request.")
+                        Log.d("RecordingControl", "Permissions missing. Launching request.")
                         val missingPermissions = viewModel.getMissingPermissions()
                         permissionLauncher.launch(missingPermissions)
                     }
@@ -499,7 +499,7 @@ fun MarkerControl(
  * @param context The application context.
  */
 private fun startRecording(viewModel: RecordViewModel, context: Context) {
-    LocationUpdateService.startService(context) // Start background location service
+    //LocationUpdateService.startService(context) // Start background location service
     viewModel.startRouteRecording()
 }
 

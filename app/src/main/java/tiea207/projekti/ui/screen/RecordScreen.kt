@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.util.Log
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
@@ -54,7 +56,9 @@ import com.google.maps.android.compose.Polyline
 import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
+import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.ui.components.MyLocationButton
 import tiea207.projekti.ui.components.SwipeMenuHandleHeight
 import tiea207.projekti.ui.components.SwipeUpMenu
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
@@ -77,24 +81,22 @@ internal fun RecordScreen(
         factory = ViewModelFactory
     )
 ) {
-    val cities by viewModel.cities.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+
+    val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
+
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
+
+    val cities by viewModel.cities.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
-    val hasMovedCamera by viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle()
-
-    // Poistaa haun näkyvistä kun siirrytään tallentamaan reittiä
-    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
-
+    // Padding related
     val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
-
-    // SwipeUpMenu specifics
-    var swipeMenuOffset by remember { mutableFloatStateOf(0f) }
-
-    // Search bar specifics
-    var searchBarHeight by remember { mutableIntStateOf(0) }
-    val focusManager = LocalFocusManager.current
+    var swipeMenuOffset by remember { mutableFloatStateOf(0f) } // SwipeUpMenu specifics
+    var searchBarHeight by remember { mutableIntStateOf(0) } // Search bar specifics
 
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -102,9 +104,48 @@ internal fun RecordScreen(
         onResult = viewModel::onPermissionResult // Directly pass the event handler
     )
 
-    // Gets the initial location once and not on every recompose.
-    LaunchedEffect(Unit) {
-        viewModel.getInitialLocation()
+    // This LaunchedEffect will control the lifecycle of the location service.
+    LaunchedEffect(permissionState.hasLocationPermission) {
+        if (permissionState.hasLocationPermission) {
+            // When permissions are granted, start the service to begin receiving location updates.
+            Log.d("RecordScreen", "Permissions granted. Starting LocationUpdateService.")
+            LocationUpdateService.startService(context) // Start background location service
+        } else {
+            // If permissions are revoked, stop the service.
+            Log.d("RecordScreen", "Permissions not granted. Stopping LocationUpdateService.")
+            LocationUpdateService.stopService(context) // Stop background location service
+        }
+    }
+
+    // Padding calculations move buttons dynamically depending which UI elements are visible.
+    val topPadding = with(LocalDensity.current) {
+        val searchBarHeightDp = searchBarHeight.toDp().plus(24.dp)
+        val safePadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+
+        remember(searchBarHeightDp, !recordingState.isRecording) {
+            if (!recordingState.isRecording) {
+                safePadding + searchBarHeightDp + 8.dp // 8.dp margin
+            } else {
+                safePadding
+            }
+        }
+    }
+
+    val bottomPadding = with(LocalDensity.current) {
+        remember(swipeMenuOffset, recordingState.isRecording) {
+            if (recordingState.isRecording) {
+                SwipeMenuHandleHeight + swipeMenuOffset.toDp() // convert pixels to dp
+            } else {
+                0.dp
+            }
+        }
+    }
+
+    val dynamicPadding = remember(bottomPadding, topPadding) {
+        PaddingValues(
+            top = topPadding,
+            bottom = bottomPadding
+        )
     }
 
     // Draw UI based on the result of `permissionState.hasLocationPermission`
@@ -118,8 +159,18 @@ internal fun RecordScreen(
                 cities = cities,
                 selectedTrail = selectedTrail,
                 focusManager = focusManager,
-                swipeMenuOffset = swipeMenuOffset,
-                searchBarHeight = searchBarHeight
+                dynamicPadding = dynamicPadding
+            )
+
+            MyLocationButton(
+                modifier = Modifier
+                    .padding(
+                        top = topPadding,
+                        end = 8.dp
+                    )
+                    .align(Alignment.TopEnd), // Position it at the top-right
+                locationState = locationButtonState,
+                onClick = viewModel::onMyLocationButtonClick
             )
 
             if (!recordingState.isRecording) {
@@ -130,7 +181,8 @@ internal fun RecordScreen(
                 )
             } else {
                 MarkerControl(
-                    modifier = Modifier.padding(systemBarsInsets)
+                    modifier = Modifier
+                        .padding(systemBarsInsets)
                         .align(Alignment.BottomStart)
                         // Moves the buttons together with SwipeUpMenu element calculating the offset
                         // The negative sign is because offset moves down for positive Y.
@@ -191,8 +243,6 @@ internal fun RecordScreen(
                 query = searchQuery,
                 cities = cities,
                 filteredResults = filteredTrails,
-                hasMovedCamera = hasMovedCamera,
-                revertCamera = viewModel::revertCameraPosition,
                 onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
                 onTrailSelected = viewModel::onTrailSelected,
                 placeholder = "Hae reittiä..."
@@ -209,16 +259,14 @@ private fun GoogleMapView(
     modifier: Modifier = Modifier,
     viewModel: RecordViewModel,
     recordingState: RecordingState,
-    cities: List<City>,
-    selectedTrail: Trail?,
+    dynamicPadding: PaddingValues,
     focusManager: FocusManager,
-    swipeMenuOffset: Float,
-    searchBarHeight: Int
+    cities: List<City>,
+    selectedTrail: Trail?
 ) {
     val cameraPositionState = viewModel.cameraPositionState
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
-    val hasMovedCamera = viewModel.hasMovedCameraToTrail.collectAsStateWithLifecycle().value
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
 
     val isRecording = recordingState.isRecording
@@ -229,10 +277,54 @@ private fun GoogleMapView(
         cities.associate { it.code to (it.name) }
     }
 
-    val cityName = remember(selectedTrail?.id) { ->
+    val cityName = remember(selectedTrail?.id) {
         selectedTrail?.cityCode?.let { cityCode ->
             cityCodeToNameMap[cityCode.toInt()] ?: ""
         } ?: ""
+    }
+
+    // For each trail's feature, create a list of LatLng objects for Polylines.
+    val featuresLatLng: List<List<LatLng>> =
+        remember(selectedTrail?.id) {
+            selectedTrailFeatures?.mapNotNull { feature ->
+                feature.geometry?.coordinates?.mapNotNull { coordinate ->
+                    val longitude = coordinate.getOrNull(0)
+                    val latitude = coordinate.getOrNull(1)
+                    if (latitude != null && longitude != null) {
+                        LatLng(latitude, longitude)
+                    } else {
+                        null
+                    }
+                }
+            } ?: emptyList()
+        }
+
+    // Take the first LatLng from features and move the camera.
+    LaunchedEffect(featuresLatLng, selectedTrail?.id) {
+        featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
+            viewModel.setCameraPosition(firstCoordinate)
+        }
+    }
+
+    // Create list of LatLng objects of the current recording for Polylines.
+    val routeLatLng: List<LatLng> = remember(allRoutePoints, isRecording) {
+        if (isRecording) {
+            // If we are actively recording, map the points to LatLng objects.
+            allRoutePoints.map {
+                LatLng(it.latitude, it.longitude)
+            }
+        } else {
+            // If we are NOT recording, the list of points for the polyline
+            // should be empty, ensuring it is cleared from the map.
+            emptyList()
+        }
+    }
+
+    // GoogleMap specific --------------------------------------------------------------------------
+
+    LaunchedEffect(cameraPositionState.position.target) {
+        // Call the ViewModel function with the new camera target.
+        viewModel.onCameraPositionChanged(cameraPositionState.position.target)
     }
 
     /*
@@ -258,61 +350,11 @@ private fun GoogleMapView(
         }
     }
 
-    // For each trail's feature, create a list of LatLng objects for Polylines.
-    val featuresLatLng: List<List<LatLng>> =
-        remember(selectedTrail?.id) {
-            selectedTrailFeatures?.mapNotNull { feature ->
-                feature.geometry?.coordinates?.mapNotNull { coordinate ->
-                    val longitude = coordinate.getOrNull(0)
-                    val latitude = coordinate.getOrNull(1)
-                    if (latitude != null && longitude != null) {
-                        LatLng(latitude, longitude)
-                    } else {
-                        null
-                    }
-                }
-            } ?: emptyList()
-        }
-
-    // Create list of LatLng objects of the current recording for Polylines.
-    val routeLatLng: List<LatLng> = remember(allRoutePoints.size) {
-        allRoutePoints.map {
-            LatLng(it.latitude, it.longitude)
-        }
-    }
-
-    // Take the first LatLng from features and moves the camera.
-    // hasMovedCameraToTrail prevents launching on recompose.
-    LaunchedEffect(featuresLatLng, hasMovedCamera) {
-        if (!hasMovedCamera) {
-            featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
-                viewModel.setCameraPosition(firstCoordinate)
-            }
-        }
-    }
-
-    // Padding calculations move Google Maps' buttons dynamically depending which elements are visible
-    val topPadding = with(LocalDensity.current) {
-        val searchBarHeightDp = searchBarHeight.toDp().plus(24.dp)
-        val safePadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-
-        remember(searchBarHeightDp, !isRecording) {
-            if (!isRecording) {
-                safePadding + searchBarHeightDp + 8.dp // 8.dp margin
-            } else {
-                safePadding
-            }
-        }
-    }
-
-    val bottomPadding = with(LocalDensity.current) {
-        remember(swipeMenuOffset, isRecording) {
-            if (isRecording) {
-                SwipeMenuHandleHeight + swipeMenuOffset.toDp() // convert pixels to dp
-            } else {
-                0.dp
-            }
-        }
+    remember(mapProperties.isMyLocationEnabled) { // TODO: Remove after debugging issues
+        Log.d(
+            "GoogleMapView",
+            "Composing with isMyLocationEnabled = ${mapProperties.isMyLocationEnabled}"
+        )
     }
 
     GoogleMap(
@@ -330,10 +372,10 @@ private fun GoogleMapView(
             // Hardcoded LayoutDirection.Ltr (Ltr vs Rtl; English vs Arabic) is not recommended for production but good enough for this project.
             start = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateStartPadding(LayoutDirection.Ltr),
-            top = topPadding,
+            top = dynamicPadding.calculateTopPadding(),
             end = WindowInsets.safeDrawing.asPaddingValues()
                 .calculateEndPadding(LayoutDirection.Ltr),
-            bottom = bottomPadding
+            bottom = dynamicPadding.calculateBottomPadding()
         )
     ) {
         // Build Polyline segments from all the trail's features and their coordinates
@@ -348,22 +390,6 @@ private fun GoogleMapView(
                 }
             }
         }
-
-//        // Take the first LatLng from features and set the marker
-//        featuresLatLng.firstOrNull()?.firstOrNull()?.let { markerPosition ->
-//            val address = selectedTrail?.location?.address ?: "Unknown address"
-//            val routeLength = selectedTrail?.properties?.routeLength
-//            val snippet = if (routeLength != null && routeLength > 0) {
-//                "$address – $routeLength km"
-//            } else {
-//                address
-//            }
-//            Marker(
-//                state = MarkerState(position = markerPosition),
-//                title = selectedTrail?.name,
-//                snippet = snippet
-//            )
-//        }
 
         // Take the first LatLng from features and set the marker
         featuresLatLng.firstOrNull()?.firstOrNull()?.let { markerPosition ->
@@ -403,6 +429,10 @@ private fun GoogleMapView(
         }
 
         if (routeLatLng.size > 1) {
+            // WORKAROUND: The Polyline is wrapped in a `listOf().forEach` to ensure
+            // the GoogleMapScope is correctly preserved during recompositions
+            // where `routeLatLng` (derived from a StateFlow) is updated.
+            // A single Polyline is drawn with all the route points.
             listOf(routeLatLng).forEach { points ->
                 Polyline(
                     points = points,
