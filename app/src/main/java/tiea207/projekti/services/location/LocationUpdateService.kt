@@ -15,8 +15,6 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
-import android.util.Log
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -93,8 +91,8 @@ class LocationUpdateService : Service() {
 
         locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L) // 5000L
             // TODO: Check if these values are good
-            .setMinUpdateDistanceMeters(1f) // 5f
-            .setMinUpdateIntervalMillis(1000L) // 2000L
+            //.setMinUpdateDistanceMeters(1f) // 5f
+            //.setMinUpdateIntervalMillis(1000L) // 2000L
             .build()
 
         createNotificationChannel()
@@ -115,7 +113,7 @@ class LocationUpdateService : Service() {
     @SuppressLint("ForegroundServiceType")
     private fun startForegroundWithNotification() {
         val notification =
-            buildNotification(getString(R.string.app_name), "Location updates running")
+            buildNotification(getString(R.string.app_name), "Paikannus päällä")
         startForeground(NOTIFICATION_ID, notification)
         startLocationUpdates()
     }
@@ -188,7 +186,7 @@ class LocationUpdateService : Service() {
             manager.notify(
                 NOTIFICATION_ID,
                 buildNotification(
-                    getString(R.string.app_name) + ": Recording", // TODO: Show more information
+                    getString(R.string.app_name) + ": Paikannus", // TODO: Show more information
                     "Lat: ${location.latitude}, Lon: ${location.longitude}"
                 )
             )

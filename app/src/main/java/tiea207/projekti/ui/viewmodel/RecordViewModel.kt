@@ -1,7 +1,9 @@
 package tiea207.projekti.ui.viewmodel
 
+import android.app.Application
 import android.location.Location
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -16,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import tiea207.projekti.PermissionManager
 import tiea207.projekti.PermissionState
 import tiea207.projekti.feature.markers.Coordinates
@@ -40,16 +45,24 @@ import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.location.LocationRepository
+import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.state.LocationButtonState
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.util.toFormattedTimeString
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 
 private const val LOG_TAG = "RecordViewModel"
 private const val DEFAULT_ZOOM_LEVEL = 16f
+
+private const val KEY_CAMERA_LAT = "cameraLat"
+private const val KEY_CAMERA_LNG = "cameraLng"
+private const val KEY_CAMERA_ZOOM = "cameraZoom"
+private const val KEY_CAMERA_BEARING = "cameraBearing"
+private const val KEY_CAMERA_TILT = "cameraTilt"
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -58,11 +71,13 @@ private const val DEFAULT_ZOOM_LEVEL = 16f
  * @param lipasTrailDao Database access object for LipasTrail entities
  */
 class RecordViewModel(
+    private val application: Application,
+    private val savedStateHandle: SavedStateHandle,
     private val locationClient: FusedLocationProviderClient,
     val permissionManager: PermissionManager,
     cityDao: CityDao,
     private val lipasTrailDao: LipasTrailDao,
-    private val localTrailDao: LocalTrailDao
+    private val localTrailDao: LocalTrailDao,
 ) : ViewModel() {
 
     // Expose the PermissionState object directly from the manager.
@@ -76,10 +91,6 @@ class RecordViewModel(
 
     private val _locationButtonState = MutableStateFlow(LocationButtonState())
     val locationButtonState: StateFlow<LocationButtonState> = _locationButtonState.asStateFlow()
-
-    // Prevents crashes if an animation is already running.
-    private var cameraAnimationJob: Job? = null
-    private var hasMovedCameraToInitialLocation = false
 
     // ViewModel init ------------------------------------------------------------------------------
 
@@ -107,38 +118,23 @@ class RecordViewModel(
 //            }
 //        }
 
-        // Collect location updates and camera position to determine button state.
+        // This coroutine runs for the entire lifecycle of the ViewModel.
+        // Its ONLY job is to keep the button state in sync with the repository.
         viewModelScope.launch {
-            // Collect the raw location from the repository.
-            LocationRepository.locations.collectLatest { location ->
-                Log.d(LOG_TAG, "Location received: $location")
-                // Update button state based on whether location is available.
+            LocationRepository.locations.collect { location ->
+                // This update will be triggered every time the location changes,
+                // enabling the button as soon as the first non-null location arrives.
                 _locationButtonState.update { it.copy(isLocationAvailable = location != null) }
-
-                // If we have a valid location AND we haven't moved the camera yet
-                if (location != null && !hasMovedCameraToInitialLocation) {
-                    // Move the camera and set the flag to true.
-                    val targetLatLng = LatLng(location.latitude, location.longitude)
-                    hasMovedCameraToInitialLocation = true
-                    setCameraPosition(targetLatLng, DEFAULT_ZOOM_LEVEL)
-                    Log.i(LOG_TAG, "Camera moved to initial user location.")
-                }
-            }
-        }
-
-        // Fallback logic for moving the camera on initial location.
-        // After a short delay, if the camera still hasn't moved, call the fallback.
-        viewModelScope.launch {
-            delay(5000) // Wait 4 seconds for a real location fix
-            if (!hasMovedCameraToInitialLocation) {
-                Log.w(
-                    LOG_TAG,
-                    "Real-time location not found after 5s. Using fallback getInitialLocation()."
-                )
-                getInitialLocation()
             }
         }
     }
+
+    override fun onCleared() {
+        super.onCleared()
+        LocationUpdateService.stopService(application)
+        Log.d(LOG_TAG, "ViewModel cleared. All services stopped.")
+    }
+
 
     // SearchBar section ---------------------------------------------------------------------------
 
@@ -192,8 +188,28 @@ class RecordViewModel(
 
     // Google Maps section -------------------------------------------------------------------------
 
-    // CameraPositionState is now tied to the ViewModel's lifecycle, not the composable's.
-    val cameraPositionState = CameraPositionState()
+    private val _isMapReady = MutableStateFlow(false)
+
+    // Prevents crashes if an animation is already running.
+    private var cameraAnimationJob: Job? = null
+    private var hasMovedCameraToInitialLocation = false
+
+    val cameraPositionState: CameraPositionState = run {
+        val lat = savedStateHandle.get<Double>(KEY_CAMERA_LAT)
+        val lng = savedStateHandle.get<Double>(KEY_CAMERA_LNG)
+        val zoom = savedStateHandle.get<Float>(KEY_CAMERA_ZOOM)
+        val bearing = savedStateHandle.get<Float>(KEY_CAMERA_BEARING)
+        val tilt = savedStateHandle.get<Float>(KEY_CAMERA_TILT)
+
+        if (lat != null && lng != null && zoom != null && bearing != null && tilt != null) {
+            Log.d(LOG_TAG, "Restoring camera position from SavedStateHandle.")
+            val position = CameraPosition(LatLng(lat, lng), zoom, tilt, bearing)
+            CameraPositionState(position = position)
+        } else {
+            Log.d(LOG_TAG, "No saved camera position found. Initializing new state.")
+            CameraPositionState() // Default initial state
+        }
+    }
 
     // MapProperties for GoogleMap()
     // It's needed for enabling location overlay: myLocationButton, blue location indicator etc.
@@ -230,6 +246,61 @@ class RecordViewModel(
             //minZoomPreference = 3.0f,
         )
     }
+
+    fun saveCameraPosition(position: CameraPosition) {
+        savedStateHandle[KEY_CAMERA_LAT] = position.target.latitude
+        savedStateHandle[KEY_CAMERA_LNG] = position.target.longitude
+        savedStateHandle[KEY_CAMERA_ZOOM] = position.zoom
+        savedStateHandle[KEY_CAMERA_BEARING] = position.bearing
+        savedStateHandle[KEY_CAMERA_TILT] = position.tilt
+        Log.v(LOG_TAG, "Camera position saved to state.")
+    }
+
+    /**
+     * Called by the UI when the GoogleMap's onMapLoaded callback is invoked.
+     */
+    fun onMapLoaded() {
+        if (_isMapReady.value) return
+        _isMapReady.value = true
+        Log.d(LOG_TAG, "Map is loaded.")
+    }
+
+
+    /**
+     * Called by the UI to perform the one-time initial camera positioning.
+     */
+    fun setInitialLocation() {
+        // This function can only be called after the UI exists, so it's safe.
+        viewModelScope.launch {
+            // This is the exact same logic from your old init block, now moved here.
+            if (hasMovedCameraToInitialLocation) return@launch
+
+            // Start from Jyväskylä and adjust from there...
+            val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
+            cameraPositionState.position = CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
+
+            val firstLocation = try {
+                withTimeout(10000) {
+                    _isMapReady.first { it }
+                    Log.d(LOG_TAG, "Map is ready. Waiting for first location...")
+                    LocationRepository.locations.first { it != null }
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.d(LOG_TAG, "Timed out waiting for first location.")
+                null
+            }
+
+            if (firstLocation != null) {
+                val targetLatLng = LatLng(firstLocation.latitude, firstLocation.longitude)
+                setCameraPosition(targetLatLng, DEFAULT_ZOOM_LEVEL)
+                Log.i(LOG_TAG, "SUCCESS: Camera moved to initial user location.")
+            } else {
+                getInitialLocation() // Call the fallback
+            }
+            hasMovedCameraToInitialLocation = true
+        }
+    }
+
 
     /**
      * Fetches the initial location and sets the camera position.
@@ -305,6 +376,8 @@ class RecordViewModel(
         _locationButtonState.update { it.copy(isCenteredOnUser = isCentered) }
     }
 
+    // TODO: Maps .animate(CameraUpdateFactory.zoomIn())
+
     /**
      * Animates the camera to a new position and zoom level.
      * This is a suspending function and must be called from a coroutine.
@@ -316,19 +389,42 @@ class RecordViewModel(
     suspend fun setCameraPosition(
         latLng: LatLng,
         zoom: Float = cameraPositionState.position.zoom,
-        durationMs: Int = 1000
+        durationMs: Int = 2000
     ) {
-        val newPosition = CameraPosition.builder()
-            .bearing(0f) // North
-            .target(latLng)
-            .zoom(zoom)
-            .build()
-        val cameraUpdate = CameraUpdateFactory.newCameraPosition(newPosition)
+        // If the map isn't ready, do not attempt to create a CameraUpdate.
+        if (!_isMapReady.value) {
+            Log.w(LOG_TAG, "setCameraPosition called but map is not ready. Ignoring.")
+            return
+        }
 
-        cameraPositionState.animate(
-            update = cameraUpdate,
-            durationMs = durationMs
-        )
+        try {
+            val newPosition = CameraPosition.builder()
+                .bearing(0f) // North
+                .target(latLng)
+                .zoom(zoom)
+                .build()
+            val cameraUpdate = CameraUpdateFactory.newCameraPosition(newPosition)
+
+            cameraPositionState.animate(
+                update = cameraUpdate,
+                durationMs = durationMs
+            )
+        } catch (e: NullPointerException) {
+            // Catch the specific "CameraUpdateFactory is not initialized" crash.
+            Log.e(
+                LOG_TAG,
+                "Caught NullPointerException in setCameraPosition. " +
+                        "This likely means the map was not fully ready for an animation. " +
+                        "The operation was safely ignored.",
+                e
+            )
+        } catch (e: CancellationException) {
+            Log.e(LOG_TAG, "Camera animation cancelled.", e)
+            throw e
+        } catch (e: Exception) {
+            // Catch any other unexpected exceptions during animation.
+            Log.e(LOG_TAG, "Caught unexpected exception during camera animation.", e)
+        }
     }
 
     /**
@@ -379,10 +475,16 @@ class RecordViewModel(
             Log.d(LOG_TAG, "onMyLocationButtonClick ignored: Animation already in progress.")
             return
         }
+
+        if (cameraPositionState.isMoving) { // TODO: is this obsolete?
+            Log.d(LOG_TAG, "onMyLocationButtonClick ignored: User gesture is in progress.")
+            return
+        }
+
         cameraAnimationJob = viewModelScope.launch {
             LocationRepository.locations.value?.let { location ->
                 val userLatLng = LatLng(location.latitude, location.longitude)
-                setCameraPosition(userLatLng, DEFAULT_ZOOM_LEVEL)
+                setCameraPosition(userLatLng)
             }
         }
     }
