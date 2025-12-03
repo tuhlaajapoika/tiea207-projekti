@@ -91,10 +91,10 @@ class LocationUpdateService : Service() {
 
         fusedClient = LocationServices.getFusedLocationProviderClient(this)
 
-        locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5000L)
+        locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L) // 5000L
             // TODO: Check if these values are good
-            .setMinUpdateDistanceMeters(5f)
-            .setMinUpdateIntervalMillis(2000L)
+            .setMinUpdateDistanceMeters(1f) // 5f
+            .setMinUpdateIntervalMillis(1000L) // 2000L
             .build()
 
         createNotificationChannel()
