@@ -1,5 +1,6 @@
 package tiea207.projekti.ui.screen
 
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -45,7 +46,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.util.Log
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
@@ -54,6 +54,8 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
@@ -106,11 +108,12 @@ internal fun RecordScreen(
         onResult = viewModel::onPermissionResult // Directly pass the event handler
     )
 
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     LaunchedEffect(Unit) {
         // This block runs only ONCE when RecordScreen enters the composition.
         // At this point, the map is ready to be initialized.
 
-        // 1. Logic to save camera position on change.
+        // Logic to save camera position on change, used for SavedState.
         snapshotFlow { viewModel.cameraPositionState.position }
             .debounce(500)
             .collect { position ->
@@ -300,7 +303,7 @@ private fun GoogleMapView(
 
     // For each trail's feature, create a list of LatLng objects for Polylines.
     val featuresLatLng: List<List<LatLng>> =
-        remember(selectedTrail?.id) {
+        remember(selectedTrail) {
             selectedTrailFeatures?.mapNotNull { feature ->
                 feature.geometry?.coordinates?.mapNotNull { coordinate ->
                     val longitude = coordinate.getOrNull(0)
@@ -315,7 +318,8 @@ private fun GoogleMapView(
         }
 
     // Take the first LatLng from features and move the camera.
-    LaunchedEffect(featuresLatLng, selectedTrail?.id) {
+    // Adding selectedTrail?.id as key here blocks camera from moving back to the same trail
+    LaunchedEffect(featuresLatLng, selectedTrail) {
         featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
             viewModel.setCameraPosition(firstCoordinate)
         }
