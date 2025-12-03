@@ -509,6 +509,6 @@ private fun startRecording(viewModel: RecordViewModel, context: Context) {
  * @param context The application context.
  */
 private fun stopRecording(viewModel: RecordViewModel, context: Context) {
-    LocationUpdateService.stopService(context) // Stop background location service
+    //LocationUpdateService.stopService(context) // Stop background location service
     viewModel.stopRouteRecording()
 }

@@ -2,10 +2,9 @@ package tiea207.projekti.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
-import com.google.android.gms.location.LocationServices
 import tiea207.projekti.MainApplication
-import tiea207.projekti.PermissionManager
 
 /**
  * ViewModelFactory object that provides container variables to UI layer.
@@ -20,9 +19,14 @@ object ViewModelFactory : ViewModelProvider.Factory {
             checkNotNull(extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) as MainApplication
         val container = application.container
 
+        // Get the SavedStateHandle from the CreationExtras
+        val savedStateHandle = extras.createSavedStateHandle()
+
         // When RecordViewModel is requested...
         if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
             return RecordViewModel(
+                application = application,
+                savedStateHandle = savedStateHandle,
                 locationClient = container.locationClient,
                 permissionManager = container.permissionManager,
                 cityDao = container.cityDao,

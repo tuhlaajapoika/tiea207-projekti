@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -53,6 +54,7 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
+import kotlinx.coroutines.flow.debounce
 import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
@@ -104,9 +106,22 @@ internal fun RecordScreen(
         onResult = viewModel::onPermissionResult // Directly pass the event handler
     )
 
+    LaunchedEffect(Unit) {
+        // This block runs only ONCE when RecordScreen enters the composition.
+        // At this point, the map is ready to be initialized.
+
+        // 1. Logic to save camera position on change.
+        snapshotFlow { viewModel.cameraPositionState.position }
+            .debounce(500)
+            .collect { position ->
+                viewModel.saveCameraPosition(position) // We'll create this function in the ViewModel
+            }
+    }
+
     // This LaunchedEffect will control the lifecycle of the location service.
     LaunchedEffect(permissionState.hasLocationPermission) {
         if (permissionState.hasLocationPermission) {
+            viewModel.setInitialLocation()
             // When permissions are granted, start the service to begin receiving location updates.
             Log.d("RecordScreen", "Permissions granted. Starting LocationUpdateService.")
             LocationUpdateService.startService(context) // Start background location service
@@ -350,12 +365,11 @@ private fun GoogleMapView(
         }
     }
 
-    remember(mapProperties.isMyLocationEnabled) { // TODO: Remove after debugging issues
-        Log.d(
-            "GoogleMapView",
-            "Composing with isMyLocationEnabled = ${mapProperties.isMyLocationEnabled}"
-        )
-    }
+//    LaunchedEffect(Unit) {
+//        val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
+//        cameraPositionState.position =
+//            CameraPosition.fromLatLngZoom(defaultLatLng, 16f)
+//    }
 
     GoogleMap(
         modifier = modifier.background(themeBackground),
@@ -367,6 +381,7 @@ private fun GoogleMapView(
         onMapClick = {
             focusManager.clearFocus()
         },
+        onMapLoaded = viewModel::onMapLoaded,
         contentPadding = PaddingValues(
             // Both `start` and `end` fix padding for buttons on landscape mode.
             // Hardcoded LayoutDirection.Ltr (Ltr vs Rtl; English vs Arabic) is not recommended for production but good enough for this project.
