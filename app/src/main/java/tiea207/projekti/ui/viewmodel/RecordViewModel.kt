@@ -49,7 +49,7 @@ import tiea207.projekti.util.toFormattedTimeString
 import kotlin.math.abs
 
 private const val LOG_TAG = "RecordViewModel"
-private const val DEFAULT_ZOOM_LEVEL = 15f
+private const val DEFAULT_ZOOM_LEVEL = 16f
 
 /**
  * A ViewModel that handles the state of RecordScreen.
@@ -77,6 +77,8 @@ class RecordViewModel(
     private val _locationButtonState = MutableStateFlow(LocationButtonState())
     val locationButtonState: StateFlow<LocationButtonState> = _locationButtonState.asStateFlow()
 
+    // Prevents crashes if an animation is already running.
+    private var cameraAnimationJob: Job? = null
     private var hasMovedCameraToInitialLocation = false
 
     // ViewModel init ------------------------------------------------------------------------------
@@ -296,7 +298,7 @@ class RecordViewModel(
         val isCentered = if (userLocation != null) {
             val latDiff = abs(cameraTarget.latitude - userLocation.latitude)
             val lonDiff = abs(cameraTarget.longitude - userLocation.longitude)
-            latDiff < 0.0001 && lonDiff < 0.0001
+            latDiff < 0.00001 && lonDiff < 0.00001
         } else {
             false
         }
@@ -308,9 +310,14 @@ class RecordViewModel(
      * This is a suspending function and must be called from a coroutine.
      *
      * @param latLng The target geographical coordinates.
-     * @param zoom The target zoom level.
+     * @param zoom The zoom level to animate to, defaults to previous value.
+     * @param durationMs The duration of the animation in milliseconds.
      */
-    suspend fun setCameraPosition(latLng: LatLng, zoom: Float = cameraPositionState.position.zoom) {
+    suspend fun setCameraPosition(
+        latLng: LatLng,
+        zoom: Float = cameraPositionState.position.zoom,
+        durationMs: Int = 1000
+    ) {
         val newPosition = CameraPosition.builder()
             .bearing(0f) // North
             .target(latLng)
@@ -320,16 +327,17 @@ class RecordViewModel(
 
         cameraPositionState.animate(
             update = cameraUpdate,
-            durationMs = 1000 // Animate over 1000 milliseconds
+            durationMs = durationMs
         )
     }
 
     /**
      * Reverts GoogleMap camera position to users current location.
      * @deprecated Replaced by MyLocationButton
+     * @see setCameraPosition
      * @see tiea207.projekti.ui.components.MyLocationButton
      */
-    @Deprecated("Replaced by MyLocationButton")
+    @Deprecated("Replaced by MyLocationButton and setCameraPosition")
     fun revertCameraPosition() {
         // TODO: Use coarse location if fine not available
         viewModelScope.launch {
@@ -366,8 +374,13 @@ class RecordViewModel(
      * It centers the camera on the user's current location.
      */
     fun onMyLocationButtonClick() {
-        LocationRepository.locations.value?.let { location ->
-            viewModelScope.launch {
+        // Prevents crashes if an animation is already running.
+        if ( cameraAnimationJob != null && cameraAnimationJob?.isActive == true) {
+            Log.d(LOG_TAG, "onMyLocationButtonClick ignored: Animation already in progress.")
+            return
+        }
+        cameraAnimationJob = viewModelScope.launch {
+            LocationRepository.locations.value?.let { location ->
                 val userLatLng = LatLng(location.latitude, location.longitude)
                 setCameraPosition(userLatLng, DEFAULT_ZOOM_LEVEL)
             }

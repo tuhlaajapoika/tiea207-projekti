@@ -10,6 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import tiea207.projekti.ui.state.LocationButtonState
 
+/**
+ * Composable that displays the My Location button.
+ * @param modifier The modifier passed from the NavHost, containing necessary padding.
+ * @param locationState The state of the location button.
+ * @param onClick The callback to be invoked when the button is clicked.
+ */
 @Composable
 fun MyLocationButton(
     modifier: Modifier = Modifier,
