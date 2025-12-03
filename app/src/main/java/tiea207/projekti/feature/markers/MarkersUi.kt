@@ -169,7 +169,7 @@ fun MarkerControl(
             ) {
                 item {
                     Text(
-                        text = "Add marker",
+                        text = "Lisää merkki",
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 25.sp,
@@ -203,6 +203,16 @@ fun MarkerControl(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+
+                        Button( // Peruutusnappi
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                addMarkerPopUp = false
+                            }
+                        ) { Text("Peruuta", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Button( // Hyväksymisnappi
                             modifier = Modifier.weight(1f),
                             onClick = {
@@ -220,15 +230,6 @@ fun MarkerControl(
                                 }
                             }
                         ) { Text("Lisää", maxLines = 1) }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Button( // Peruutusnappi
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                addMarkerPopUp = false
-                            }
-                        ) { Text("Peruuta", maxLines = 1) }
                     }
                 }
             }
@@ -343,6 +344,17 @@ fun MarkerControl(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
+                        Button( // Peruutusnappi
+                            modifier = Modifier.weight(0.5f),
+                            onClick = {
+                                viewMarker = false
+                                viewMarkerListPopUp = true
+                                selectedMarker = null
+                            }
+                        ) { Text("Peruuta", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Button( // Editoinnin hyväksyminen
                             modifier = Modifier.weight(0.5f),
                             onClick = {
@@ -355,17 +367,6 @@ fun MarkerControl(
                                 }
                             }
                         ) { Text("Tallenna", maxLines = 1) }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Button( // Peruutusnappi
-                            modifier = Modifier.weight(0.5f),
-                            onClick = {
-                                viewMarker = false
-                                viewMarkerListPopUp = true
-                                selectedMarker = null
-                            }
-                        ) { Text("Peruuta", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -444,6 +445,16 @@ fun MarkerControl(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Button( // Cancel button, resumes recording
+                            modifier = Modifier.weight(0.5f),
+                            onClick = {
+                                addRoutePopUp = false
+                                viewModel.resumeRecording()
+                            }
+                        ) { Text("Peruuta", maxLines = 1) }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Button( // Hyväksymisnappi
                             modifier = Modifier.weight(0.5f),
                             onClick = {
@@ -460,16 +471,6 @@ fun MarkerControl(
                                 }
                             }
                         ) { Text("Tallenna", maxLines = 1) }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Button( // Cancel button, resumes recording
-                            modifier = Modifier.weight(0.5f),
-                            onClick = {
-                                addRoutePopUp = false
-                                viewModel.resumeRecording()
-                            }
-                        ) { Text("Peruuta", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
