@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 
@@ -477,7 +476,7 @@ fun MarkerControl(
                         Button( // Stops recording and doesn't save the route.
                             modifier = Modifier.weight(0.33f),
                             onClick = {
-                                stopRecording(viewModel, context)
+                                stopRecording(viewModel, context, saveRoute = false)
                             }
                         ) { Icon(Icons.Default.Delete, contentDescription = "Poista tallennus") }
                     }
@@ -508,8 +507,12 @@ private fun startRecording(viewModel: RecordViewModel, context: Context) {
  * A helper function for stop recording logic.
  * @param viewModel The ViewModel instance.
  * @param context The application context.
+ * @param saveRoute Flag indicating if the route should be saved, defaults to true.
  */
-private fun stopRecording(viewModel: RecordViewModel, context: Context) {
+private fun stopRecording(viewModel: RecordViewModel, context: Context, saveRoute: Boolean = true) {
     //LocationUpdateService.stopService(context) // Stop background location service
     viewModel.stopRouteRecording()
+    if (!saveRoute) {
+        viewModel.resetRecordingState()
+    }
 }

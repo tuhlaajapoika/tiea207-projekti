@@ -46,6 +46,7 @@ import tiea207.projekti.services.trails.Trail
  *
  * @param modifier Modifier to be applied to the layout.
  * @param query The current search query.
+ * @param queryFieldModifier Modifier to be applied to the query field.
  * @param cities The list of cities.
  * @param filteredResults The list of filtered trails.
  * @param onQueryChanged Function to handle query changes.
@@ -55,7 +56,7 @@ import tiea207.projekti.services.trails.Trail
 @Composable
 fun SearchBarCompose(
     modifier: Modifier = Modifier,
-    queryFieldModifier: Modifier = Modifier,
+    queryFieldModifier: Modifier = Modifier, // Calculate size for dynamic padding
     query: String,
     cities: List<City>,
     filteredResults: List<Trail>,
