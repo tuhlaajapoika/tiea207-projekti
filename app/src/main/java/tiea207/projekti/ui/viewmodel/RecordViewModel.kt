@@ -56,7 +56,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 
 private const val LOG_TAG = "RecordViewModel"
-private const val DEFAULT_ZOOM_LEVEL = 16f
+private const val DEFAULT_ZOOM_LEVEL = 15f
 
 // SavedState specifics
 private const val KEY_CAMERA_LAT = "cameraLat"
@@ -306,7 +306,7 @@ class RecordViewModel(
                 CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
 
             val firstLocation = try {
-                withTimeout(10000) { // 10s timeout
+                withTimeout(7000) { // 7s timeout
                     _isMapReady.first { it }
                     Log.d(LOG_TAG, "Map is ready. Waiting for first location...")
                     LocationRepository.locations.first { it != null }
@@ -478,7 +478,7 @@ class RecordViewModel(
         cameraAnimationJob = viewModelScope.launch {
             LocationRepository.locations.value?.let { location ->
                 val userLatLng = LatLng(location.latitude, location.longitude)
-                setCameraPosition(userLatLng)
+                setCameraPosition(latLng = userLatLng, zoom = DEFAULT_ZOOM_LEVEL, durationMs = 1000)
             }
         }
     }
