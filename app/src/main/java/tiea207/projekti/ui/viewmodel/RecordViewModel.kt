@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -81,6 +82,10 @@ class RecordViewModel(
     private val localTrailDao: LocalTrailDao,
 ) : ViewModel() {
 
+    // Uses LocationUpdateService to get the current location even when app is out of focus
+    private val _currentLocation = MutableStateFlow<Location?>(null)
+    //val currentLocation = _currentLocation.asStateFlow()
+
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
 
@@ -119,13 +124,10 @@ class RecordViewModel(
 //            }
 //        }
 
-        // This coroutine runs for the entire lifecycle of the ViewModel.
-        // Its ONLY job is to keep the button state in sync with the repository.
+        // Collect latest location from the foreground service via LocationRepository
         viewModelScope.launch {
-            LocationRepository.locations.collect { location ->
-                // This update will be triggered every time the location changes,
-                // enabling the button as soon as the first non-null location arrives.
-                _locationButtonState.update { it.copy(isLocationAvailable = location != null) }
+            LocationRepository.locations.collectLatest { location ->
+                _currentLocation.value = location
             }
         }
     }
@@ -153,7 +155,7 @@ class RecordViewModel(
 
     // Helps as a state when selecting the same trail again
     private val _hasMovedTrailSelection = MutableStateFlow(false)
-    val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
+    //val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
 
     // Using SQL queries enable better filtering and performance.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -196,11 +198,55 @@ class RecordViewModel(
      * @param trail The trail that was selected.
      */
     fun onTrailSelected(trail: Trail) {
+        if (_hasMovedTrailSelection.value) {
+            Log.d(LOG_TAG, "onTrailSelected called and camera has already moved to trail.")
+            return
+        }
         _selectedTrail.value = trail
         // Also update the query to show the selected trail's name
         _searchQuery.value = trail.name ?: ""
         _trailIsSelected.value = true
         _hasMovedTrailSelection.value = true
+
+        val firstLatLng =
+            trail.location?.geometries?.features?.firstOrNull()?.geometry?.coordinates?.firstOrNull()
+                ?.let { coordinate ->
+                    val longitude = coordinate.getOrNull(0)
+                    val latitude = coordinate.getOrNull(1)
+                    if (latitude != null && longitude != null) {
+                        LatLng(latitude, longitude)
+                    } else {
+                        null
+                    }
+                }
+
+        if (cameraAnimationJob.isActive) {
+            cameraAnimationJob.cancel()
+        }
+
+        // Interrupt any other animations in progress.
+        if (cameraAnimationJob.isActive) {
+            cameraAnimationJob.cancel()
+        }
+
+        cameraAnimationJob = viewModelScope.launch {
+            try {
+                // If a valid coordinate was found, move the camera
+                firstLatLng?.let { latLng ->
+                    setCameraPosition(latLng)
+                }
+            } catch (e: CancellationException) {
+                Log.d(LOG_TAG, "onTrailSelected animation was cancelled.", e)
+                // Prepare state for camera movement (re-selection)
+                _trailIsSelected.value = false
+                _hasMovedTrailSelection.value = false
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Error in onTrailSelected animation.", e)
+                // Prepare state for camera movement on error
+                _trailIsSelected.value = false
+                _hasMovedTrailSelection.value = false
+            }
+        }
     }
 
     /**
@@ -216,9 +262,11 @@ class RecordViewModel(
 
     private val _isMapReady = MutableStateFlow(false)
 
-    // Prevents crashes if an animation is already running.
-    private var cameraAnimationJob: Job? = null
-    private var hasMovedCameraToInitialLocation = false
+    // cameraAnimationJob helps with animation interruptions, initial state as completed job.
+    private var cameraAnimationJob: Job = Job().apply { complete() }
+    private val _hasMovedCameraToInitialLocation = MutableStateFlow(false)
+    val hasMovedCameraToInitialLocation: StateFlow<Boolean> =
+        _hasMovedCameraToInitialLocation.asStateFlow()
 
     val cameraPositionState: CameraPositionState = run {
         val lat = savedStateHandle.get<Double>(KEY_CAMERA_LAT)
@@ -237,10 +285,17 @@ class RecordViewModel(
         }
     }
 
-    // MapProperties for GoogleMap()
-    // It's needed for enabling location overlay: myLocationButton, blue location indicator etc.
-    private val _mapProperties = MutableStateFlow(INITIAL_MAP_PROPERTIES) // default props
-    val mapProperties = _mapProperties.asStateFlow()
+    // MapProperties for GoogleMap(), needed for enabling location overlay: blue location indicator etc.
+    val mapProperties: StateFlow<MapProperties> = permissionManager.permissionState
+        .map { permissionState ->
+            // Create a new MapProperties object based on the latest permission state.
+            INITIAL_MAP_PROPERTIES.copy(isMyLocationEnabled = permissionState.hasLocationPermission)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = INITIAL_MAP_PROPERTIES // Start with the default value
+        )
 
     private val _mapUiSettings = MutableStateFlow(INITIAL_MAP_UI_SETTINGS)
     val mapUiSettings = _mapUiSettings.asStateFlow()
@@ -284,7 +339,7 @@ class RecordViewModel(
         savedStateHandle[KEY_CAMERA_ZOOM] = position.zoom
         savedStateHandle[KEY_CAMERA_BEARING] = position.bearing
         savedStateHandle[KEY_CAMERA_TILT] = position.tilt
-        Log.v(LOG_TAG, "Camera position saved to state.")
+        Log.d(LOG_TAG, "Camera position saved to state.")
     }
 
     /**
@@ -301,91 +356,60 @@ class RecordViewModel(
      * Moves camera position when location is available, otherwise defaults to Jyväskylä.
      */
     fun setInitialLocation() {
-        // This function can only be called after the UI exists, so it's safe.
+        // If a trail has been selected, interpret it as equal to moving to the initial location.
+        // This is for the user actions if one is quick enough to search and select before we've done
+        // the initial camera movement.
+        if (_trailIsSelected.value) {
+            _hasMovedCameraToInitialLocation.value = true
+        }
+
+        // If we have already moved at the start up.
+        if (_hasMovedCameraToInitialLocation.value) {
+            return
+        }
+
+        // Start from Jyväskylä and adjust from there...
+        val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
+        cameraPositionState.position =
+            CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
+
         viewModelScope.launch {
-            // If a trail has been selected, interpret it as equal to moving to initial location.
-            if (_trailIsSelected.value) hasMovedCameraToInitialLocation = true
-            // If we have already moved at the start up.
-            if (hasMovedCameraToInitialLocation) return@launch
+            _hasMovedCameraToInitialLocation.value = true
 
-            // Start from Jyväskylä and adjust from there...
-            val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-            cameraPositionState.position =
-                CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
-
-            val firstLocation = try {
+            val userLocation: Location? = try {
                 withTimeout(7000) { // 7s timeout
-                    _isMapReady.first { it }
+                    _isMapReady.first { it } // Wait until the map is loaded
                     Log.d(LOG_TAG, "Map is ready. Waiting for first location...")
-                    LocationRepository.locations.first { it != null }
+                    //_currentLocation.first { it != null }
+                    locationClient.lastLocation.await()
                 }
             } catch (_: TimeoutCancellationException) {
                 Log.d(LOG_TAG, "Timed out waiting for first location.")
-                null
+                null // Timeout occurred, location is null
+            } catch (e: SecurityException) {
+                // Catch SecurityException if permissions are somehow revoked after the check.
+                Log.e(
+                    LOG_TAG,
+                    "Failed to get location due to security exception, default location used.",
+                    e
+                )
+                null // Permission denied, location is null
             }
 
-            if (firstLocation != null) {
-                val targetLatLng = LatLng(firstLocation.latitude, firstLocation.longitude)
+            if (userLocation != null) {
+                // Make location button active
+                _locationButtonState.update { it.copy(isLocationAvailable = true) }
+                val targetLatLng = LatLng(userLocation.latitude, userLocation.longitude)
                 setCameraPosition(targetLatLng, DEFAULT_ZOOM_LEVEL)
                 Log.i(LOG_TAG, "SUCCESS: Camera moved to initial user location.")
             } else {
-                setInitialLocationFallback() // Call the fallback
-            }
-            hasMovedCameraToInitialLocation = true
-        }
-    }
-
-
-    /**
-     * Fallback method for setting the camera position on startup.
-     */
-    internal fun setInitialLocationFallback() {
-        if (hasMovedCameraToInitialLocation) return // Already done
-
-        // Check if the position is (0,0) which means it was restored/reset by recompose etc.
-        if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
-            val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-
-            // Use coroutines in a ViewModel to prevent blocking.
-            viewModelScope.launch {
-                try {
-                    // await() is a suspending extension function for Task<T>
-                    val location = locationClient.lastLocation.await()
-                    if (location != null) {
-                        val targetLatLng = LatLng(location.latitude, location.longitude)
-                        hasMovedCameraToInitialLocation = true
-                        setCameraPosition(targetLatLng)
-                        Log.i(LOG_TAG, "SUCCESS: Camera moved via lastLocation fallback.")
-                    } else if (!hasMovedCameraToInitialLocation) {
-                        // If lastLocation is also null, default to Jyväskylä
-                        setCameraPosition(defaultLatLng, DEFAULT_ZOOM_LEVEL)
-                        Log.w(
-                            LOG_TAG,
-                            "lastLocation was also null. Defaulting to Jyväskylä."
-                        )
-                    }
-                } catch (e: SecurityException) {
-                    // Catch SecurityException if permissions are somehow revoked after the check.
-                    // For now, just set the default position
-                    Log.e(
-                        LOG_TAG,
-                        "Failed to get location due to security exception, default location used.",
-                        e
-                    )
-                    // Disable the location layer for GoogleMap().
-                    _mapProperties.value = _mapProperties.value.copy(
-                        isMyLocationEnabled = false
-                    )
-                    setCameraPosition(defaultLatLng, DEFAULT_ZOOM_LEVEL)
-                } catch (e: Exception) {
-                    // Handle other potential exceptions.
-                    // For now, just set the default position
-                    Log.e(LOG_TAG, "Error in getInitialLocation fallback.", e)
-                    setCameraPosition(defaultLatLng, DEFAULT_ZOOM_LEVEL)
-                } finally {
-                    // Mark as done regardless of success or failure to prevent conflicts.
-                    hasMovedCameraToInitialLocation = true
-                }
+                // FAILURE: We got no location (timeout, error, or null). Default to Jyväskylä.
+                // Start from Jyväskylä and adjust from there...
+                val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
+                cameraPositionState.position =
+                    CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
+                //setCameraPosition(defaultLatLng, DEFAULT_ZOOM_LEVEL)
+                Log.w(LOG_TAG, "FAILED: Initial location not found. Defaulting to Jyväskylä.")
             }
         }
     }
@@ -396,12 +420,13 @@ class RecordViewModel(
      *
      * @param cameraTarget The new target LatLng of the camera.
      */
-    fun onCameraPositionChanged(cameraTarget: LatLng) { // TODO: needs testing
-        val userLocation = LocationRepository.locations.value
+    fun onCameraPositionChanged(cameraTarget: LatLng) {
+        val userLocation = _currentLocation.value // Use the ViewModel's current location state
         val isCentered = if (userLocation != null) {
             val latDiff = abs(cameraTarget.latitude - userLocation.latitude)
             val lonDiff = abs(cameraTarget.longitude - userLocation.longitude)
-            latDiff < 0.00001 && lonDiff < 0.00001
+            // A small tolerance for floating point comparisons
+            latDiff < 0.0001 && lonDiff < 0.0001
         } else {
             false
         }
@@ -412,7 +437,6 @@ class RecordViewModel(
 
     /**
      * Animates the camera to a new position and zoom level.
-     * This is a suspending function and must be called from a coroutine.
      *
      * @param latLng The target geographical coordinates.
      * @param zoom The zoom level to animate to, defaults to previous value.
@@ -420,18 +444,12 @@ class RecordViewModel(
      */
     suspend fun setCameraPosition(
         latLng: LatLng,
-        zoom: Float = cameraPositionState.position.zoom,
-        durationMs: Int = 2000
+        zoom: Float = cameraPositionState.position.zoom, // TODO: DEFAULT_ZOOM_LEVEL or previous value?
+        durationMs: Int = 1000
     ) {
         // If the map isn't ready, do not attempt to create a CameraUpdate.
         if (!_isMapReady.value) {
             Log.w(LOG_TAG, "setCameraPosition called but map is not ready. Ignoring.")
-            return
-        }
-
-        // If user has searched before initial camera positioning was done and the camera is already moving.
-        if (!_trailIsSelected.value && cameraPositionState.isMoving) { // TODO: Check a race condition when user HAS selected a trail and the camera starts moving to initial location
-            Log.d(LOG_TAG, "setCameraPosition ignored: User's movement is in progress.")
             return
         }
 
@@ -443,24 +461,12 @@ class RecordViewModel(
                 .build()
             val cameraUpdate = CameraUpdateFactory.newCameraPosition(newPosition)
 
-            cameraPositionState.animate(
-                update = cameraUpdate,
-                durationMs = durationMs
-            )
-        } catch (e: NullPointerException) {
-            // Catch the specific "CameraUpdateFactory is not initialized" crash.
-            Log.e(
-                LOG_TAG,
-                "Caught NullPointerException in setCameraPosition. " +
-                        "This likely means the map was not fully ready for an animation. " +
-                        "The operation was safely ignored.",
-                e
-            )
-        } catch (e: CancellationException) {
-            Log.e(LOG_TAG, "Camera animation was cancelled.", e)
+            cameraPositionState.animate(cameraUpdate, durationMs)
+        } catch (_: CancellationException) {
+            Log.d(LOG_TAG, "Camera animation was cancelled by a new action.")
             // Current Github workaround for cancellation exception by catching and throwing an exception.
             // The app crashed if camera was moving and user gesture was done, or user pressed MyLocationButton repeatedly.
-            throw e
+            throw CancellationException("Camera animation cancelled")
         } catch (e: Exception) {
             // Catch any other unexpected exceptions during animation.
             Log.e(LOG_TAG, "Caught unexpected exception during camera animation.", e)
@@ -468,28 +474,55 @@ class RecordViewModel(
     }
 
     /**
-     * An event called when the user clicks the My Location button.
+     * An event called when the user clicks my location button.
      * It centers the camera on the user's current location.
      */
     fun onMyLocationButtonClick() {
-        // Reset the state so we can move back to the same (selected) trail's location
-        _hasMovedTrailSelection.value = false
 
-        // Prevents crashes if an animation is already running.
-        if (cameraAnimationJob != null && cameraAnimationJob?.isActive == true) {
-            Log.d(LOG_TAG, "onMyLocationButtonClick ignored: Animation already in progress.")
+        if (_locationButtonState.value.isPressed) {
+            Log.d(LOG_TAG, "onMyLocationButtonClick ignored: Action already in progress.")
             return
         }
 
-        if (!_trailIsSelected.value && cameraPositionState.isMoving) { // TODO: Check a race condition when user HAS selected a trail and the camera starts moving to initial location
-            Log.d(LOG_TAG, "onMyLocationButtonClick ignored: User gesture is in progress.")
-            return
+        if (cameraAnimationJob.isActive) {
+            cameraAnimationJob.cancel()
         }
 
         cameraAnimationJob = viewModelScope.launch {
-            LocationRepository.locations.value?.let { location ->
-                val userLatLng = LatLng(location.latitude, location.longitude)
-                setCameraPosition(latLng = userLatLng, zoom = DEFAULT_ZOOM_LEVEL, durationMs = 1000)
+            try {
+                // Set the button to pressed state
+                _locationButtonState.update { it.copy(isPressed = true) }
+
+                // Reset the state so we can move back to the same (selected) trail's location
+                _hasMovedTrailSelection.value = false
+
+                val location: Location? = locationClient.lastLocation.await()
+
+                if (location != null) {
+                    // Update the central location state
+                    _currentLocation.value = location
+                    // Update button state to show location is available
+                    _locationButtonState.update { it.copy(isLocationAvailable = true) }
+                    // Animate camera to the new location (interrupts movement to selected trail too)
+                    setCameraPosition(
+                        latLng = LatLng(location.latitude, location.longitude),
+                        zoom = DEFAULT_ZOOM_LEVEL
+                    )
+                } else {
+                    Log.w(LOG_TAG, "onMyLocationButtonClick: Failed to get current location.")
+                    // Optionally inform the user via a Toast or Snackbar
+                }
+            } catch (e: SecurityException) {
+                Log.e(LOG_TAG, "Location permission denied in onMyLocationButtonClick.", e)
+                _locationButtonState.update { it.copy(isLocationAvailable = false) }
+            } catch (_: CancellationException) {
+                // This will be caught if the user clicks the button again very quickly.
+                Log.d(LOG_TAG, "MyLocationButtonClick job was cancelled.")
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Error getting location in onMyLocationButtonClick.", e)
+            } finally {
+                // Always reset the pressed state, whether the job succeeded, failed, or was cancelled.
+                _locationButtonState.update { it.copy(isPressed = false) }
             }
         }
     }
@@ -509,6 +542,8 @@ class RecordViewModel(
      * This should be called when the user starts recording.
      */
     fun startRouteRecording() {
+        LocationUpdateService.startService(application) // Start background location service
+
         if (_recordingState.value.isRecording) return // Already running
 
         // Reset state for a new recording session
@@ -517,7 +552,7 @@ class RecordViewModel(
         // Start collecting location points
         recordingJob = viewModelScope.launch(Dispatchers.IO) {
             Log.d(LOG_TAG, "Starting route recording collection.")
-            LocationRepository.locations.collectLatest { location ->
+            _currentLocation.collectLatest { location ->
                 // Only process the location if recording is active and not paused.
                 if (location == null || !_recordingState.value.isRecording || _recordingState.value.isPaused) {
                     return@collectLatest
@@ -568,6 +603,7 @@ class RecordViewModel(
      * Stops the collection of location points and the timer, resets [RecordingState].
      */
     fun stopRouteRecording() {
+        LocationUpdateService.stopService(application) // Stop background location service
         recordingJob?.cancel()
         timerJob?.cancel()
         recordingJob = null

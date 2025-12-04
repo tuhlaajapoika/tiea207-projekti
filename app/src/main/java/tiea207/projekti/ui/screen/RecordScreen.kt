@@ -4,9 +4,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -20,14 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -37,10 +34,8 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -60,7 +55,6 @@ import kotlinx.coroutines.flow.debounce
 import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
-import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.MyLocationButton
 import tiea207.projekti.ui.components.SwipeMenuHandleHeight
@@ -70,6 +64,8 @@ import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 import kotlin.math.roundToInt
+
+private const val LOG_TAG = "RecordScreen"
 
 /**
  * Composable that displays the main UI content for Record screen.
@@ -85,10 +81,12 @@ internal fun RecordScreen(
         factory = ViewModelFactory
     )
 ) {
-    val context = LocalContext.current
+    // Context is by LocationUpdateService if we start the service at app start up
+    //val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
     val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
+    val hasMovedCameraToInitialLocation by viewModel.hasMovedCameraToInitialLocation.collectAsStateWithLifecycle()
 
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
 
@@ -105,7 +103,7 @@ internal fun RecordScreen(
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
-        onResult = viewModel::onPermissionResult // Directly pass the event handler
+        onResult = viewModel::onPermissionResult
     )
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -121,18 +119,39 @@ internal fun RecordScreen(
             }
     }
 
-    // This LaunchedEffect will control the lifecycle of the location service.
-    LaunchedEffect(permissionState.hasLocationPermission) {
-        if (permissionState.hasLocationPermission) {
-            viewModel.setInitialLocation()
-            // When permissions are granted, start the service to begin receiving location updates.
-            Log.d("RecordScreen", "Permissions granted. Starting LocationUpdateService.")
-            LocationUpdateService.startService(context) // Start background location service
-        } else {
-            // If permissions are revoked, stop the service.
-            Log.d("RecordScreen", "Permissions not granted. Stopping LocationUpdateService.")
-            LocationUpdateService.stopService(context) // Stop background location service
+    var triggerMyLocationClick by remember { mutableStateOf(false) }
+
+    // Trigger MyLocationButton's normal behaviour after system's permissions dialog (async call)
+    LaunchedEffect(permissionState.hasLocationPermission, triggerMyLocationClick) {
+        // This block runs whenever permissionState or triggerMyLocationClick changes.
+
+        if (permissionState.hasLocationPermission && triggerMyLocationClick) {
+            // If we have permission AND the button click triggered this, run the action.
+            Log.d(
+                LOG_TAG,
+                "Permission granted after click, executing onMyLocationButtonClick."
+            )
+            viewModel.onMyLocationButtonClick()
+
+            // Reset the trigger so this doesn't run again unintentionally.
+            triggerMyLocationClick = false
         }
+    }
+
+    // This LaunchedEffect will control the lifecycle of the location service.
+    LaunchedEffect(hasMovedCameraToInitialLocation) {
+        viewModel.setInitialLocation()
+//        if (permissionState.hasLocationPermission) {
+//            viewModel.setInitialLocation()
+//            // When permissions are granted, start the service to begin receiving location updates.
+//            //Log.d(LOG_TAG, "Permissions granted. Starting LocationUpdateService.")
+//            //LocationUpdateService.startService(context) // Start background location service
+//        } else {
+//            Log.d(LOG_TAG, "Permissions not granted, not setting initial location.")
+//            // If permissions are revoked, stop the service.
+//            //Log.d(LOG_TAG, "Permissions not granted. Stopping LocationUpdateService.")
+//            //LocationUpdateService.stopService(context) // Stop background location service
+//        }
     }
 
     // Padding calculations move buttons dynamically depending which UI elements are visible.
@@ -168,89 +187,74 @@ internal fun RecordScreen(
 
     // Draw UI based on the result of `permissionState.hasLocationPermission`
     Box(modifier = modifier) {
-        if (permissionState.hasLocationPermission) {
-            // PERMISSIONS GRANTED
-            GoogleMapView(
-                modifier = Modifier.fillMaxSize(),
-                viewModel = viewModel,
-                recordingState = recordingState,
-                cities = cities,
-                selectedTrail = selectedTrail,
-                focusManager = focusManager,
-                dynamicPadding = dynamicPadding
-            )
+        GoogleMapView(
+            modifier = Modifier.fillMaxSize(),
+            viewModel = viewModel,
+            recordingState = recordingState,
+            cities = cities,
+            selectedTrail = selectedTrail,
+            focusManager = focusManager,
+            dynamicPadding = dynamicPadding
+        )
 
-            MyLocationButton(
-                modifier = Modifier
-                    .padding(
-                        top = topPadding,
-                        end = 8.dp
-                    )
-                    .align(Alignment.TopEnd), // Position it at the top-right
-                locationState = locationButtonState,
-                onClick = viewModel::onMyLocationButtonClick
-            )
-
-            if (!recordingState.isRecording) {
-                // If not recording, show the simple "Start" button control.
-                RecordingControl(
-                    modifier = Modifier.padding(systemBarsInsets),
-                    viewModel
+        MyLocationButton(
+            modifier = Modifier
+                .padding(
+                    top = topPadding,
+                    end = 8.dp
                 )
-            } else {
-                MarkerControl(
-                    modifier = Modifier
-                        .padding(systemBarsInsets)
-                        .align(Alignment.BottomStart)
-                        // Moves the buttons together with SwipeUpMenu element calculating the offset
-                        // The negative sign is because offset moves down for positive Y.
-                        .offset {
-                            val staticOffset =
-                                systemBarsInsets.calculateBottomPadding() + SwipeMenuHandleHeight
-                            val dynamicOffset = swipeMenuOffset.toDp()
-                            val yOffset = -(staticOffset + dynamicOffset)
-                            IntOffset(x = 0, y = yOffset.toPx().roundToInt())
-                        },
-                    viewModel = viewModel,
-                    recordingState = recordingState
-                )
-                SwipeUpMenu(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-                        ),
-                    time = recordingState.time,
-                    distance = recordingState.totalDistance,
-                    onOffsetChanged = { newOffset ->
-                        swipeMenuOffset = newOffset // Update the offset state here
-                    }
-                )
-            }
-        } else {
-            // PERMISSIONS NOT GRANTED
-            Box {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Location permission is required to use the map.",
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                    Button(onClick = {
-                        val missingPermissions = viewModel.getMissingPermissions()
-                        if (missingPermissions.isNotEmpty()) {
-                            permissionLauncher.launch(missingPermissions)
-                        }
-                    }) {
-                        Text("Request Permissions")
-                    }
+                .align(Alignment.TopEnd), // Position it at the top-right
+            locationState = locationButtonState,
+            onClick = {
+                if (permissionState.hasLocationPermission) {
+                    // If permission is already granted, just call the ViewModel function.
+                    viewModel.onMyLocationButtonClick()
+                } else {
+                    triggerMyLocationClick = true
+                    // If permission is missing, launch the system dialog.
+                    val missingPermissions = viewModel.getMissingPermissions()
+                    permissionLauncher.launch(missingPermissions)
                 }
             }
+        )
+
+        if (!recordingState.isRecording) {
+            // If not recording, show the simple "Start" button control.
+            RecordingControl(
+                modifier = Modifier.padding(systemBarsInsets),
+                viewModel
+            )
+        } else {
+            MarkerControl(
+                modifier = Modifier
+                    .padding(systemBarsInsets)
+                    .align(Alignment.BottomStart)
+                    // Moves the buttons together with SwipeUpMenu element calculating the offset
+                    // The negative sign is because offset moves down for positive Y.
+                    .offset {
+                        val staticOffset =
+                            systemBarsInsets.calculateBottomPadding() + SwipeMenuHandleHeight
+                        val dynamicOffset = swipeMenuOffset.toDp()
+                        val yOffset = -(staticOffset + dynamicOffset)
+                        IntOffset(x = 0, y = yOffset.toPx().roundToInt())
+                    },
+                viewModel = viewModel,
+                recordingState = recordingState
+            )
+            SwipeUpMenu(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                    ),
+                time = recordingState.time,
+                distance = recordingState.totalDistance,
+                onOffsetChanged = { newOffset ->
+                    swipeMenuOffset = newOffset // Update the offset state here
+                }
+            )
         }
+
         // Show search bar only when not recording
         if (!recordingState.isRecording) {
             SearchBarCompose(
@@ -286,7 +290,6 @@ private fun GoogleMapView(
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
-    val hasMovedTrailSelection by viewModel.hasMovedTrailSelection.collectAsStateWithLifecycle(initialValue = false)
 
     val isRecording = recordingState.isRecording
     val allMarkers = recordingState.markers
@@ -317,14 +320,6 @@ private fun GoogleMapView(
                 }
             } ?: emptyList()
         }
-
-    // Take the first LatLng from features and move the camera.
-    // hasMovedTrailSelection state as a second key helps with trail's re-selection when selectedTrail hasn't changed.
-    LaunchedEffect(featuresLatLng, hasMovedTrailSelection) {
-        featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
-            viewModel.setCameraPosition(firstCoordinate)
-        }
-    }
 
     // Create list of LatLng objects of the current recording for Polylines.
     val routeLatLng: List<LatLng> = remember(allRoutePoints, isRecording) {
@@ -369,12 +364,6 @@ private fun GoogleMapView(
             }
         }
     }
-
-//    LaunchedEffect(Unit) {
-//        val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-//        cameraPositionState.position =
-//            CameraPosition.fromLatLngZoom(defaultLatLng, 16f)
-//    }
 
     GoogleMap(
         modifier = modifier.background(themeBackground),

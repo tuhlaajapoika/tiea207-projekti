@@ -39,7 +39,7 @@ fun MyLocationButton(
     Button(
         onClick = onClick,
         // The button should be disabled if location is not available.
-        enabled = locationState.isLocationAvailable,
+        enabled = !locationState.isPressed,
         modifier = modifier,
         content = {
             Icon(

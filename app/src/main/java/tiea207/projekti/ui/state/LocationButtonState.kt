@@ -8,6 +8,7 @@ package tiea207.projekti.ui.state
  * @property isLocationAvailable Whether the location is available.
  * @property isMyLocationEnabled Whether the location is enabled.
  * @property isMyLocationVisible Whether the location is visible.
+ * @property isPressed Whether the button is pressed (an action is in progress).
  */
 data class LocationButtonState(
     val isCenteredOnUser: Boolean = false,
@@ -15,5 +16,6 @@ data class LocationButtonState(
     val isFineLocation: Boolean = false,
     val isLocationAvailable: Boolean = false,
     val isMyLocationEnabled: Boolean = false,
-    val isMyLocationVisible: Boolean = false
+    val isMyLocationVisible: Boolean = false,
+    val isPressed: Boolean = false
 )

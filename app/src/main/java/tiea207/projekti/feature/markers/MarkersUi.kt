@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 
@@ -77,7 +78,7 @@ fun RecordingControl(modifier: Modifier, viewModel: RecordViewModel) {
                             "RecordingControl",
                             "Starting recording state."
                         )
-                        startRecording(viewModel, context)
+                        startRecording(viewModel)
                     } else {
                         // Permissions not granted: request the missing permissions
                         Log.d("RecordingControl", "Permissions missing. Launching request.")
@@ -99,8 +100,6 @@ fun MarkerControl(
     viewModel: RecordViewModel,
     recordingState: RecordingState
 ) {
-
-    val context = LocalContext.current
 
     // From the refactored recording logic and state
     val allMarkers = recordingState.markers
@@ -466,7 +465,7 @@ fun MarkerControl(
                                         markers = allMarkers
                                     )
                                     viewModel.addRoute(route)
-                                    stopRecording(viewModel, context)
+                                    stopRecording(viewModel)
                                 }
                             }
                         ) { Text("Tallenna", maxLines = 1) }
@@ -476,7 +475,7 @@ fun MarkerControl(
                         Button( // Stops recording and doesn't save the route.
                             modifier = Modifier.weight(0.33f),
                             onClick = {
-                                stopRecording(viewModel, context, saveRoute = false)
+                                stopRecording(viewModel, saveRoute = false)
                             }
                         ) { Icon(Icons.Default.Delete, contentDescription = "Poista tallennus") }
                     }
@@ -496,21 +495,17 @@ fun MarkerControl(
 /**
  * A helper function for start recording logic.
  * @param viewModel The ViewModel instance.
- * @param context The application context.
  */
-private fun startRecording(viewModel: RecordViewModel, context: Context) {
-    //LocationUpdateService.startService(context) // Start background location service
+private fun startRecording(viewModel: RecordViewModel) {
     viewModel.startRouteRecording()
 }
 
 /**
  * A helper function for stop recording logic.
  * @param viewModel The ViewModel instance.
- * @param context The application context.
  * @param saveRoute Flag indicating if the route should be saved, defaults to true.
  */
-private fun stopRecording(viewModel: RecordViewModel, context: Context, saveRoute: Boolean = true) {
-    //LocationUpdateService.stopService(context) // Stop background location service
+private fun stopRecording(viewModel: RecordViewModel, saveRoute: Boolean = true) {
     viewModel.stopRouteRecording()
     if (!saveRoute) {
         viewModel.resetRecordingState()
