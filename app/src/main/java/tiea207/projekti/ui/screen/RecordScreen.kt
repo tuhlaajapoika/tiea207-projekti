@@ -286,6 +286,7 @@ private fun GoogleMapView(
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
+    val hasMovedTrailSelection by viewModel.hasMovedTrailSelection.collectAsStateWithLifecycle(initialValue = false)
 
     val isRecording = recordingState.isRecording
     val allMarkers = recordingState.markers
@@ -318,8 +319,8 @@ private fun GoogleMapView(
         }
 
     // Take the first LatLng from features and move the camera.
-    // Adding selectedTrail?.id as key here blocks camera from moving back to the same trail
-    LaunchedEffect(featuresLatLng, selectedTrail) {
+    // hasMovedTrailSelection state as a second key helps with trail's re-selection when selectedTrail hasn't changed.
+    LaunchedEffect(featuresLatLng, hasMovedTrailSelection) {
         featuresLatLng.firstOrNull()?.firstOrNull()?.let { firstCoordinate ->
             viewModel.setCameraPosition(firstCoordinate)
         }
