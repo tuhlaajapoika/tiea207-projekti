@@ -90,7 +90,7 @@ class LocationUpdateService : Service() {
         fusedClient = LocationServices.getFusedLocationProviderClient(this)
 
         locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L) // 5000L
-            // TODO: Check if these values are good
+            // TODO: Check if these values are good, currently using defaults
             //.setMinUpdateDistanceMeters(1f) // 5f
             //.setMinUpdateIntervalMillis(1000L) // 2000L
             .build()

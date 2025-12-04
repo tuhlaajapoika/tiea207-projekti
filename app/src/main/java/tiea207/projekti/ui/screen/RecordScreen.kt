@@ -86,7 +86,8 @@ internal fun RecordScreen(
     val focusManager = LocalFocusManager.current
 
     val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
-    val hasMovedCameraToInitialLocation by viewModel.hasMovedCameraToInitialLocation.collectAsStateWithLifecycle()
+    // Initial camera movement
+    val isCameraInitDone by viewModel.hasMovedCameraToInitialLocation.collectAsStateWithLifecycle()
 
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
 
@@ -134,24 +135,13 @@ internal fun RecordScreen(
             viewModel.onMyLocationButtonClick()
 
             // Reset the trigger so this doesn't run again unintentionally.
-            triggerMyLocationClick = false
+            triggerMyLocationClick = false // Ignore linter
         }
     }
 
-    // This LaunchedEffect will control the lifecycle of the location service.
-    LaunchedEffect(hasMovedCameraToInitialLocation) {
+    //
+    LaunchedEffect(isCameraInitDone) {
         viewModel.setInitialLocation()
-//        if (permissionState.hasLocationPermission) {
-//            viewModel.setInitialLocation()
-//            // When permissions are granted, start the service to begin receiving location updates.
-//            //Log.d(LOG_TAG, "Permissions granted. Starting LocationUpdateService.")
-//            //LocationUpdateService.startService(context) // Start background location service
-//        } else {
-//            Log.d(LOG_TAG, "Permissions not granted, not setting initial location.")
-//            // If permissions are revoked, stop the service.
-//            //Log.d(LOG_TAG, "Permissions not granted. Stopping LocationUpdateService.")
-//            //LocationUpdateService.stopService(context) // Stop background location service
-//        }
     }
 
     // Padding calculations move buttons dynamically depending which UI elements are visible.
@@ -260,13 +250,15 @@ internal fun RecordScreen(
             SearchBarCompose(
                 modifier = Modifier,
                 queryFieldModifier = Modifier.onSizeChanged { newSize ->
-                    searchBarHeight = newSize.height
+                    searchBarHeight = newSize.height // Ignore linter, this is used for dynamic padding,
                 },
                 query = searchQuery,
                 cities = cities,
                 filteredResults = filteredTrails,
                 onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
                 onTrailSelected = viewModel::onTrailSelected,
+                onSearch = viewModel::onSearch,
+                onFocusChanged = viewModel::onSearchFocusChanged,
                 placeholder = "Hae reittiä..."
             )
         }
@@ -337,9 +329,14 @@ private fun GoogleMapView(
 
     // GoogleMap specific --------------------------------------------------------------------------
 
-    LaunchedEffect(cameraPositionState.position.target) {
-        // Call the ViewModel function with the new camera target.
-        viewModel.onCameraPositionChanged(cameraPositionState.position.target)
+    LaunchedEffect(cameraPositionState.isMoving) {
+        // This block will run whenever the 'isMoving' state changes.
+
+        if (!cameraPositionState.isMoving) {
+            // If the camera has stopped moving, call the ViewModel function
+            // with the final, resting position.
+            viewModel.onCameraPositionChanged(cameraPositionState.position.target)
+        }
     }
 
     /*
@@ -387,6 +384,9 @@ private fun GoogleMapView(
             bottom = dynamicPadding.calculateBottomPadding()
         )
     ) {
+        // Only for the selected trail marker for now.
+        val selectedMarkerState = remember { MarkerState() }
+
         // Build Polyline segments from all the trail's features and their coordinates
         if (featuresLatLng.isNotEmpty()) {
             featuresLatLng.forEach { coordinates ->
@@ -402,6 +402,8 @@ private fun GoogleMapView(
 
         // Take the first LatLng from features and set the marker
         featuresLatLng.firstOrNull()?.firstOrNull()?.let { markerPosition ->
+            selectedMarkerState.position = markerPosition
+
             val snippet = remember(selectedTrail?.id) {
                 buildString {
                     append(selectedTrail?.location?.address ?: "Tuntematon osoite")
@@ -416,10 +418,20 @@ private fun GoogleMapView(
                 }
             }
             Marker(
-                state = MarkerState(position = markerPosition),
+                state = selectedMarkerState,
                 title = selectedTrail?.name,
                 snippet = snippet
             )
+        }
+
+        LaunchedEffect(selectedTrail) {
+            // Check that a trail is actually selected and the marker has a valid position
+            if (selectedTrail != null && selectedMarkerState.position.latitude != 0.0) {
+                selectedMarkerState.showInfoWindow()
+            } else {
+                // If no trail is selected, hide any existing info window.
+                selectedMarkerState.hideInfoWindow()
+            }
         }
 
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================

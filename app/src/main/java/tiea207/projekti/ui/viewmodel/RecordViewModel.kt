@@ -7,9 +7,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.CameraMoveStartedReason
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapType
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -54,7 +57,6 @@ import tiea207.projekti.ui.state.LocationButtonState
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.util.toFormattedTimeString
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.abs
 
 private const val LOG_TAG = "RecordViewModel"
 private const val DEFAULT_ZOOM_LEVEL = 15f
@@ -150,6 +152,8 @@ class RecordViewModel(
     private val _selectedTrail = MutableStateFlow<Trail?>(null)
     val selectedTrail: StateFlow<Trail?> = _selectedTrail.asStateFlow()
 
+    private val _isSearchFocused = MutableStateFlow(false)
+
     // UI dropdown menu reacts to trail selection
     private val _trailIsSelected = MutableStateFlow(false)
 
@@ -159,25 +163,64 @@ class RecordViewModel(
 
     // Using SQL queries enable better filtering and performance.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    val searchedTrails: StateFlow<List<Trail>> = _searchQuery
-        .debounce(200)
-        .flatMapLatest { query ->
-            if (query.length < 2 || _trailIsSelected.value) {
-                flowOf(emptyList())
-            } else {
-                flow {
-                    // Combine DAO results and emit as a single flow (do not run emit in parallel, see .emit docs)
-                    val lipasResults = lipasTrailDao.getAllMatchingQuery(query)
-                    val localResults = localTrailDao.getAllMatchingQuery(query)
-                    emit(lipasResults + localResults)
-                }.flowOn(Dispatchers.IO) // Run DAOs in IO dispatcher to avoid blocking the main thread
-            }
+    val searchedTrails: StateFlow<List<Trail>> =
+        _searchQuery.combine(_isSearchFocused) { query, isFocused ->
+            Pair(query, isFocused)
         }
-        .stateIn( // Used for expensive operations
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
+            .debounce(200)
+            .flatMapLatest { (query, isFocused) ->
+                if (!isFocused || query.length < 2 || _trailIsSelected.value) {
+                    flowOf(emptyList())
+                } else {
+                    flow {
+                        // Combine DAO results and emit as a single flow (do not run emit in parallel, see .emit docs)
+                        val lipasResults = lipasTrailDao.getAllMatchingQuery(query)
+                        val localResults = localTrailDao.getAllMatchingQuery(query)
+                        emit(lipasResults + localResults)
+                    }.flowOn(Dispatchers.IO) // Run DAOs in IO dispatcher to avoid blocking the main thread
+                }
+            }
+            .stateIn( // Used for expensive operations
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
+
+    /**
+     * Called by the UI when the search bar's focus state changes.
+     * @param isFocused True if the search bar is now focused.
+     */
+    fun onSearchFocusChanged(isFocused: Boolean) {
+        _isSearchFocused.value = isFocused
+        // If the user focuses the search bar, we should allow a new search.
+        if (isFocused) {
+            _trailIsSelected.value = false
+        }
+    }
+
+    /**
+     * Called when the user triggers a search action (e.g. by pressing Enter).
+     * If there is exactly one search result, it selects that trail automatically.
+     * TODO: select all trails listed, draw all Polylines and Markers?
+     *
+     * @param query The current search query.
+     */
+    fun onSearch(query: String) {
+        val currentResults = searchedTrails.value
+        if (currentResults.size == 1) {
+            _trailIsSelected.value = false
+            _hasMovedTrailSelection.value = false
+            // If there's only one result, select it automatically.
+            onTrailSelected(currentResults.first())
+        } else {
+            _isSearchFocused.value = false
+        }
+        // If there are 0 or >1 results, do nothing and let the user pick from the dropdown.
+        Log.d(
+            LOG_TAG,
+            "Search triggered for query: '$query'. Found ${currentResults.size} results."
         )
+    }
 
     /**
      * Called when the user changes the search query.
@@ -374,18 +417,20 @@ class RecordViewModel(
             CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
 
         viewModelScope.launch {
-            _hasMovedCameraToInitialLocation.value = true
 
             val userLocation: Location? = try {
                 withTimeout(7000) { // 7s timeout
                     _isMapReady.first { it } // Wait until the map is loaded
-                    Log.d(LOG_TAG, "Map is ready. Waiting for first location...")
+                    Log.d(LOG_TAG, "Map is ready. Attempting to get fresh location...")
                     //_currentLocation.first { it != null }
-                    locationClient.lastLocation.await()
+                    locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
                 }
             } catch (_: TimeoutCancellationException) {
-                Log.d(LOG_TAG, "Timed out waiting for first location.")
-                null // Timeout occurred, location is null
+                Log.w(
+                    LOG_TAG,
+                    "Timed out getting fresh location. Falling back to last known location."
+                )
+                locationClient.lastLocation.await()
             } catch (e: SecurityException) {
                 // Catch SecurityException if permissions are somehow revoked after the check.
                 Log.e(
@@ -396,19 +441,29 @@ class RecordViewModel(
                 null // Permission denied, location is null
             }
 
+            // If user makes a gesture, update states and return.
+            if (_hasMovedCameraToInitialLocation.value) {
+                Log.d(
+                    LOG_TAG,
+                    "User gesture occurred during location fetch. Ignore initial camera position."
+                )
+                if (permissionManager.permissionState.value.hasLocationPermission) {
+                    _locationButtonState.update { it.copy(isLocationAvailable = true) }
+                }
+                return@launch
+            }
+
             if (userLocation != null) {
                 // Make location button active
-                _locationButtonState.update { it.copy(isLocationAvailable = true) }
+                _locationButtonState.update {
+                    it.copy(isLocationAvailable = true, isCenteredOnUser = true)
+                }
                 val targetLatLng = LatLng(userLocation.latitude, userLocation.longitude)
                 setCameraPosition(targetLatLng, DEFAULT_ZOOM_LEVEL)
+                _hasMovedCameraToInitialLocation.value = true
                 Log.i(LOG_TAG, "SUCCESS: Camera moved to initial user location.")
             } else {
-                // FAILURE: We got no location (timeout, error, or null). Default to Jyväskylä.
-                // Start from Jyväskylä and adjust from there...
-                val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
-                cameraPositionState.position =
-                    CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
-                //setCameraPosition(defaultLatLng, DEFAULT_ZOOM_LEVEL)
+                _hasMovedCameraToInitialLocation.value = true
                 Log.w(LOG_TAG, "FAILED: Initial location not found. Defaulting to Jyväskylä.")
             }
         }
@@ -421,19 +476,35 @@ class RecordViewModel(
      * @param cameraTarget The new target LatLng of the camera.
      */
     fun onCameraPositionChanged(cameraTarget: LatLng) {
-        val userLocation = _currentLocation.value // Use the ViewModel's current location state
-        val isCentered = if (userLocation != null) {
-            val latDiff = abs(cameraTarget.latitude - userLocation.latitude)
-            val lonDiff = abs(cameraTarget.longitude - userLocation.longitude)
-            // A small tolerance for floating point comparisons
-            latDiff < 0.0001 && lonDiff < 0.0001
-        } else {
-            false
+        // Parameter [cameraTarget] was originally used for calculating the difference of distance to user location
+        // which ended up being too buggy (commented out section).
+
+        // A user gesture always breaks the "following" and "centered" state.
+        if (cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE) {
+            Log.d(LOG_TAG, "User gesture occurred. Resetting following state.")
+            _locationButtonState.update {
+                it.copy(isCenteredOnUser = false, isFollowing = false)
+            }
+            // User gesture, ignore skip the initial camera movement from now on.
+            if (!_hasMovedCameraToInitialLocation.value) {
+                _hasMovedCameraToInitialLocation.value = true
+            }
         }
-        _locationButtonState.update { it.copy(isCenteredOnUser = isCentered) }
+
+//        // Reason for commenting out: race condition after initial camera movement
+//        val userLocation = _currentLocation.value
+//        val isCentered = if (userLocation != null) {
+//            val latDiff = abs(cameraTarget.latitude - userLocation.latitude)
+//            val lonDiff = abs(cameraTarget.longitude - userLocation.longitude)
+//            // A small tolerance for floating point comparisons
+//            latDiff < 0.0001 && lonDiff < 0.0001
+//        } else {
+//            false
+//        }
+//        _locationButtonState.update { it.copy(isCenteredOnUser = isCentered) }
     }
 
-    // TODO: Maps .animate(CameraUpdateFactory.zoomIn())
+    // TODO: Maps .animate(CameraUpdateFactory.zoomIn()) for zoom in/out buttons
 
     /**
      * Animates the camera to a new position and zoom level.
@@ -484,6 +555,7 @@ class RecordViewModel(
             return
         }
 
+        // Interrupt any other animations in progress.
         if (cameraAnimationJob.isActive) {
             cameraAnimationJob.cancel()
         }
@@ -491,7 +563,8 @@ class RecordViewModel(
         cameraAnimationJob = viewModelScope.launch {
             try {
                 // Set the button to pressed state
-                _locationButtonState.update { it.copy(isPressed = true) }
+                //_locationButtonState.update { it.copy(isPressed = true) }
+                _locationButtonState.update { it.copy(isPressed = true, isFollowing = true) }
 
                 // Reset the state so we can move back to the same (selected) trail's location
                 _hasMovedTrailSelection.value = false
@@ -503,11 +576,13 @@ class RecordViewModel(
                     _currentLocation.value = location
                     // Update button state to show location is available
                     _locationButtonState.update { it.copy(isLocationAvailable = true) }
-                    // Animate camera to the new location (interrupts movement to selected trail too)
+                    // Move the camera to the user's location with a default zoom level if user has zoomed out
+                    val zoomLevel = maxOf(DEFAULT_ZOOM_LEVEL, cameraPositionState.position.zoom)
                     setCameraPosition(
                         latLng = LatLng(location.latitude, location.longitude),
-                        zoom = DEFAULT_ZOOM_LEVEL
+                        zoom = zoomLevel
                     )
+                    _locationButtonState.update { it.copy(isCenteredOnUser = true) }
                 } else {
                     Log.w(LOG_TAG, "onMyLocationButtonClick: Failed to get current location.")
                     // Optionally inform the user via a Toast or Snackbar
@@ -549,6 +624,9 @@ class RecordViewModel(
         // Reset state for a new recording session
         _recordingState.value = RecordingState(isRecording = true, isPaused = false)
 
+        // Set move back to user's location once.
+        _locationButtonState.update { it.copy(isCenteredOnUser = true, isFollowing = true) }
+
         // Start collecting location points
         recordingJob = viewModelScope.launch(Dispatchers.IO) {
             Log.d(LOG_TAG, "Starting route recording collection.")
@@ -556,6 +634,17 @@ class RecordViewModel(
                 // Only process the location if recording is active and not paused.
                 if (location == null || !_recordingState.value.isRecording || _recordingState.value.isPaused) {
                     return@collectLatest
+                }
+
+                // Launch a new coroutine in the main dispatcher to handle UI (camera).
+                viewModelScope.launch {
+                    // Only move the camera if "follow mode" is active.
+                    if (_locationButtonState.value.isFollowing) {
+                        setCameraPosition(
+                            latLng = LatLng(location.latitude, location.longitude),
+                            zoom = cameraPositionState.position.zoom // Keep the current zoom level
+                        )
+                    }
                 }
 
                 val newPoint = Coordinates(location.latitude, location.longitude)

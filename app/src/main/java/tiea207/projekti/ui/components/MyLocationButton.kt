@@ -3,7 +3,7 @@ package tiea207.projekti.ui.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationDisabled
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.LocationSearching
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -27,7 +27,7 @@ fun MyLocationButton(
     val icon = when {
         !locationState.isLocationAvailable -> Icons.Default.LocationDisabled
         locationState.isCenteredOnUser -> Icons.Default.MyLocation // Filled icon when centered
-        else -> Icons.Outlined.MyLocation // Outlined icon when not centered
+        else -> Icons.Outlined.LocationSearching // Outlined icon when not centered
     }
 
     val contentDescription = when {
