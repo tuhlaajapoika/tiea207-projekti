@@ -50,6 +50,7 @@ import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.services.trails.LipasTrail
+import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao

@@ -69,6 +69,7 @@ import tiea207.projekti.ui.viewmodel.SharedViewModel
 import kotlin.math.roundToInt
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 import kotlin.collections.forEach
+import kotlin.collections.forEach
 
 private const val LOG_TAG = "RecordScreen"
 
@@ -398,6 +399,7 @@ private fun GoogleMapView(
             viewModel.onUserGesture()
         }
     }
+    val lipasTrails by viewModel.allTrails.collectAsStateWithLifecycle()
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -526,6 +528,22 @@ private fun GoogleMapView(
         }
     }
 }
+private fun getAllMarkers(trails: List<Trail>): List<LatLng> {
+    return trails.mapNotNull { trail ->
+        val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
+            ?.geometry?.coordinates?.firstOrNull()
+
+        val longitude = startCoordinate?.getOrNull(0)
+        val latitude = startCoordinate?.getOrNull(1)
+
+        if (latitude != null && longitude != null) {
+            LatLng(latitude, longitude)
+        } else {
+            null
+        }
+    }
+}
+
 private fun getAllMarkers(trails: List<Trail>): List<LatLng> {
     return trails.mapNotNull { trail ->
         val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
