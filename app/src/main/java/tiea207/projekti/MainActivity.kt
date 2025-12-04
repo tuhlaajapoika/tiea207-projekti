@@ -18,9 +18,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Start foreground location update service on app launch
-        LocationUpdateService.startService(this)
-
         setContent {
             ProjektiTheme {
                 val appState = rememberPolkuAppState()

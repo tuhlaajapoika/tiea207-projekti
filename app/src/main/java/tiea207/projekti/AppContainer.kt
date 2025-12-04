@@ -11,6 +11,7 @@ import tiea207.projekti.services.trails.LocalTrailDao
  */
 interface AppContainer {
     val locationClient: FusedLocationProviderClient
+    val permissionManager: PermissionManager
     val db: AppDatabase
     val cityDao: CityDao
     val lipasTrailDao: LipasTrailDao

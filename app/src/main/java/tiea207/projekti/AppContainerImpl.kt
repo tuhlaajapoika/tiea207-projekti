@@ -22,6 +22,7 @@ private const val DB_INIT_LOG_TAG = "DB_INIT"
  *
  * Provides access to FusedLocationProviderClient and database instance which live
  * through the whole application process.
+ * @param context The application context.
  */
 class AppContainerImpl(private val context: Context) : AppContainer {
 
@@ -30,6 +31,13 @@ class AppContainerImpl(private val context: Context) : AppContainer {
      */
     override val locationClient: FusedLocationProviderClient by lazy {
         LocationServices.getFusedLocationProviderClient(context)
+    }
+
+    /**
+     * Provides an instance of the PermissionManager.
+     */
+    override val permissionManager: PermissionManager by lazy {
+        PermissionManager(context)
     }
 
     /**
