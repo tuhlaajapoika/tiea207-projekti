@@ -151,6 +151,10 @@ class RecordViewModel(
     // UI dropdown menu reacts to trail selection
     private val _trailIsSelected = MutableStateFlow(false)
 
+    // Helps as a state when selecting the same trail again
+    private val _hasMovedTrailSelection = MutableStateFlow(false)
+    val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
+
     // Using SQL queries enable better filtering and performance.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     val searchedTrails: StateFlow<List<Trail>> = _searchQuery
@@ -196,6 +200,7 @@ class RecordViewModel(
         // Also update the query to show the selected trail's name
         _searchQuery.value = trail.name ?: ""
         _trailIsSelected.value = true
+        _hasMovedTrailSelection.value = true
     }
 
     /**
@@ -204,6 +209,7 @@ class RecordViewModel(
     private fun resetTrailSelection() {
         _selectedTrail.value = null
         _trailIsSelected.value = false
+        _hasMovedTrailSelection.value = false
     }
 
     // Google Maps section -------------------------------------------------------------------------
@@ -297,7 +303,9 @@ class RecordViewModel(
     fun setInitialLocation() {
         // This function can only be called after the UI exists, so it's safe.
         viewModelScope.launch {
-            // This is the exact same logic from your old init block, now moved here.
+            // If a trail has been selected, interpret it as equal to moving to initial location.
+            if (_trailIsSelected.value) hasMovedCameraToInitialLocation = true
+            // If we have already moved at the start up.
             if (hasMovedCameraToInitialLocation) return@launch
 
             // Start from Jyväskylä and adjust from there...
@@ -422,7 +430,7 @@ class RecordViewModel(
         }
 
         // If user has searched before initial camera positioning was done and the camera is already moving.
-        if (cameraPositionState.isMoving) {
+        if (!_trailIsSelected.value && cameraPositionState.isMoving) { // TODO: Check a race condition when user HAS selected a trail and the camera starts moving to initial location
             Log.d(LOG_TAG, "setCameraPosition ignored: User's movement is in progress.")
             return
         }
@@ -464,13 +472,16 @@ class RecordViewModel(
      * It centers the camera on the user's current location.
      */
     fun onMyLocationButtonClick() {
+        // Reset the state so we can move back to the same (selected) trail's location
+        _hasMovedTrailSelection.value = false
+
         // Prevents crashes if an animation is already running.
         if (cameraAnimationJob != null && cameraAnimationJob?.isActive == true) {
             Log.d(LOG_TAG, "onMyLocationButtonClick ignored: Animation already in progress.")
             return
         }
 
-        if (cameraPositionState.isMoving) { // TODO: is this obsolete?
+        if (!_trailIsSelected.value && cameraPositionState.isMoving) { // TODO: Check a race condition when user HAS selected a trail and the camera starts moving to initial location
             Log.d(LOG_TAG, "onMyLocationButtonClick ignored: User gesture is in progress.")
             return
         }
