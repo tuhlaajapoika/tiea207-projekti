@@ -49,6 +49,7 @@ import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
+import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
@@ -91,6 +92,15 @@ class RecordViewModel(
     // Uses LocationUpdateService to get the current location even when app is out of focus
     private val _currentLocation = MutableStateFlow<Location?>(null)
 
+    // These are now the "source of truth" flows from the database
+    val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
+//    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
+    val allTrails: StateFlow<List<Trail>> = databaseLipasTrailsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
 

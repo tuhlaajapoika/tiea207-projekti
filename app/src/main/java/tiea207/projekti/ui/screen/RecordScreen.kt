@@ -67,6 +67,8 @@ import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import kotlin.math.roundToInt
+import tiea207.projekti.ui.viewmodel.ViewModelFactory
+import kotlin.collections.forEach
 
 private const val LOG_TAG = "RecordScreen"
 
@@ -341,6 +343,7 @@ private fun GoogleMapView(
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
+    val lipasTrails by viewModel.allTrails.collectAsStateWithLifecycle()
 
     val isRecording = recordingState.isRecording
     val allMarkers = recordingState.markers
@@ -419,6 +422,8 @@ private fun GoogleMapView(
             }
         }
     }
+
+    val markersLatLng: List<LatLng> = getAllMarkers(lipasTrails)
 
     GoogleMap(
         modifier = modifier.background(themeBackground),
@@ -518,6 +523,21 @@ private fun GoogleMapView(
                     width = 10f
                 )
             }
+        }
+    }
+}
+private fun getAllMarkers(trails: List<Trail>): List<LatLng> {
+    return trails.mapNotNull { trail ->
+        val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
+            ?.geometry?.coordinates?.firstOrNull()
+
+        val longitude = startCoordinate?.getOrNull(0)
+        val latitude = startCoordinate?.getOrNull(1)
+
+        if (latitude != null && longitude != null) {
+            LatLng(latitude, longitude)
+        } else {
+            null
         }
     }
 }
