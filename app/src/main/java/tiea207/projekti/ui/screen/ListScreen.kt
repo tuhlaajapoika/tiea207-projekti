@@ -17,16 +17,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.components.navigation.TopLevelDestination
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
-import tiea207.projekti.ui.viewmodel.ViewModelFactory
 import tiea207.projekti.utils.SortKeys
 
 /**
@@ -58,7 +55,6 @@ internal fun ListScreen(
         SearchBox(
             query = query,
             onQueryChanged = {},
-            viewModel = viewModel,
             showOnlyFavourites = showOnlyFavourites,
             toggleFavourites = { showOnlyFavourites = it })
 

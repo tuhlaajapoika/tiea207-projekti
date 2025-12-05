@@ -62,7 +62,7 @@ internal fun LocalTrails(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
-        SearchBox(query = query, onQueryChanged = {}, viewModel = viewModel)
+        SearchBox(query = query, onQueryChanged = {})
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 

@@ -11,6 +11,7 @@ import tiea207.projekti.ui.screen.ListScreen
 import tiea207.projekti.ui.screen.LocalTrails
 import tiea207.projekti.ui.screen.RecordScreen
 import tiea207.projekti.ui.viewmodel.SharedViewModel
+import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
  * Provides the navigation graph for the main application screens.
@@ -54,13 +55,19 @@ fun PolkuNavHost(
 
                     TopLevelDestination.RECORD -> RecordScreen(
                         modifier = modifier,
-                        sharedViewModel = sharedViewModel
+                        sharedViewModel = sharedViewModel,
+                        viewModel = viewModel(
+                            factory = ViewModelFactory
+                        )
                     )
 
                     TopLevelDestination.TRAIL_LIST -> ListScreen(
                         modifier = modifier,
                         navigateToScreen = appState::navigateToTopLevelDestination,
-                        sharedViewModel = sharedViewModel
+                        sharedViewModel = sharedViewModel,
+                        viewModel = viewModel(
+                            factory = ViewModelFactory
+                        )
                     )
                 }
             }

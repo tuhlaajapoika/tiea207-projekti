@@ -6,15 +6,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 @Composable
 fun SearchBox(
     query: String,
     onQueryChanged: () -> Unit,
     showOnlyFavourites: Boolean = false,
-    toggleFavourites: (value: Boolean) -> Unit = {},
-    viewModel: TrailsListViewModel
+    toggleFavourites: (value: Boolean) -> Unit = {}
 ) {
     // Search bar at the top (was previously in a separate Box that got overlapped)
     Box(
@@ -24,14 +22,14 @@ fun SearchBox(
     ) {
         SearchBarCompose(
             query = query,
-            hasMovedCamera = false,
-            revertCamera = {},
             cities = emptyList(),
             filteredResults = emptyList(),
             onQueryChanged = { onQueryChanged() },
             onTrailSelected = {},
             placeholder = "Hae reittiä...",
-            enableDropdown = false
+            enableDropdown = false,
+            onSearch = {},
+            onFocusChanged = {}
         )
     }
 

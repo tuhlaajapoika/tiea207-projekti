@@ -42,7 +42,6 @@ fun PolkuApp(
                 // Prevents screens inside PolkuNavHost from also adding padding for the NavBar if they use insets themselves.
                 .consumeWindowInsets(contentPadding),
             appState,
-            recordViewModel = recordViewModel,
             startDestination = startDestination
         )
     }

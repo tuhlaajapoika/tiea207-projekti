@@ -53,8 +53,6 @@ import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
-import kotlin.Long
-import kotlin.String
 import tiea207.projekti.ui.state.LocationButtonState
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.util.toFormattedTimeString
@@ -307,27 +305,27 @@ class RecordViewModel(
         if (cameraAnimationJob.isActive) {
             cameraAnimationJob.cancel()
         }
-    //private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
-    private val _allRoutes = MutableStateFlow<List<Route>>(
-        listOf(
-            Route(
-                name = "Testireitti: Jyväskylän Rantaraitti",
-                description = "Kiva iltalenkki",
-                length = 2.0,
-                coordinates = listOf(Coordinates(62.24, 25.75)),
-                markers = listOf(
-                    Marker(
-                        coordinates = Coordinates(62.24, 25.75),
-                        name = "kukka",
-                        description = "kaunis kukka",
-                        id = 1L
+        //private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
+        val _allRoutes = MutableStateFlow<List<Route>>(
+            listOf(
+                Route(
+                    name = "Testireitti: Jyväskylän Rantaraitti",
+                    description = "Kiva iltalenkki",
+                    distance = 2.0,
+                    coordinates = listOf(Coordinates(62.24, 25.75)),
+                    markers = listOf(
+                        Marker(
+                            coordinates = Coordinates(62.24, 25.75),
+                            name = "kukka",
+                            description = "kaunis kukka",
+                            id = 1L
+                        )
                     )
                 )
             )
         )
-    )
 
-    val allRoutes = _allRoutes.asStateFlow()
+        val allRoutes = _allRoutes.asStateFlow()
 
         cameraAnimationJob = viewModelScope.launch {
             try {

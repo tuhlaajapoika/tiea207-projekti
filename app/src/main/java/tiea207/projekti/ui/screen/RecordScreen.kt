@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -264,21 +266,33 @@ internal fun RecordScreen(
 
         // Show search bar only when not recording
         if (!recordingState.isRecording) {
-            SearchBarCompose(
-                modifier = Modifier,
-                queryFieldModifier = Modifier.onSizeChanged { newSize ->
-                    // Ignore linter, this is used for dynamic padding,
-                    searchBarHeight = newSize.height
-                },
-                query = searchQuery,
-                cities = cities,
-                filteredResults = filteredTrails,
-                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
-                onTrailSelected = viewModel::onTrailSelected,
-                onSearch = viewModel::onSearch,
-                onFocusChanged = viewModel::onSearchFocusChanged,
-                placeholder = "Hae reittiä..."
-            )
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                ) {
+                    SearchBarCompose(
+                        modifier = Modifier,
+                        queryFieldModifier = Modifier.onSizeChanged { newSize ->
+                            // Ignore linter, this is used for dynamic padding,
+                            searchBarHeight = newSize.height
+                        },
+                        query = searchQuery,
+                        cities = cities,
+                        filteredResults = filteredTrails,
+                        onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+                        onTrailSelected = viewModel::onTrailSelected,
+                        onSearch = viewModel::onSearch,
+                        onFocusChanged = viewModel::onSearchFocusChanged,
+                        placeholder = "Hae reittiä..."
+                    )
+                }
+            }
         }
     }
 }
