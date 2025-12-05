@@ -33,10 +33,7 @@ object ViewModelFactory : ViewModelProvider.Factory {
                 lipasTrailDao = container.lipasTrailDao,
                 localTrailDao = container.localTrailDao
             ) as T
-        }
-
-        // When TrailsListViewModel is requested...
-        if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
+        } else if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return TrailsListViewModel(
                 cityDao = container.cityDao,

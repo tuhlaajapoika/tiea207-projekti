@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ProjektiTheme {
                 val appState = rememberPolkuAppState()
-                PolkuApp(appState)
+                PolkuApp(appState, viewModel)
             }
         }
     }

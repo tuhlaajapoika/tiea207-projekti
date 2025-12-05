@@ -59,7 +59,7 @@ import tiea207.projekti.util.toFormattedTimeString
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val LOG_TAG = "RecordViewModel"
-private const val DEFAULT_ZOOM_LEVEL = 15f
+private const val DEFAULT_ZOOM_LEVEL = 17f
 
 // SavedState specifics
 private const val KEY_CAMERA_LAT = "cameraLat"
@@ -107,8 +107,8 @@ class RecordViewModel(
     // ViewModel init ------------------------------------------------------------------------------
 
     init {
-//        // Test data for LocalTrail
-//        viewModelScope.launch {
+        viewModelScope.launch {
+
 //            if (localTrailDao.count() == 0) {
 //                try {
 //                    val trail1 = LocalTrail.createTrail(
@@ -128,37 +128,37 @@ class RecordViewModel(
 //                    Log.e(LOG_TAG, "Error inserting test trails.", e)
 //                }
 //            }
-//        }
 
-        viewModelScope.launch {
+            // Collect latest location from the foreground service via LocationRepository
             launch {
-                LocationRepository.locations.collect { location ->
+                LocationRepository.locations.collectLatest { location ->
                     _currentLocation.value = location
                 }
             }
 
-            // Task 2: Perform initial "work" and manage the splash screen.
+            // Perform initial "work"
             try {
-                withTimeout(2666) { // Wait a maximum of ~2 seconds
-                    // Wait for the very first non-null location to arrive from the repository
-                    _currentLocation.first { it != null }
+                withTimeout(666) { // delay
+                    if (permissionState.value.hasLocationPermission) {
+                        Log.d(
+                            LOG_TAG,
+                            "INIT: Location permission granted. Attempting to get location..."
+                        )
+                        locationClient.lastLocation.await()
+                    }
                 }
-            } catch (e: TimeoutCancellationException) {
-                // If no location arrives within 2 seconds, just continue.
-                Log.w(LOG_TAG, "Timed out waiting for first location during init.")
+            } catch (_: TimeoutCancellationException) {
+                // If no location arrives within the timeout, just continue.
+                Log.w(LOG_TAG, "INIT: Timed out waiting for first location.")
+            } catch (e: SecurityException) {
+                // If permissions are not granted, just continue.
+                Log.w(LOG_TAG, "INIT: Location permission denied.", e)
             }
 
-            // Task 3: After the work/delay is done, signal that the UI can be shown.
+            // After the work and delay, signal that the UI can be shown.
             _isReady.value = true
-            Log.d(LOG_TAG, "ViewModel is ready.")
+            Log.d(LOG_TAG, "INIT: ViewModel is ready.")
         }
-
-        // Collect latest location from the foreground service via LocationRepository
-//        viewModelScope.launch {
-//            LocationRepository.locations.collectLatest { location ->
-//                _currentLocation.value = location
-//            }
-//        }
     }
 
     /**
@@ -334,9 +334,11 @@ class RecordViewModel(
 
     // cameraAnimationJob helps with animation interruptions, initial state as completed job.
     private var cameraAnimationJob: Job = Job().apply { complete() }
-    private val _hasMovedCameraToInitialLocation = MutableStateFlow(false)
-    val hasMovedCameraToInitialLocation: StateFlow<Boolean> =
-        _hasMovedCameraToInitialLocation.asStateFlow()
+
+    // Initial camera position after start up
+    private val _cameraInitLocationDone = MutableStateFlow(false)
+    val cameraInitLocationDone: StateFlow<Boolean> =
+        _cameraInitLocationDone.asStateFlow()
 
     val cameraPositionState: CameraPositionState = run {
         val lat = savedStateHandle.get<Double>(KEY_CAMERA_LAT)
@@ -430,11 +432,11 @@ class RecordViewModel(
         // This is for the user actions if one is quick enough to search and select before we've done
         // the initial camera movement.
         if (_trailIsSelected.value) {
-            _hasMovedCameraToInitialLocation.value = true
+            _cameraInitLocationDone.value = true
         }
 
         // If we have already moved at the start up.
-        if (_hasMovedCameraToInitialLocation.value) {
+        if (_cameraInitLocationDone.value) {
             return
         }
 
@@ -469,7 +471,7 @@ class RecordViewModel(
             }
 
             // If user makes a gesture, update states and return.
-            if (_hasMovedCameraToInitialLocation.value) {
+            if (_cameraInitLocationDone.value) {
                 Log.d(
                     LOG_TAG,
                     "User gesture occurred during location fetch. Ignore initial camera position."
@@ -487,10 +489,10 @@ class RecordViewModel(
                 }
                 val targetLatLng = LatLng(userLocation.latitude, userLocation.longitude)
                 setCameraPosition(targetLatLng, DEFAULT_ZOOM_LEVEL)
-                _hasMovedCameraToInitialLocation.value = true
+                _cameraInitLocationDone.value = true
                 Log.i(LOG_TAG, "SUCCESS: Camera moved to initial user location.")
             } else {
-                _hasMovedCameraToInitialLocation.value = true
+                _cameraInitLocationDone.value = true
                 Log.w(LOG_TAG, "FAILED: Initial location not found. Defaulting to Jyväskylä.")
             }
         }
@@ -513,8 +515,8 @@ class RecordViewModel(
                 it.copy(isCenteredOnUser = false, isFollowing = false)
             }
             // User gesture, ignore skip the initial camera movement from now on.
-            if (!_hasMovedCameraToInitialLocation.value) {
-                _hasMovedCameraToInitialLocation.value = true
+            if (!_cameraInitLocationDone.value) {
+                _cameraInitLocationDone.value = true
             }
         }
 
@@ -607,7 +609,8 @@ class RecordViewModel(
                     val zoomLevel = maxOf(DEFAULT_ZOOM_LEVEL, cameraPositionState.position.zoom)
                     setCameraPosition(
                         latLng = LatLng(location.latitude, location.longitude),
-                        zoom = zoomLevel
+                        zoom = zoomLevel,
+                        durationMs = 800
                     )
                     _locationButtonState.update { it.copy(isCenteredOnUser = true) }
                 } else {

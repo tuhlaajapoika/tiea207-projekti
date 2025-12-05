@@ -83,10 +83,10 @@ fun SearchBarCompose(
                 .fillMaxSize()
                 .widthIn(max = 400.dp)
                 .padding(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = 12.dp,
+                    end = 12.dp,
                     top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                        .plus(24.dp),
+                        .plus(12.dp),
                     bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
                 ),
             horizontalAlignment = Alignment.CenterHorizontally

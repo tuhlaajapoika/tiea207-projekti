@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -41,7 +40,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
@@ -63,7 +61,6 @@ import tiea207.projekti.ui.components.SwipeUpMenu
 import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
-import tiea207.projekti.ui.viewmodel.ViewModelFactory
 import kotlin.math.roundToInt
 
 private const val LOG_TAG = "RecordScreen"
@@ -78,9 +75,7 @@ private const val LOG_TAG = "RecordScreen"
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
-    viewModel: RecordViewModel = viewModel(
-        factory = ViewModelFactory
-    )
+    viewModel: RecordViewModel
 ) {
     // Context is by LocationUpdateService if we start the service at app start up
     //val context = LocalContext.current
@@ -88,7 +83,7 @@ internal fun RecordScreen(
 
     val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
     // Initial camera movement
-    val isCameraInitDone by viewModel.hasMovedCameraToInitialLocation.collectAsStateWithLifecycle()
+    val isCameraInitDone by viewModel.cameraInitLocationDone.collectAsStateWithLifecycle()
 
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
 
@@ -99,7 +94,7 @@ internal fun RecordScreen(
 
     // Padding related
     val safeBottomPadding =
-        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
+        WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues()
     var swipeMenuOffset by remember { mutableFloatStateOf(0f) } // SwipeUpMenu specifics
     var searchBarHeight by remember { mutableIntStateOf(0) } // Search bar specifics
 
@@ -148,14 +143,14 @@ internal fun RecordScreen(
 
     // Padding calculations for top: from search bar or status bar
     val dynTopPadding = with(LocalDensity.current) {
-        val searchBarHeightDp = searchBarHeight.toDp().plus(24.dp)
+        val searchBarHeightDp = searchBarHeight.toDp().plus(12.dp)
         val safePadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
         remember(searchBarHeightDp, !recordingState.isRecording) {
             if (!recordingState.isRecording) {
-                safePadding + searchBarHeightDp + 8.dp // 8.dp margin
+                safePadding + searchBarHeightDp + 12.dp // 12.dp margin
             } else {
-                safePadding
+                safePadding + 12.dp
             }
         }
     }
@@ -195,7 +190,7 @@ internal fun RecordScreen(
             modifier = Modifier
                 .padding(
                     top = dynTopPadding,
-                    end = 8.dp
+                    end = 12.dp
                 )
                 .align(Alignment.TopEnd), // Position it at the top-right
             locationState = locationButtonState,
@@ -204,7 +199,7 @@ internal fun RecordScreen(
                     // If permission is already granted, just call the ViewModel function.
                     viewModel.onMyLocationButtonClick()
                 } else {
-                    triggerMyLocationClick = true
+                    triggerMyLocationClick = true  // Ignore linter
                     // If permission is missing, launch the system dialog.
                     val missingPermissions = viewModel.getMissingPermissions()
                     permissionLauncher.launch(missingPermissions)
@@ -216,7 +211,7 @@ internal fun RecordScreen(
             // If not recording, show the simple "Start" button control.
             RecordingControl(
                 modifier = Modifier.padding(
-                    start = 16.dp,
+                    start = 12.dp,
                     bottom = safeBottomPadding.calculateBottomPadding()
                 ),
                 viewModel
@@ -224,7 +219,7 @@ internal fun RecordScreen(
         } else {
             MarkerControl(
                 modifier = Modifier.padding(
-                    start = 16.dp,
+                    start = 12.dp,
                     bottom = safeBottomPadding.calculateBottomPadding()
                 )
                     //.windowInsetsPadding(WindowInsets.safeDrawing)
@@ -259,7 +254,8 @@ internal fun RecordScreen(
             SearchBarCompose(
                 modifier = Modifier,
                 queryFieldModifier = Modifier.onSizeChanged { newSize ->
-                    searchBarHeight = newSize.height // Ignore linter, this is used for dynamic padding,
+                    // Ignore linter, this is used for dynamic padding,
+                    searchBarHeight = newSize.height
                 },
                 query = searchQuery,
                 cities = cities,
