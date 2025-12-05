@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.ui.PolkuApp
 import tiea207.projekti.ui.rememberPolkuAppState
 import tiea207.projekti.ui.theme.ProjektiTheme
