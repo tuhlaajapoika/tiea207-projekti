@@ -15,8 +15,6 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
-import android.util.Log
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -31,7 +29,7 @@ import tiea207.projekti.R
 
 /**
  * Foreground service that requests location updates and posts a persistent
- * notification so the system won't kill it on Android O+ when started with
+ * notification so the system won't kill it on Android O (Oreo) onwards when started with
  * startForegroundService(...).
  *
  * The service exposes start/stop actions via Intent extras and a companion
@@ -59,25 +57,10 @@ class LocationUpdateService : Service() {
         private const val ACTION_START = "tiea207.projekti.action.START_LOCATION_UPDATES"
         private const val ACTION_STOP = "tiea207.projekti.action.STOP_LOCATION_UPDATES"
 
-        fun startService(context: Context) {
-            // Check permissions; if missing, stop the service and remove notification.
-            if (ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ) != PackageManager.PERMISSION_GRANTED &&
-                ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) != PackageManager.PERMISSION_GRANTED ||
-                ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                Log.w("LocationUpdateService", "Missing permissions")
-                Log.w("LocationUpdateService", "LocationUpdateService not started")
-                return
-            }
+        fun startService(context: Context) { // TODO: update to use PermissionManager (do the checks in RecordScreen on app startup?)
+            /*
+            Permission check poistettu. Oikeudet varmistetaan UI-layerissä. Tallennusta ei voi käyttää ilman oikeuksia.
+             */
 
             val intent = Intent(context, LocationUpdateService::class.java).apply {
                 action = ACTION_START
@@ -106,10 +89,10 @@ class LocationUpdateService : Service() {
 
         fusedClient = LocationServices.getFusedLocationProviderClient(this)
 
-        locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5000L)
-            // TODO: Check if these values are good
-            .setMinUpdateDistanceMeters(5f)
-            .setMinUpdateIntervalMillis(2000L)
+        locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L) // 5000L
+            // TODO: Check if these values are good, currently using defaults
+            //.setMinUpdateDistanceMeters(1f) // 5f
+            //.setMinUpdateIntervalMillis(1000L) // 2000L
             .build()
 
         createNotificationChannel()
@@ -130,7 +113,7 @@ class LocationUpdateService : Service() {
     @SuppressLint("ForegroundServiceType")
     private fun startForegroundWithNotification() {
         val notification =
-            buildNotification(getString(R.string.app_name), "Location updates running")
+            buildNotification(getString(R.string.app_name), "Paikannus päällä")
         startForeground(NOTIFICATION_ID, notification)
         startLocationUpdates()
     }
@@ -191,7 +174,6 @@ class LocationUpdateService : Service() {
         stopSelf()
     }
 
-    @SuppressLint("MissingPermission")
     private fun handleNewLocation(location: Location) {
         _locationUpdates.value = location
         LocationRepository.setLatest(location)
@@ -204,7 +186,7 @@ class LocationUpdateService : Service() {
             manager.notify(
                 NOTIFICATION_ID,
                 buildNotification(
-                    getString(R.string.app_name),
+                    getString(R.string.app_name) + ": Paikannus", // TODO: Show more information
                     "Lat: ${location.latitude}, Lon: ${location.longitude}"
                 )
             )

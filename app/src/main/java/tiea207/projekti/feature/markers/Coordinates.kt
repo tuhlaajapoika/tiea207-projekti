@@ -3,10 +3,10 @@ package tiea207.projekti.feature.markers
 /**
  * Data class representing geographic coordinates.
  *
- * @property lat Latitude in degrees.
- * @property lon Longitude in degrees.
+ * @property latitude Latitude in degrees.
+ * @property longitude Longitude in degrees.
  */
 data class Coordinates(
-    var lat: Double,
-    var lon: Double
+    var latitude: Double,
+    var longitude: Double
 )

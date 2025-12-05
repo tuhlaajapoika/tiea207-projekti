@@ -8,7 +8,7 @@ package tiea207.projekti.feature.markers
  *
  * @param name The user-defined name of the route.
  * @param description A user-provided description of the route.
- * @param length The total length of the route in meters.
+ * @param distance The total length of the route in meters.
  * @param coordinates The list of [Coordinates] objects that make up the route's path.
  * @param markers The list of [Marker] objects associated with the route.
  * @return A new [Route] instance.
@@ -18,7 +18,7 @@ package tiea207.projekti.feature.markers
 fun createRoute(
     name: String,
     description: String,
-    length: Double,
+    distance: Double,
     coordinates: List<Coordinates>,
     markers: List<Marker>,
-): Route = Route(name, description, length, coordinates, markers)
+): Route = Route(name, description, distance, coordinates, markers)

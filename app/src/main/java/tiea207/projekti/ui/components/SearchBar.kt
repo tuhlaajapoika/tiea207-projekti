@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tiea207.projekti.services.cities.City
@@ -40,29 +42,28 @@ import tiea207.projekti.services.trails.Trail
 /**
  * Composable function for the search bar.
  *
- * TODO: Adjust to search user recorded trails.
- *
  * @param modifier Modifier to be applied to the layout.
+ * @param queryFieldModifier Modifier to be applied to the query field.
  * @param query The current search query.
- * @param cities The list of cities.
- * @param hasMovedCamera Flag indicating if the camera position has moved.
- * @param revertCamera Function to revert the camera position.
  * @param filteredResults The list of filtered trails.
  * @param onQueryChanged Function to handle query changes.
  * @param onTrailSelected Function to handle trail selection.
+ * @param onSearch Function to trigger on user action (e.g. by pressing Enter).
+ * @param cities The list of cities.
  * @param placeholder Placeholder text for the search field.
  */
 @Composable
 fun SearchBarCompose(
     modifier: Modifier = Modifier,
+    queryFieldModifier: Modifier = Modifier, // Calculate size for dynamic padding
     query: String,
-    cities: List<City>,
-    hasMovedCamera: Boolean,
-    revertCamera: () -> Unit,
     filteredResults: List<Trail>,
     onQueryChanged: (String) -> Unit,
     onTrailSelected: (Trail) -> Unit,
-    placeholder: String = "Search...",
+    onSearch: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    cities: List<City>,
+    placeholder: String = "Hae reittiä...",
     enableDropdown: Boolean = true
 ) {
 
@@ -90,7 +91,9 @@ fun SearchBarCompose(
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(queryFieldModifier)
                     .onFocusChanged { focusState ->
+                        onFocusChanged(focusState.isFocused)
                         if (!focusState.isFocused) {
                             showDropdown = false
                         }
@@ -105,11 +108,20 @@ fun SearchBarCompose(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "tyhjennä haku"
+                                contentDescription = "Tyhjennä haku"
                             )
                         }
                     }
-                }
+                },
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Search // Changes the Enter key to a Search icon
+                ),
+                keyboardActions = KeyboardActions(
+                    onSearch = { // Defines what happens when the Search key is pressed
+                        onSearch(query)
+                        focusManager.clearFocus()
+                    }
+                )
             )
 
             // Opens dropdown menu with search results
@@ -122,15 +134,6 @@ fun SearchBarCompose(
                         onTrailSelected(trail)
                         focusManager.clearFocus()
                     }
-                )
-            }
-
-            // TODO: Moves back to the position where user has moved and not the GPS location
-            if (!showDropdown && hasMovedCamera) {
-                Button(
-                    onClick = { revertCamera() },
-                    modifier = Modifier.padding(vertical = 8.dp),
-                    content = { Text("Return") }
                 )
             }
         }

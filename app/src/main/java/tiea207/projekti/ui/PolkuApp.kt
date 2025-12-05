@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import tiea207.projekti.ui.components.navigation.NavBar
 import tiea207.projekti.ui.components.navigation.PolkuNavHost
 import tiea207.projekti.ui.components.navigation.TopLevelDestination
+import tiea207.projekti.ui.viewmodel.RecordViewModel
 
 /**
  * Base composable for the application's main UI components.
@@ -19,6 +20,7 @@ import tiea207.projekti.ui.components.navigation.TopLevelDestination
 @Composable
 fun PolkuApp(
     appState: PolkuAppState,
+    recordViewModel: RecordViewModel,
     modifier: Modifier = Modifier
 ) {
     // Select main startup screen
@@ -40,6 +42,7 @@ fun PolkuApp(
                 // Prevents screens inside PolkuNavHost from also adding padding for the NavBar if they use insets themselves.
                 .consumeWindowInsets(contentPadding),
             appState,
+            recordViewModel = recordViewModel,
             startDestination = startDestination
         )
     }
