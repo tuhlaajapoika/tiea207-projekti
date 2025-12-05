@@ -95,9 +95,9 @@ fun addMarkerText(
 
     val location: Location? = LocationRepository.locations.value
     if (location != null) {
-        onResult("Lat: ${location.latitude}\nLon: ${location.longitude}\nMarker name: $markerName")
+        onResult("Leveys: ${location.latitude}\nPituus: ${location.longitude}\nMerkin nimi: $markerName")
     } else {
-        onResult("Location null, nothing added")
+        onResult("Sijainti puuttuu, merkkiä ei voida lisätä")
     }
 }
 
