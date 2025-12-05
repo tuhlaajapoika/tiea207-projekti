@@ -261,6 +261,7 @@ class RecordViewModel(
         }
         // Query changed, set to false here so that dropdown menu is visible again.
         _trailIsSelected.value = false
+        _hasMovedTrailSelection.value = false
     }
 
     /**
@@ -278,21 +279,27 @@ class RecordViewModel(
         _trailIsSelected.value = true
         _hasMovedTrailSelection.value = true
 
-        val firstLatLng =
-            trail.location?.geometries?.features?.firstOrNull()?.geometry?.coordinates?.firstOrNull()
-                ?.let { coordinate ->
-                    val longitude = coordinate.getOrNull(0)
-                    val latitude = coordinate.getOrNull(1)
-                    if (latitude != null && longitude != null) {
-                        LatLng(latitude, longitude)
-                    } else {
-                        null
-                    }
-                }
+        val allCoordinates = trail.location?.geometries?.features
+            ?.flatMap { it.geometry?.coordinates ?: emptyList() }
+            ?.mapNotNull { coordinate ->
+                val longitude = coordinate.getOrNull(0)
+                val latitude = coordinate.getOrNull(1)
+                if (latitude != null && longitude != null) LatLng(latitude, longitude) else null
+            } ?: emptyList()
 
-        if (cameraAnimationJob.isActive) {
-            cameraAnimationJob.cancel()
+        if (allCoordinates.isEmpty()) {
+            Log.w(LOG_TAG, "Selected trail has no coordinates.")
+            return
         }
+
+        val furthestDistance = calculateFurthestDistance(allCoordinates)
+        val zoomLevel = getZoomLevelForDistance(furthestDistance)
+        val centerPoint = allCoordinates.first() // Center on the start of the trail.
+
+        Log.d(
+            LOG_TAG,
+            "Calculated furthest distance: $furthestDistance m, setting zoom to: $zoomLevel"
+        )
 
         // Interrupt any other animations in progress.
         if (cameraAnimationJob.isActive) {
@@ -301,10 +308,8 @@ class RecordViewModel(
 
         cameraAnimationJob = viewModelScope.launch {
             try {
-                // If a valid coordinate was found, move the camera
-                firstLatLng?.let { latLng ->
-                    setCameraPosition(latLng)
-                }
+                // Move the camera to the selected trail's location with scaled zoom level
+                setCameraPosition(latLng = centerPoint, zoom = zoomLevel)
             } catch (e: CancellationException) {
                 Log.d(LOG_TAG, "onTrailSelected animation was cancelled.", e)
                 // Prepare state for camera movement (re-selection)
@@ -316,6 +321,55 @@ class RecordViewModel(
                 _trailIsSelected.value = false
                 _hasMovedTrailSelection.value = false
             }
+        }
+    }
+
+    /**
+     * Calculates the greatest distance in meters from the first coordinate to any other coordinate in the list.
+     *
+     * @param coordinates A list of LatLng points for the trail.
+     * @return The maximum distance in meters, or 0.0 if the list is empty/small.
+     */
+    private fun calculateFurthestDistance(coordinates: List<LatLng>): Float {
+        if (coordinates.size < 2) return 0f
+
+        val startPoint = coordinates.first()
+        var maxDistance = 0f
+        val distanceResult = FloatArray(1)
+
+        // Iterate through all points other than the start point
+        for (i in 1 until coordinates.size) {
+            Location.distanceBetween(
+                startPoint.latitude, startPoint.longitude,
+                coordinates[i].latitude, coordinates[i].longitude,
+                distanceResult
+            )
+            if (distanceResult[0] > maxDistance) {
+                maxDistance = distanceResult[0]
+            }
+        }
+        return maxDistance
+    }
+
+    /**
+     * Converts a distance in meters to an appropriate Google Maps zoom level.
+     * These values are approximate and can be adjusted for better framing.
+     *
+     * @param distanceInMeters The distance to frame.
+     * @return A float representing the Google Maps zoom level.
+     */
+    private fun getZoomLevelForDistance(distanceInMeters: Float): Float {
+        return when {
+            distanceInMeters > 100000 -> 8f   // > 100 km
+            distanceInMeters > 50000 -> 9f    // > 50 km
+            distanceInMeters > 25000 -> 10f   // > 25 km
+            distanceInMeters > 10000 -> 11f   // > 10 km
+            distanceInMeters > 5000 -> 12.33f    // > 5 km
+            distanceInMeters > 2500 -> 12.66f    // > 2.5 km
+            distanceInMeters > 1000 -> 13f    // > 1 km
+            distanceInMeters > 500 -> 15f     // > 500 m
+            distanceInMeters > 250 -> 16f     // > 250 m
+            else -> DEFAULT_ZOOM_LEVEL        // < 250 m, use the default close-up zoom
         }
     }
 
@@ -654,8 +708,14 @@ class RecordViewModel(
         // Reset state for a new recording session
         _recordingState.value = RecordingState(isRecording = true, isPaused = false)
 
-        // Set move back to user's location once.
-        _locationButtonState.update { it.copy(isCenteredOnUser = true, isFollowing = true) }
+        // Update location button's states
+        _locationButtonState.update {
+            it.copy(
+                isCenteredOnUser = true,
+                isFollowing = true,
+                isLocationAvailable = true
+            )
+        }
 
         // Start collecting location points
         recordingJob = viewModelScope.launch(Dispatchers.IO) {
