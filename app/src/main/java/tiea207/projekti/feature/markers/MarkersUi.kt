@@ -64,9 +64,10 @@ fun RecordingControl(modifier: Modifier, viewModel: RecordViewModel) {
         onResult = viewModel::onPermissionResult // The ViewModel handles the result
     )
 
-    Box(
+    Column(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomStart
+        verticalArrangement = Arrangement.Bottom,
+        horizontalAlignment = Alignment.Start
     ) {
         if (!recordingState.isRecording) {
             Button(
@@ -86,9 +87,6 @@ fun RecordingControl(modifier: Modifier, viewModel: RecordViewModel) {
                         permissionLauncher.launch(missingPermissions)
                     }
                 },
-                Modifier.padding(
-                    bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-                )
             ) { Text("Aloita tallennus") }
         }
     }

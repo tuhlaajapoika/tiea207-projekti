@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -97,7 +98,8 @@ internal fun RecordScreen(
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // Padding related
-    val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
+    val safeBottomPadding =
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
     var swipeMenuOffset by remember { mutableFloatStateOf(0f) } // SwipeUpMenu specifics
     var searchBarHeight by remember { mutableIntStateOf(0) } // Search bar specifics
 
@@ -139,13 +141,13 @@ internal fun RecordScreen(
         }
     }
 
-    //
+    // Move camera to the initial position once.
     LaunchedEffect(isCameraInitDone) {
         viewModel.setInitialLocation()
     }
 
-    // Padding calculations move buttons dynamically depending which UI elements are visible.
-    val topPadding = with(LocalDensity.current) {
+    // Padding calculations for top: from search bar or status bar
+    val dynTopPadding = with(LocalDensity.current) {
         val searchBarHeightDp = searchBarHeight.toDp().plus(24.dp)
         val safePadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
@@ -158,7 +160,8 @@ internal fun RecordScreen(
         }
     }
 
-    val bottomPadding = with(LocalDensity.current) {
+    // Padding calculations for bottom
+    val dynBottomPadding = with(LocalDensity.current) {
         remember(swipeMenuOffset, recordingState.isRecording) {
             if (recordingState.isRecording) {
                 SwipeMenuHandleHeight + swipeMenuOffset.toDp() // convert pixels to dp
@@ -168,10 +171,11 @@ internal fun RecordScreen(
         }
     }
 
-    val dynamicPadding = remember(bottomPadding, topPadding) {
+    // Padding calculations move buttons dynamically depending which UI elements are visible.
+    val dynamicPadding = remember(dynBottomPadding, dynTopPadding) {
         PaddingValues(
-            top = topPadding,
-            bottom = bottomPadding
+            top = dynTopPadding,
+            bottom = dynBottomPadding
         )
     }
 
@@ -190,7 +194,7 @@ internal fun RecordScreen(
         MyLocationButton(
             modifier = Modifier
                 .padding(
-                    top = topPadding,
+                    top = dynTopPadding,
                     end = 8.dp
                 )
                 .align(Alignment.TopEnd), // Position it at the top-right
@@ -211,19 +215,24 @@ internal fun RecordScreen(
         if (!recordingState.isRecording) {
             // If not recording, show the simple "Start" button control.
             RecordingControl(
-                modifier = Modifier.padding(systemBarsInsets),
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    bottom = safeBottomPadding.calculateBottomPadding()
+                ),
                 viewModel
             )
         } else {
             MarkerControl(
-                modifier = Modifier
-                    .padding(systemBarsInsets)
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    bottom = safeBottomPadding.calculateBottomPadding()
+                )
+                    //.windowInsetsPadding(WindowInsets.safeDrawing)
                     .align(Alignment.BottomStart)
                     // Moves the buttons together with SwipeUpMenu element calculating the offset
                     // The negative sign is because offset moves down for positive Y.
                     .offset {
-                        val staticOffset =
-                            systemBarsInsets.calculateBottomPadding() + SwipeMenuHandleHeight
+                        val staticOffset = SwipeMenuHandleHeight
                         val dynamicOffset = swipeMenuOffset.toDp()
                         val yOffset = -(staticOffset + dynamicOffset)
                         IntOffset(x = 0, y = yOffset.toPx().roundToInt())

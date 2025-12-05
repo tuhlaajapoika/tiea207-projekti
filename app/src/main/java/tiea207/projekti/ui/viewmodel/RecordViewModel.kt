@@ -84,6 +84,10 @@ class RecordViewModel(
     private val localTrailDao: LocalTrailDao,
 ) : ViewModel() {
 
+    // If this ViewModel is ready
+    private val _isReady = MutableStateFlow(false)
+    val isReady = _isReady.asStateFlow()
+
     // Uses LocationUpdateService to get the current location even when app is out of focus
     private val _currentLocation = MutableStateFlow<Location?>(null)
     //val currentLocation = _currentLocation.asStateFlow()
@@ -126,12 +130,35 @@ class RecordViewModel(
 //            }
 //        }
 
-        // Collect latest location from the foreground service via LocationRepository
         viewModelScope.launch {
-            LocationRepository.locations.collectLatest { location ->
-                _currentLocation.value = location
+            launch {
+                LocationRepository.locations.collect { location ->
+                    _currentLocation.value = location
+                }
             }
+
+            // Task 2: Perform initial "work" and manage the splash screen.
+            try {
+                withTimeout(2666) { // Wait a maximum of ~2 seconds
+                    // Wait for the very first non-null location to arrive from the repository
+                    _currentLocation.first { it != null }
+                }
+            } catch (e: TimeoutCancellationException) {
+                // If no location arrives within 2 seconds, just continue.
+                Log.w(LOG_TAG, "Timed out waiting for first location during init.")
+            }
+
+            // Task 3: After the work/delay is done, signal that the UI can be shown.
+            _isReady.value = true
+            Log.d(LOG_TAG, "ViewModel is ready.")
         }
+
+        // Collect latest location from the foreground service via LocationRepository
+//        viewModelScope.launch {
+//            LocationRepository.locations.collectLatest { location ->
+//                _currentLocation.value = location
+//            }
+//        }
     }
 
     /**
