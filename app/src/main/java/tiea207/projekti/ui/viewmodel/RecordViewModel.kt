@@ -670,9 +670,13 @@ class RecordViewModel(
                 viewModelScope.launch {
                     // Only move the camera if "follow mode" is active.
                     if (_locationButtonState.value.isFollowing) {
+                        if (!_locationButtonState.value.isCenteredOnUser) {
+                            _locationButtonState.update { it.copy(isCenteredOnUser = true) }
+                        }
                         setCameraPosition(
                             latLng = LatLng(location.latitude, location.longitude),
-                            zoom = cameraPositionState.position.zoom // Keep the current zoom level
+                            zoom = cameraPositionState.position.zoom, // Keep the current zoom level
+                            durationMs = 666 // Animation duration in ms
                         )
                     }
                 }
