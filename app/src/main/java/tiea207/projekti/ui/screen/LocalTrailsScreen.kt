@@ -48,10 +48,10 @@ internal fun LocalTrails(
     )
 ) {
     val trail = LocalTrail.createTrail(
-        "Example of personal Trail",
-        25.0,
-        Geometry(),
-        "Teststreet 7"
+        name = "Example of personal Trail",
+        routeLength = 25.0,
+        geometry = Geometry(),
+        address = "Teststreet 7"
     )
     val trails by remember { mutableStateOf(listOf(trail)) }
     var showFilterBox by remember { mutableStateOf(false) }
