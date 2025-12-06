@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun FilterBox(
@@ -28,7 +27,7 @@ fun FilterBox(
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Only favourites",
+                        "Vain suosikit",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -47,7 +46,7 @@ fun FilterBox(
             }
             Column {
                 Text(
-                    "Distance (km)",
+                    "Etäisyys (km)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )

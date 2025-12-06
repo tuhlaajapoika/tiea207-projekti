@@ -27,14 +27,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import tiea207.projekti.ui.viewmodel.TrailsListViewModel
+import tiea207.projekti.utils.SortKeys
 
 @Composable
 fun SortControls(
     modifier: Modifier = Modifier,
-    onSortChanged: (TrailsListViewModel.SortBy, Boolean) -> Unit
+    onSortChanged: (SortKeys, Boolean) -> Unit
 ) {
-    var selectedSortBy by remember { mutableStateOf(TrailsListViewModel.SortBy.NAME) }
+    var selectedSortBy by remember { mutableStateOf(SortKeys.NAME) }
     var ascending by remember { mutableStateOf(true) }
     var dropdownExpanded by remember { mutableStateOf(false) }
 
@@ -49,7 +49,7 @@ fun SortControls(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Sort by:",
+                text = "Jäjestä:",
                 style = MaterialTheme.typography.labelMedium
             )
 
@@ -63,8 +63,9 @@ fun SortControls(
                     ) {
                         Text(
                             text = when (selectedSortBy) {
-                                TrailsListViewModel.SortBy.NAME -> "Name"
-                                TrailsListViewModel.SortBy.LENGTH -> "Length"
+                                SortKeys.NAME -> "Nimi"
+                                SortKeys.LENGTH -> "Pituus"
+                                SortKeys.DISTANCE -> "Etäisyys"
                             }
                         )
                         Icon(
@@ -80,7 +81,7 @@ fun SortControls(
                         DropdownMenuItem(
                             text = { Text("Name") },
                             onClick = {
-                                selectedSortBy = TrailsListViewModel.SortBy.NAME
+                                selectedSortBy = SortKeys.NAME
                                 dropdownExpanded = false
                                 onSortChanged(selectedSortBy, ascending)
                             }
@@ -88,7 +89,16 @@ fun SortControls(
                         DropdownMenuItem(
                             text = { Text("Length") },
                             onClick = {
-                                selectedSortBy = TrailsListViewModel.SortBy.LENGTH
+                                selectedSortBy = SortKeys.LENGTH
+                                dropdownExpanded = false
+                                onSortChanged(selectedSortBy, ascending)
+                            }
+                        )
+
+                        DropdownMenuItem(
+                            text = { Text("Distance") },
+                            onClick = {
+                                selectedSortBy = SortKeys.DISTANCE
                                 dropdownExpanded = false
                                 onSortChanged(selectedSortBy, ascending)
                             }
