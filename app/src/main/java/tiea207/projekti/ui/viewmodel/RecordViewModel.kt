@@ -310,6 +310,8 @@ class RecordViewModel(
             try {
                 // Move the camera to the selected trail's location with scaled zoom level
                 setCameraPosition(latLng = centerPoint, zoom = zoomLevel)
+                // Update button state
+                _locationButtonState.update { it.copy(isCenteredOnUser = false) }
             } catch (e: CancellationException) {
                 Log.d(LOG_TAG, "onTrailSelected animation was cancelled.", e)
                 // Prepare state for camera movement (re-selection)
