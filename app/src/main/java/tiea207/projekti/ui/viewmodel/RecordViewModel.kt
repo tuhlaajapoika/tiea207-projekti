@@ -576,6 +576,8 @@ class RecordViewModel(
             }
         }
 
+        // TODO: Add or move the camera tracking logic here if we want to track the user regardless of the recording state.
+
 //        // Reason for commenting out: race condition after initial camera movement
 //        val userLocation = _currentLocation.value
 //        val isCentered = if (userLocation != null) {
