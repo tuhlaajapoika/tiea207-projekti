@@ -67,7 +67,7 @@ class PermissionManager(private val context: Context) {
      * Updates the permission state based on the results from a permission request dialog.
      * @param result A map of permission names to their granted status.
      */
-    fun onPermissionResult(result: Map<String, Boolean>) { // TODO: utilise result parameter?
+    fun onPermissionResult(result: Map<String, Boolean>) { // TODO: utilise result parameter or just test everything?
         _permissionState.update { currentState ->
             currentState.copy(
                 hasLocationPermission = hasLocationPermission(),
