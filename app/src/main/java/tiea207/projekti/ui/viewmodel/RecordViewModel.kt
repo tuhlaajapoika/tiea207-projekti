@@ -391,7 +391,7 @@ class RecordViewModel(
     // cameraAnimationJob helps with animation interruptions, initial state as completed job.
     private var cameraAnimationJob: Job = Job().apply { complete() }
 
-    // Initial camera position after start up
+    // Initial camera position after startup
     private val _cameraInitLocationDone = MutableStateFlow(false)
     val cameraInitLocationDone: StateFlow<Boolean> =
         _cameraInitLocationDone.asStateFlow()
@@ -491,7 +491,7 @@ class RecordViewModel(
             _cameraInitLocationDone.value = true
         }
 
-        // If we have already moved at the start up.
+        // If we have already done the initial camera movement (safeguard).
         if (_cameraInitLocationDone.value) {
             return
         }
@@ -709,6 +709,11 @@ class RecordViewModel(
 
         // Reset state for a new recording session
         _recordingState.value = RecordingState(isRecording = true, isPaused = false)
+
+        // Ignore app startup initial location because user has started recording.
+        if (!_cameraInitLocationDone.value) {
+            _cameraInitLocationDone.value = true
+        }
 
         // Update location button's states
         _locationButtonState.update {
