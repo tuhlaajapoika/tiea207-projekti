@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -17,6 +19,7 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.utils.SortKeys
 
 /**
  * A ViewModel that handles the state of ListScreen.
@@ -33,6 +36,12 @@ class TrailsListViewModel(
     private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
     private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    val onlyFavourites = MutableStateFlow(false)
+    val sortKey = MutableStateFlow(SortKeys.NAME)
+    val sortIsAscending = MutableStateFlow(true)
 
     // Expose Lipas trails as a StateFlow so UI can collect and display names
     // private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
@@ -115,10 +124,11 @@ class TrailsListViewModel(
 //        }
 //    }
 
-    /**
-     * Update favourite to the database
-     */
-    private suspend fun addLipasTrailToFavourites(id: Long, favourite: Boolean) {
-        lipasTrailDao.updateFavourite(id, favourite)
+    fun favouritesToggle(value: Boolean) {
+        onlyFavourites.value = value
+    }
+
+    fun onSearchQueryChanged(query: String) {
+        _searchQuery.value = query
     }
 }

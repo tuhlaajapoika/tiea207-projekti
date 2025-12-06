@@ -37,10 +37,11 @@ internal fun ListScreen(
     viewModel: TrailsListViewModel
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
-    val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
+    val filteredTrails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    var query by remember { mutableStateOf("") }
-    var showOnlyFavourites by remember { mutableStateOf(false) }
+    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
+
     var sortKey by remember { mutableStateOf(SortKeys.NAME) }
     var sortIsAscending by remember { mutableStateOf(true) }
 
@@ -50,10 +51,8 @@ internal fun ListScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
         SearchBox(
-            query = query,
-            onQueryChanged = { query = it },
-            showOnlyFavourites = showOnlyFavourites,
-            toggleFavourites = { showOnlyFavourites = it })
+            viewModel = viewModel,
+        )
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 
@@ -61,19 +60,15 @@ internal fun ListScreen(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
-            items(trails, { trail -> trail.id }) { trail ->
-                if (trail.name!!.contains(query, ignoreCase = true)) {
-                    if (!showOnlyFavourites || trail.favourite == true) {
-                        TrailItem(
-                            trail = trail,
-                            onSelectTrail = { selected ->
-                                sharedViewModel.selectTrail(selected)
-                                navigateToScreen(TopLevelDestination.RECORD)
-                            },
-                            addToFavourites = viewModel::setFavourite
-                        )
-                    }
-                }
+            items(filteredTrails, { trail -> trail.id }) { trail ->
+                TrailItem(
+                    trail = trail,
+                    onSelectTrail = { selected ->
+                        sharedViewModel.selectTrail(selected)
+                        navigateToScreen(TopLevelDestination.RECORD)
+                    },
+                    addToFavourites = viewModel::setFavourite
+                )
             }
         }
     }

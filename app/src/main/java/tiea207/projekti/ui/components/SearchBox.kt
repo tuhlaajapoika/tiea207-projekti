@@ -10,16 +10,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.ktor.util.collections.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 @Composable
 fun SearchBox(
-    query: String,
-    onQueryChanged: (value: String) -> Unit,
-    showOnlyFavourites: Boolean = false,
-    toggleFavourites: (value: Boolean) -> Unit = {}
+    viewModel: TrailsListViewModel,
 ) {
-    // Search bar at the top (was previously in a separate Box that got overlapped)
+    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -29,7 +28,7 @@ fun SearchBox(
             query = query,
             cities = emptyList(),
             filteredResults = emptyList(),
-            onQueryChanged = onQueryChanged,
+            onQueryChanged = viewModel::onSearchQueryChanged,
             onTrailSelected = {},
             placeholder = "Hae reittiä...",
             enableDropdown = false,
@@ -38,7 +37,7 @@ fun SearchBox(
         )
     }
 
-    FilterBox(showOnlyFavourites = showOnlyFavourites, toggleFavourites = toggleFavourites)
+    FilterBox(viewModel = viewModel)
 
     // Sort controls section
     SortControls(

@@ -62,7 +62,7 @@ internal fun LocalTrails(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
-        SearchBox(query = query, onQueryChanged = {})
+//        SearchBox(query = query, )
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 
@@ -88,15 +88,6 @@ internal fun LocalTrails(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top
             ) {
-                // TODO: this should be togglable
-                if (showFilterBox) {
-                    FilterBox(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp)
-                    )
-                }
-
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize(),

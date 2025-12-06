@@ -15,13 +15,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 @Composable
 fun FilterBox(
     modifier: Modifier = Modifier,
-    showOnlyFavourites: Boolean = false,
-    toggleFavourites: (value: Boolean) -> Unit = {}
+    viewModel: TrailsListViewModel,
 ) {
+    val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
+
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column {
@@ -34,7 +37,7 @@ fun FilterBox(
                     Checkbox(
                         checked = showOnlyFavourites,
                         onCheckedChange = {
-                            toggleFavourites(!showOnlyFavourites)
+                            viewModel.favouritesToggle(!showOnlyFavourites)
                         },
                         colors = CheckboxDefaults.colors(
                             checkedColor = MaterialTheme.colorScheme.primary,
