@@ -44,17 +44,14 @@ internal fun ListScreen(
     var sortKey by remember { mutableStateOf(SortKeys.NAME) }
     var sortIsAscending by remember { mutableStateOf(true) }
 
-    var showFilterBox by remember { mutableStateOf(true) }
-
     Column(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
-
         SearchBox(
             query = query,
-            onQueryChanged = {},
+            onQueryChanged = { query = it },
             showOnlyFavourites = showOnlyFavourites,
             toggleFavourites = { showOnlyFavourites = it })
 
@@ -65,15 +62,18 @@ internal fun ListScreen(
                 .fillMaxSize(),
         ) {
             items(trails, { trail -> trail.id }) { trail ->
-                if (!showOnlyFavourites || trail.favourite == true)
-                    TrailItem(
-                        trail = trail,
-                        onSelectTrail = { selected ->
-                            sharedViewModel.selectTrail(selected)
-                            navigateToScreen(TopLevelDestination.RECORD)
-                        },
-                        addToFavourites = viewModel::setFavourite
-                    )
+                if (trail.name!!.contains(query, ignoreCase = true)) {
+                    if (!showOnlyFavourites || trail.favourite == true) {
+                        TrailItem(
+                            trail = trail,
+                            onSelectTrail = { selected ->
+                                sharedViewModel.selectTrail(selected)
+                                navigateToScreen(TopLevelDestination.RECORD)
+                            },
+                            addToFavourites = viewModel::setFavourite
+                        )
+                    }
+                }
             }
         }
     }

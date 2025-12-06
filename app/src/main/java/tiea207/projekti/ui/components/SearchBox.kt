@@ -15,11 +15,10 @@ import io.ktor.util.collections.setValue
 @Composable
 fun SearchBox(
     query: String,
-    onQueryChanged: () -> Unit,
+    onQueryChanged: (value: String) -> Unit,
     showOnlyFavourites: Boolean = false,
     toggleFavourites: (value: Boolean) -> Unit = {}
 ) {
-    var textQuery by remember { mutableStateOf("") }
     // Search bar at the top (was previously in a separate Box that got overlapped)
     Box(
         modifier = Modifier
@@ -27,10 +26,10 @@ fun SearchBox(
             .padding(start = 16.dp, end = 16.dp, top = 8.dp)
     ) {
         SearchBarCompose(
-            query = textQuery,
+            query = query,
             cities = emptyList(),
             filteredResults = emptyList(),
-            onQueryChanged = { textQuery = it },
+            onQueryChanged = onQueryChanged,
             onTrailSelected = {},
             placeholder = "Hae reittiä...",
             enableDropdown = false,
