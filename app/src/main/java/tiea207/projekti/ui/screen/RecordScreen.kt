@@ -58,9 +58,9 @@ import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.MyLocationButton
+import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.components.SwipeMenuHandleHeight
 import tiea207.projekti.ui.components.SwipeUpMenu
-import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.SharedViewModel
