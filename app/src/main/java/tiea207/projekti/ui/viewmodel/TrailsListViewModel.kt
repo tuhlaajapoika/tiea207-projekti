@@ -131,4 +131,49 @@ class TrailsListViewModel(
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
+
+    // New: filtered and sorted view of all trails based on search, favourites and sort settings
+    /**
+     * Public StateFlow that emits the list of trails filtered by the search query,
+     * filtered for favourites if requested, and sorted according to the selected
+     * sort key and direction.
+     */
+    val filteredTrails: StateFlow<List<Trail>> =
+        combine(
+            allTrails,
+            searchQuery,
+            onlyFavourites,
+            sortKey,
+            sortIsAscending
+        ) { trails, query, onlyFav, sKey, ascending ->
+            var result: List<Trail> = trails
+
+            val q = query.trim().lowercase()
+            if (q.isNotEmpty()) {
+                result = result.filter { trail ->
+                    val name = trail.name?.lowercase() ?: ""
+                    val owner = trail.owner?.lowercase() ?: ""
+                    name.contains(q) || owner.contains(q)
+                }
+            }
+
+            if (onlyFav) {
+                result = result.filter { it.favourite == true }
+            }
+
+            val comparator = when (sKey) {
+                SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
+                SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+            }
+
+            result =
+                if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
+
+            result
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 }

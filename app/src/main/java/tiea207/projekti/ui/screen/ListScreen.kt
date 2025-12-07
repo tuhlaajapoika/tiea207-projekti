@@ -13,9 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,7 +21,6 @@ import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.components.navigation.TopLevelDestination
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
-import tiea207.projekti.utils.SortKeys
 
 /**
  * Composable that displays the main UI content for List screen.
@@ -37,13 +33,7 @@ internal fun ListScreen(
     viewModel: TrailsListViewModel
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
-    val filteredTrails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
-
-    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
-
-    var sortKey by remember { mutableStateOf(SortKeys.NAME) }
-    var sortIsAscending by remember { mutableStateOf(true) }
+    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
     Column(
         modifier = modifier
