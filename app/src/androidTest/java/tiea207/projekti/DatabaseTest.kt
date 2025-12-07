@@ -5,7 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.matcher.ViewMatchers.assertThat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.io.IOException
+import java.io.IOException
 import org.hamcrest.CoreMatchers.equalTo
 import org.junit.After
 import org.junit.Before
@@ -28,6 +28,24 @@ import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Properties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+// Helper to create LipasTrail test data used by the nested test classes
+private fun createTestLipasTrail(
+    id: Long,
+    name: String,
+    favourite: Boolean = false
+): LipasTrail {
+    return LipasTrail(
+        id = id,
+        name = name,
+        properties = null,
+        location = null,
+        cityCode = null,
+        owner = "Test Owner",
+        favourite = favourite,
+        markers = emptyList()
+    )
+}
 
 @RunWith(Enclosed::class)
 class DatabaseTest {
@@ -117,6 +135,8 @@ class DatabaseTest {
                 name = "new_trail",
                 properties = Properties(routeLength = 10.0),
                 location = Location(geometries = Geometries(listOf(Feature(Geometry()))))
+            )
+
             localTrailDao.insertAll(trail)
             localTrailDao.updateTrail(
                 LocalTrail.createTrail("new_trail", 0.0, Geometry(), id = trail.id)
@@ -259,7 +279,7 @@ class DatabaseTest {
             val originalTrail = createTestLipasTrail(100, "Original Lipas Trail", false)
             lipasTrailDao.insertAll(originalTrail)
 
-            val updatedTrail = originalTrail.copy(favourite = true) as LipasTrail
+            val updatedTrail = originalTrail.copy(favourite = true)
             val updateCount = lipasTrailDao.update(updatedTrail)
 
             assertThat(updateCount, equalTo(1))
@@ -322,7 +342,16 @@ class DatabaseTest {
         @Throws(Exception::class)
         fun testLargeDataSetInsertion() = runBlocking {
             val largeTrailSet = (1..50).map { i ->
-                createTestLipasTrail(i.toLong(), "Trail $i", i % 2 == 0)
+                LipasTrail(
+                    id = i.toLong(),
+                    name = "LipasTrail$i",
+                    properties = null,
+                    location = null,
+                    cityCode = null,
+                    owner = "LipasOwner$i",
+                    favourite = (i % 2 == 0),
+                    markers = emptyList()
+                )
             }.toTypedArray()
 
             lipasTrailDao.insertAll(*largeTrailSet)
@@ -379,22 +408,6 @@ class DatabaseTest {
             assertThat(finalTrails.all { it.favourite == true }, equalTo(true))
         }
 
-        private fun createTestLipasTrail(
-            id: Long,
-            name: String,
-            favourite: Boolean = false
-        ): LipasTrail {
-            return LipasTrail(
-                id = id,
-                name = name,
-                properties = null,
-                location = null,
-                owner = "Test Owner",
-                favourite = favourite,
-                markers = emptyList()
-            )
-        }
-
     }
 
     @RunWith(AndroidJUnit4::class)
@@ -428,10 +441,20 @@ class DatabaseTest {
             val user = User(1, "Test", "User")
             userDao.insertAll(user)
 
-            val localTrail = LocalTrail.createTrail("Local Trail", 5.0, Geometry(), "Test User")
+            val localTrail =
+                LocalTrail.createTrail("Local Trail", 5.0, Geometry(), owner = "Test User")
             localTrailDao.insertAll(localTrail)
 
-            val lipasTrail = LipasTrail(1, "Lipas Trail", null, null, "Lipas Owner", false)
+            val lipasTrail = LipasTrail(
+                id = 1,
+                name = "Lipas Trail",
+                properties = null,
+                location = null,
+                cityCode = null,
+                owner = "Lipas Owner",
+                favourite = false,
+                markers = emptyList()
+            )
             lipasTrailDao.insertAll(lipasTrail)
 
             // Verify all data exists
@@ -480,8 +503,17 @@ class DatabaseTest {
             val localTrails = (1..20).map {
                 LocalTrail.createTrail("LocalTrail$it", it.toDouble(), Geometry(), "Owner$it")
             }.toTypedArray()
-            val lipasTrails = (1..30).map {
-                LipasTrail(it.toLong(), "LipasTrail$it", null, null, "LipasOwner$it", false)
+            val lipasTrails = (1..30).map { i ->
+                LipasTrail(
+                    id = i.toLong(),
+                    name = "LipasTrail$i",
+                    properties = null,
+                    location = null,
+                    cityCode = null,
+                    owner = "LipasOwner$i",
+                    favourite = (i % 2 == 0),
+                    markers = emptyList()
+                )
             }.toTypedArray()
 
             // Insert all data
@@ -514,7 +546,7 @@ class DatabaseTest {
             val emptyUserArray = emptyArray<User>()
             userDao.insertAll(*emptyUserArray) // Should not throw
 
-            val nonExistentTrail = LipasTrail(999, "Non-existent", null, null, null, false)
+            val nonExistentTrail = createTestLipasTrail(999, "Non-existent")
             val updateCount = lipasTrailDao.update(nonExistentTrail)
             assertThat(updateCount, equalTo(0))
         }
