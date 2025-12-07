@@ -211,6 +211,9 @@ fun MarkerControl(
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Kuvaus: ") },
                         modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = Transparent
+                        )
                     )
 
                     Row(
@@ -364,7 +367,10 @@ fun MarkerControl(
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Kuvaus: ") },
-                        modifier = Modifier.padding(8.dp)
+                        modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = Transparent
+                        )
                     )
 
                     Row(
@@ -480,7 +486,10 @@ fun MarkerControl(
                             routeDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Kuvaus: ") },
-                        modifier = Modifier.padding(8.dp)
+                        modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = Transparent
+                        )
                     )
 
                     Row(
