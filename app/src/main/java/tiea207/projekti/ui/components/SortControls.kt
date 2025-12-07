@@ -79,7 +79,7 @@ fun SortControls(
                         onDismissRequest = { dropdownExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Name") },
+                            text = { Text("Nimi") },
                             onClick = {
                                 selectedSortBy = SortKeys.NAME
                                 dropdownExpanded = false
@@ -87,7 +87,7 @@ fun SortControls(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Length") },
+                            text = { Text("Pituus") },
                             onClick = {
                                 selectedSortBy = SortKeys.LENGTH
                                 dropdownExpanded = false
@@ -96,7 +96,7 @@ fun SortControls(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Distance") },
+                            text = { Text("Etäisyys") },
                             onClick = {
                                 selectedSortBy = SortKeys.DISTANCE
                                 dropdownExpanded = false
