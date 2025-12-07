@@ -42,12 +42,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
+import com.google.maps.android.clustering.ClusterItem
 import com.google.maps.android.compose.CameraMoveStartedReason
+import com.google.maps.android.compose.clustering.Clustering
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapsComposeExperimentalApi
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
@@ -68,7 +72,6 @@ import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import kotlin.math.roundToInt
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
-import kotlin.collections.forEach
 import kotlin.collections.forEach
 
 private const val LOG_TAG = "RecordScreen"
@@ -329,6 +332,8 @@ internal fun RecordScreen(
 /**
  * Composable that displays Google Maps in UI
  */
+@OptIn(
+    MapsComposeExperimentalApi::class)
 @Composable
 private fun GoogleMapView(
     modifier: Modifier = Modifier,
@@ -425,7 +430,9 @@ private fun GoogleMapView(
         }
     }
 
-    val markersLatLng: List<LatLng> = getAllMarkers(lipasTrails)
+    val trailMarkers = remember(lipasTrails) {
+        getAllMarkers(lipasTrails)
+    }
 
     GoogleMap(
         modifier = modifier.background(themeBackground),
@@ -499,6 +506,25 @@ private fun GoogleMapView(
             }
         }
 
+        Clustering(
+            items = trailMarkers,
+
+            onClusterItemClick = { item ->
+                viewModel.onTrailSelected(item.itemtrail)
+                false
+            },
+
+            onClusterClick = { cluster ->
+                cameraPositionState.move(
+                    update = CameraUpdateFactory.zoomIn()
+                )
+                false
+            }//,
+            // clusterItemContent = { item ->
+
+            //}
+        )
+
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
             Marker(
@@ -528,7 +554,8 @@ private fun GoogleMapView(
         }
     }
 }
-private fun getAllMarkers(trails: List<Trail>): List<LatLng> {
+
+private fun getAllMarkers(trails: List<Trail>): List<TrailClusterItem> {
     return trails.mapNotNull { trail ->
         val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
             ?.geometry?.coordinates?.firstOrNull()
@@ -537,25 +564,29 @@ private fun getAllMarkers(trails: List<Trail>): List<LatLng> {
         val latitude = startCoordinate?.getOrNull(1)
 
         if (latitude != null && longitude != null) {
-            LatLng(latitude, longitude)
+            TrailClusterItem(
+                itemtrail = trail,
+                itemposition = LatLng(latitude, longitude),
+                itemtitle = trail.name ?: "Ei nimeä",
+                itemsnippet = trail.location?.address ?: "Ei osoitetta"
+            )
         } else {
             null
         }
     }
 }
 
-private fun getAllMarkers(trails: List<Trail>): List<LatLng> {
-    return trails.mapNotNull { trail ->
-        val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
-            ?.geometry?.coordinates?.firstOrNull()
+data class TrailClusterItem(
+    val itemtrail: Trail,
+    val itemposition: LatLng,
+    val itemtitle: String,
+    val itemsnippet: String
+) : ClusterItem {
+    override fun getPosition(): LatLng = itemposition
 
-        val longitude = startCoordinate?.getOrNull(0)
-        val latitude = startCoordinate?.getOrNull(1)
+    override fun getTitle(): String = itemtitle
 
-        if (latitude != null && longitude != null) {
-            LatLng(latitude, longitude)
-        } else {
-            null
-        }
-    }
+    override fun getSnippet(): String = itemsnippet
+
+    override fun getZIndex(): Float? = 0f
 }

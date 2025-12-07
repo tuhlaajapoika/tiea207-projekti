@@ -89,6 +89,7 @@ dependencies {
     implementation(libs.google.android.material)
 
     implementation(libs.google.maps.compose)
+    implementation("com.google.maps.android:maps-compose-utils:6.1.0")
     implementation(libs.play.services.location)
 
     implementation(libs.kotlinx.coroutines.play.services)
