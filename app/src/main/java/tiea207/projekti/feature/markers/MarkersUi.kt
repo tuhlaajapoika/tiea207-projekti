@@ -125,7 +125,6 @@ fun MarkerControl(
     var addRoutePopUp by remember { mutableStateOf(false) }
     var showFinishedRoute by remember { mutableStateOf(false) }
     var recordingFinished by remember { mutableStateOf(viewModel.wasSaveCompleted()) }
-    println("Recording: $recordingFinished")
 
     /**
      * Tämä polku jo talennettu, mutta näkymä suljettu väärään aikaan.
