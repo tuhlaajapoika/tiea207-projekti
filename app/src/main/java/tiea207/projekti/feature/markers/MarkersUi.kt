@@ -213,12 +213,6 @@ fun MarkerControl(
                         modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
                         colors = TextFieldDefaults.colors(
                             unfocusedContainerColor = requiredFieldColor
-                            /*
-                                focusedContainerColor = Color.DarkGray, //kun valittu
-                                unfocusedContainerColor = Color.DarkGray, //kun ei valittu
-                                focusedTextColor = Color.Red, //TEKSTON VÄRI KUN AKTIIVINEN
-                                unfocusedTextColor = Color.Blue //TEKSTIN VÄRI KUN EI AKTIIVINEN
-                            */
                         )
                     )
 
