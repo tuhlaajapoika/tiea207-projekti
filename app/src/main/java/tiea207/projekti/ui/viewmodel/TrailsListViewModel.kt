@@ -19,6 +19,8 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.ui.components.navigation.TrailSource
+import tiea207.projekti.ui.state.FilterState
 import tiea207.projekti.utils.SortKeys
 
 /**
@@ -32,10 +34,16 @@ class TrailsListViewModel(
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
+    // Source which Trail type to process.
+    val trailSource = MutableStateFlow(TrailSource.ALL)
+
     // This is now the "source of truth" flow from the database
     private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
     private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
+
+    // Used as a workaround for over five combined flows
+    private val _filterState = MutableStateFlow(FilterState())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -73,7 +81,8 @@ class TrailsListViewModel(
         )
 
     init {
-        // Not used currently.
+        Log.d("TrailsListViewModel", "ViewModel initialized.")
+        //Log.d("TrailsListViewModel", "SOURCE: ${trailSource.value}") // init has ALL as source, change is done via UI
     }
 
     /**
@@ -86,8 +95,13 @@ class TrailsListViewModel(
     fun setFavourite(id: Long, isFavourite: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                when (trailSource.value) {
+                    TrailSource.LIPAS -> lipasTrailDao.updateFavourite(id, isFavourite)
+                    TrailSource.LOCAL -> localTrailDao.updateFavourite(id, isFavourite)
+                    TrailSource.ALL -> { /* Do nothing, use all trails */ }
+                }
                 // Directly call the DAO method to update the database.
-                lipasTrailDao.updateFavourite(id, isFavourite)
+                //lipasTrailDao.updateFavourite(id, isFavourite)
             } catch (e: Exception) {
                 Log.e("TrailsListViewModel", "Error updating favourite status in database.", e)
                 // If this fails, the UI will simply not update.
@@ -145,30 +159,51 @@ class TrailsListViewModel(
             onlyFavourites,
             sortKey,
             sortIsAscending
-        ) { trails, query, onlyFav, sKey, ascending ->
-            var result: List<Trail> = trails
+        ) { trails, query, onlyFav, sortKey, ascending ->
+            FilterState(
+                allTrails = trails,
+                query = query,
+                onlyFavourites = onlyFav,
+                sortKey = sortKey,
+                isAscending = ascending
+            )
+        }
+            .combine(trailSource) { filterState, source ->
+                val trails = filterState.allTrails
+                val query = filterState.query
+                val onlyFav = filterState.onlyFavourites
+                val sKey = filterState.sortKey
+                val ascending = filterState.isAscending
 
-            val q = query.trim().lowercase()
-            if (q.isNotEmpty()) {
-                result = result.filter { trail ->
-                    val name = trail.name?.lowercase() ?: ""
-                    val owner = trail.owner?.lowercase() ?: ""
-                    name.contains(q) || owner.contains(q)
+                var result: List<Trail> = trails
+
+                when (source) {
+                    TrailSource.LIPAS -> result = result.filterIsInstance<LipasTrail>()
+                    TrailSource.LOCAL -> result = result.filterIsInstance<LocalTrail>()
+                    TrailSource.ALL -> { /* Do nothing, use all trails */ }
                 }
-            }
 
-            if (onlyFav) {
-                result = result.filter { it.favourite == true }
-            }
+                val q = query.trim().lowercase()
+                if (q.isNotEmpty()) {
+                    result = result.filter { trail ->
+                        val name = trail.name?.lowercase() ?: ""
+                        val owner = trail.owner?.lowercase() ?: ""
+                        name.contains(q) || owner.contains(q)
+                    }
+                }
 
-            val comparator = when (sKey) {
-                SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
-                SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-            }
+                if (onlyFav) {
+                    result = result.filter { it.favourite == true }
+                }
 
-            result =
-                if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
+                val comparator = when (sKey) {
+                    SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
+                    SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                    SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                }
+
+                result =
+                    if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
 
             result
         }.stateIn(
