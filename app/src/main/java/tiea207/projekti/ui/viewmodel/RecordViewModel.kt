@@ -3,6 +3,7 @@ package tiea207.projekti.ui.viewmodel
 import android.app.Application
 import android.location.Location
 import android.util.Log
+import androidx.compose.runtime.remember
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,6 +48,9 @@ import tiea207.projekti.PermissionState
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
+import tiea207.projekti.services.MyClusterItem
+import tiea207.projekti.services.cities.City
+import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
@@ -102,6 +106,7 @@ class RecordViewModel(
         initialValue = emptyList()
     )
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
+
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
 
@@ -923,4 +928,41 @@ class RecordViewModel(
     fun getMissingPermissions(): Array<String> {
         return permissionManager.getMissingPermissions()
     }
+
+    // Cluster section -----------------------------------------------------------------------------
+
+    private val _trailMarkers = MutableStateFlow<List<MyClusterItem>>(emptyList())
+    val trailMarkers: StateFlow<List<MyClusterItem>> = _trailMarkers.asStateFlow()
+
+    init {
+        loadTrails()
+    }
+
+    private fun loadTrails() {
+        viewModelScope.launch {
+            _trailMarkers.value = getAllMarkers(allTrails.value)
+        }
+    }
+
+    private fun getAllMarkers(trails: List<Trail>): List<MyClusterItem> {
+        return trails.mapNotNull { trail ->
+            val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
+                ?.geometry?.coordinates?.firstOrNull()
+
+            val longitude = startCoordinate?.getOrNull(0)
+            val latitude = startCoordinate?.getOrNull(1)
+
+            if (latitude != null && longitude != null) {
+                MyClusterItem(
+                    itemtrail = trail,
+                    itemposition = LatLng(latitude, longitude),
+                    itemtitle = trail.name ?: "Ei nimeä",
+                    itemsnippet = trail.location?.address ?: "Ei osoitetta"
+                )
+            } else {
+                null
+            }
+        }
+    }
+
 }

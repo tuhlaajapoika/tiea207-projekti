@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,6 +74,8 @@ import tiea207.projekti.ui.viewmodel.SharedViewModel
 import kotlin.math.roundToInt
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 import kotlin.collections.forEach
+import com.google.maps.android.compose.clustering.Clustering
+import tiea207.projekti.services.MyClusterItem
 
 private const val LOG_TAG = "RecordScreen"
 
@@ -430,9 +433,7 @@ private fun GoogleMapView(
         }
     }
 
-    val trailMarkers = remember(lipasTrails) {
-        getAllMarkers(lipasTrails)
-    }
+    val trailMarkers by viewModel.trailMarkers.collectAsState()
 
     GoogleMap(
         modifier = modifier.background(themeBackground),
@@ -507,26 +508,21 @@ private fun GoogleMapView(
         }
 
 
-        listOf(trailMarkers).forEach { markers ->
-            Clustering(
-                items = markers,
+        Clustering(
+            items = trailMarkers,
 
-                onClusterItemClick = { item ->
-                    viewModel.onTrailSelected(item.itemtrail)
-                    false
-                },
+            onClusterItemClick = { item ->
+                viewModel.onTrailSelected(item.itemtrail)
+                false
+            },
 
-                onClusterClick = { cluster ->
-                    cameraPositionState.move(
-                        update = CameraUpdateFactory.zoomIn()
-                    )
-                    false
-                }//,
-                // clusterItemContent = { item ->
-
-                //}
-            )
-        }
+            onClusterClick = { cluster ->
+                cameraPositionState.move(
+                    update = CameraUpdateFactory.zoomIn()
+                )
+                false
+            }
+        )
 
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
@@ -556,40 +552,4 @@ private fun GoogleMapView(
             }
         }
     }
-}
-
-private fun getAllMarkers(trails: List<Trail>): List<TrailClusterItem> {
-    return trails.mapNotNull { trail ->
-        val startCoordinate = trail.location?.geometries?.features?.firstOrNull()
-            ?.geometry?.coordinates?.firstOrNull()
-
-        val longitude = startCoordinate?.getOrNull(0)
-        val latitude = startCoordinate?.getOrNull(1)
-
-        if (latitude != null && longitude != null) {
-            TrailClusterItem(
-                itemtrail = trail,
-                itemposition = LatLng(latitude, longitude),
-                itemtitle = trail.name ?: "Ei nimeä",
-                itemsnippet = trail.location?.address ?: "Ei osoitetta"
-            )
-        } else {
-            null
-        }
-    }
-}
-
-data class TrailClusterItem(
-    val itemtrail: Trail,
-    val itemposition: LatLng,
-    val itemtitle: String,
-    val itemsnippet: String
-) : ClusterItem {
-    override fun getPosition(): LatLng = itemposition
-
-    override fun getTitle(): String = itemtitle
-
-    override fun getSnippet(): String = itemsnippet
-
-    override fun getZIndex(): Float? = 0f
 }
