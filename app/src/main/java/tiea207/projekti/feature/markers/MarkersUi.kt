@@ -1,6 +1,7 @@
 package tiea207.projekti.feature.markers
 
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color.Companion.Red
+import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +96,7 @@ fun MarkerControl(
     viewModel: RecordViewModel,
     recordingState: RecordingState
 ) {
+    val context = LocalContext.current
 
     // From the refactored recording logic and state
     val allMarkers = recordingState.markers
@@ -109,6 +114,17 @@ fun MarkerControl(
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
     var viewMarker by remember { mutableStateOf(false) }
     var addRoutePopUp by remember { mutableStateOf(false) }
+    var showFinishedRoute by remember { mutableStateOf(false) }
+    var recordingFinished by remember { mutableStateOf(viewModel.wasSaveCompleted()) }
+
+    /**
+     * Tämä polku jo tallennettu, mutta näkymä suljettu väärään aikaan.
+     * Pakotetaan sulku nyt ja palataan takaisin alkunäkymään.
+     * Ei jatketa jo valmiin polun tallentamista.
+     */
+    if (recordingFinished) {
+        stopRecording(viewModel)
+    }
 
     // Main buttons after recording has started.
     Column(
@@ -116,24 +132,32 @@ fun MarkerControl(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Bottom
     ) {
-        Button( // Lisää markkerin
-            onClick = {
-                addMarkerPopUp = true
-            }
-        ) { Text("Lisää merkki") }
+        if (!showFinishedRoute) {
+            Button( // Lisää markkerin
+                onClick = {
+                    addMarkerPopUp = true
+                }
+            ) { Text("Lisää merkki") }
 
-        Button( // Avaa listauksen lisätyistä markkereista
-            onClick = {
-                viewMarkerListPopUp = true
-            }
-        ) { Text("Näytä merkit") }
+            Button( // Avaa listauksen lisätyistä markkereista
+                onClick = {
+                    viewMarkerListPopUp = true
+                }
+            ) { Text("Näytä merkit") }
 
-        Button( // Lopettaa tallentamisen
-            onClick = {
-                viewModel.pauseRecording()
-                addRoutePopUp = true
-            }
-        ) { Text("Lopeta tallennus") }
+            Button( // Lopettaa tallentamisen
+                onClick = {
+                    viewModel.pauseRecording()
+                    addRoutePopUp = true
+                }
+            ) { Text("Lopeta tallennus") }
+        } else {
+            Button(
+                onClick = {
+                    stopRecording(viewModel)
+                }
+            ) { Text("Sulje katselu") }
+        }
     }
 
     // Avaa popupin lisäämistä varten ja lisää markkerin listaan
@@ -152,6 +176,7 @@ fun MarkerControl(
         ) {
             var markerName by remember { mutableStateOf("") }
             var markerDesc by remember { mutableStateOf("") }
+            var requiredFieldColor by remember { mutableStateOf(Transparent)}
             LazyColumn(
                 Modifier.background(MaterialTheme.colorScheme.background),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -171,9 +196,15 @@ fun MarkerControl(
                         value = markerName,
                         onValueChange = {
                             markerName = it
+                            requiredFieldColor = if (markerName.trim().isEmpty()) {
+                                Red
+                            } else Transparent
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Nimi: ") },
+                        label = { Text("Nimi: *") },
                         modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = requiredFieldColor
+                        )
                     )
 
                     TextField(
@@ -184,6 +215,9 @@ fun MarkerControl(
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Kuvaus: ") },
                         modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = Transparent
+                        )
                     )
 
                     Row(
@@ -206,7 +240,14 @@ fun MarkerControl(
                         Button( // Hyväksymisnappi
                             modifier = Modifier.weight(1f),
                             onClick = {
-                                if (markerName.trim().isNotEmpty()) {
+                                if (markerName.trim().isEmpty()) {
+                                    requiredFieldColor = Red
+                                    Toast.makeText(
+                                        context,
+                                        "Nimi ei voi olla tyhjä",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
                                     val newMarker = createMarkerAtCurrentLocation(
                                         markerName.trim(),
                                         markerDesc.trim()
@@ -292,6 +333,7 @@ fun MarkerControl(
         ) {
             var markerName by remember { mutableStateOf(selectedMarker!!.name) }
             var markerDesc by remember { mutableStateOf(selectedMarker!!.description) }
+            var requiredFieldColor by remember { mutableStateOf(Transparent)}
             LazyColumn(
                 Modifier.background(MaterialTheme.colorScheme.background),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -311,9 +353,15 @@ fun MarkerControl(
                         value = markerName,
                         onValueChange = {
                             markerName = it
+                            requiredFieldColor = if (markerName.trim().isEmpty()) {
+                                Red
+                            } else Transparent
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Nimi: ") },
-                        modifier = Modifier.padding(8.dp)
+                        label = { Text("Nimi: *") },
+                        modifier = Modifier.padding(8.dp), //TODO: Kts. verticalScroll
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = requiredFieldColor
+                        )
                     )
 
                     TextField(
@@ -323,7 +371,10 @@ fun MarkerControl(
                             markerDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Kuvaus: ") },
-                        modifier = Modifier.padding(8.dp)
+                        modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = Transparent
+                        )
                     )
 
                     Row(
@@ -348,7 +399,14 @@ fun MarkerControl(
                         Button( // Editoinnin hyväksyminen
                             modifier = Modifier.weight(0.5f),
                             onClick = {
-                                if (markerName.trim() != "") {
+                                if (markerName.trim().isEmpty()) {
+                                    requiredFieldColor = Red
+                                    Toast.makeText(
+                                        context,
+                                        "Nimi ei voi olla tyhjä",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
                                     selectedMarker!!.name = markerName
                                     selectedMarker!!.description = markerDesc
                                     viewMarker = false
@@ -394,6 +452,7 @@ fun MarkerControl(
         ) {
             var routeName by remember { mutableStateOf("") }
             var routeDesc by remember { mutableStateOf("") }
+            var requiredFieldColor by remember { mutableStateOf(Transparent)}
             LazyColumn(
                 Modifier.background(MaterialTheme.colorScheme.background),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -413,9 +472,15 @@ fun MarkerControl(
                         value = routeName,
                         onValueChange = {
                             routeName = it
+                            requiredFieldColor = if (routeName.trim().isEmpty()) {
+                                Red
+                            } else Transparent
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
-                        label = { Text("Nimi: ") },
-                        modifier = Modifier.padding(8.dp)
+                        label = { Text("Nimi: *") },
+                        modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = requiredFieldColor
+                        )
                     )
 
                     TextField(
@@ -425,7 +490,10 @@ fun MarkerControl(
                             routeDesc = it
                         }, // 'it' vetoaa tämänhetkiseen muutettuun arvoon
                         label = { Text("Kuvaus: ") },
-                        modifier = Modifier.padding(8.dp)
+                        modifier = Modifier.padding(8.dp),
+                        colors = TextFieldDefaults.colors(
+                            unfocusedContainerColor = Transparent
+                        )
                     )
 
                     Row(
@@ -441,14 +509,21 @@ fun MarkerControl(
                                 addRoutePopUp = false
                                 viewModel.resumeRecording()
                             }
-                        ) { Text("Peruuta", maxLines = 1) }
+                        ) { Text("Jatka", maxLines = 1) }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
                         Button( // Hyväksymisnappi
                             modifier = Modifier.weight(0.5f),
                             onClick = {
-                                if (routeName.trim() != "") {
+                                if (routeName.trim().isEmpty()) {
+                                    requiredFieldColor = Red
+                                    Toast.makeText(
+                                        context,
+                                        "Nimi ei voi olla tyhjä",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
                                     val route = createRoute(
                                         name = routeName.trim(),
                                         description = routeDesc.trim(),
@@ -457,7 +532,10 @@ fun MarkerControl(
                                         markers = allMarkers
                                     )
                                     viewModel.addRoute(route)
-                                    stopRecording(viewModel)
+                                    //stopRecording(viewModel, context)
+                                    showFinishedRoute = true
+                                    addRoutePopUp = false
+                                    viewModel.markSaveAsCompleted()
                                 }
                             }
                         ) { Text("Tallenna", maxLines = 1) }
@@ -499,7 +577,4 @@ private fun startRecording(viewModel: RecordViewModel) {
  */
 private fun stopRecording(viewModel: RecordViewModel, saveRoute: Boolean = true) {
     viewModel.stopRouteRecording()
-    if (!saveRoute) {
-        viewModel.resetRecordingState()
-    }
 }
