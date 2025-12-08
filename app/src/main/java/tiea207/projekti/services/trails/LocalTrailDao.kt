@@ -84,4 +84,13 @@ interface LocalTrailDao {
      */
     @Update
     suspend fun updateTrail(updatedTrail: LocalTrail)
+
+    /**
+     * Partially update the `favourite` flag for a trail without loading the full entity.
+     *
+     * @param id the primary key of the row to update.
+     * @param favourite the new value for the `favourite` column.
+     */
+    @Query("UPDATE LocalTrail SET favourite = :favourite WHERE id = :id")
+    suspend fun updateFavourite(id: Long, favourite: Boolean)
 }
