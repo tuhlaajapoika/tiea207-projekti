@@ -13,8 +13,8 @@ package tiea207.projekti.feature.markers
  * @param markers The list of [Marker] objects associated with the route.
  * @return A new [Route] instance.
  *
- * TODO: Laita oikea paikka jonne tallennetaan ja oikea muoto kun tuo selvää
  */
+@Deprecated("Do not use")
 fun createRoute(
     name: String,
     description: String,

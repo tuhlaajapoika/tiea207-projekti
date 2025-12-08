@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -17,6 +19,7 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.utils.SortKeys
 
 /**
  * A ViewModel that handles the state of ListScreen.
@@ -34,9 +37,15 @@ class TrailsListViewModel(
     private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    val onlyFavourites = MutableStateFlow(false)
+    val sortKey = MutableStateFlow(SortKeys.NAME)
+    val sortIsAscending = MutableStateFlow(true)
+
     // Expose Lipas trails as a StateFlow so UI can collect and display names
-    //private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
-    //val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
+    // private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
+    // val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
     val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow
         .stateIn( // Used for expensive operations
@@ -63,7 +72,6 @@ class TrailsListViewModel(
             initialValue = emptyList()
         )
 
-    // Load trails from DAO when the ViewModel is created
     init {
         // Not used currently.
     }
@@ -116,11 +124,101 @@ class TrailsListViewModel(
 //        }
 //    }
 
-    /**
-     * Update favourite to the database
-     */
-    private suspend fun addLipasTrailToFavourites(id: Long, favourite: Boolean) {
-        lipasTrailDao.updateFavourite(id, favourite)
+    fun favouritesToggle(value: Boolean) {
+        onlyFavourites.value = value
     }
 
+    fun onSearchQueryChanged(query: String) {
+        _searchQuery.value = query
+    }
+
+    // New: filtered and sorted view of all trails based on search, favourites and sort settings
+    /**
+     * Public StateFlow that emits the list of trails filtered by the search query,
+     * filtered for favourites if requested, and sorted according to the selected
+     * sort key and direction.
+     */
+    val filteredTrails: StateFlow<List<Trail>> =
+        combine(
+            allTrails,
+            searchQuery,
+            onlyFavourites,
+            sortKey,
+            sortIsAscending
+        ) { trails, query, onlyFav, sKey, ascending ->
+            var result: List<Trail> = trails
+
+            val q = query.trim().lowercase()
+            if (q.isNotEmpty()) {
+                result = result.filter { trail ->
+                    val name = trail.name?.lowercase() ?: ""
+                    val owner = trail.owner?.lowercase() ?: ""
+                    name.contains(q) || owner.contains(q)
+                }
+            }
+
+            if (onlyFav) {
+                result = result.filter { it.favourite == true }
+            }
+
+            val comparator = when (sKey) {
+                SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
+                SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+            }
+
+            result =
+                if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
+
+            result
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun saveTrail(trail: Trail) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                when (trail) {
+                    is LocalTrail -> localTrailDao.upsertAll(listOf(trail))
+                    is LipasTrail -> {
+                        // lipasTrailDao.update(trail)
+                        Log.w(
+                            "TrailsListViewModel",
+                            "Cannot edit LipasTrail from local DB via UI: ${trail.id}"
+                        )
+                    }
+
+                    else -> Log.w(
+                        "TrailsListViewModel",
+                        "Attempted to save unknown Trail subtype: ${trail::class}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("TrailsListViewModel", "Error saving trail", e)
+            }
+        }
+    }
+
+    fun deleteTrail(trail: Trail) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                when (trail) {
+                    is LocalTrail -> localTrailDao.delete(trail)
+                    is LipasTrail -> Log.w(
+                        "TrailsListViewModel",
+                        "Cannot delete LipasTrail from local DB via UI: ${trail.id}"
+                    )
+
+                    else -> Log.w(
+                        "TrailsListViewModel",
+                        "Attempted to delete unknown Trail subtype: ${trail::class}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("TrailsListViewModel", "Error deleting trail", e)
+            }
+        }
+    }
 }

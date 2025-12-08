@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation
+package tiea207.projekti.ui.components.navigation
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.WindowInsets

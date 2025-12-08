@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -56,11 +58,12 @@ import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.MyLocationButton
+import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.components.SwipeMenuHandleHeight
 import tiea207.projekti.ui.components.SwipeUpMenu
-import tiea207.projekti.ui.navigation.searchbar.SearchBarCompose
 import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 import kotlin.math.roundToInt
 
 private const val LOG_TAG = "RecordScreen"
@@ -75,6 +78,7 @@ private const val LOG_TAG = "RecordScreen"
 @Composable
 internal fun RecordScreen(
     modifier: Modifier = Modifier,
+    sharedViewModel: SharedViewModel,
     viewModel: RecordViewModel
 ) {
     // Context is by LocationUpdateService if we start the service at app start up
@@ -91,6 +95,7 @@ internal fun RecordScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
+    val sharedSelectedTrail by sharedViewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // Padding related
     val safeBottomPadding =
@@ -175,6 +180,16 @@ internal fun RecordScreen(
     }
 
     // Draw UI based on the result of `permissionState.hasLocationPermission`
+    LaunchedEffect(sharedSelectedTrail) {
+        sharedSelectedTrail?.let { trail ->
+            // Pass the trail to the RecordViewModel
+            viewModel.onTrailSelected(trail)
+            // Consume the event so it's not processed again on recompose
+            sharedViewModel.consumeTrailSelection()
+        }
+    }
+
+    // Build UI based on the `hasPermissions` state
     Box(modifier = modifier) {
         GoogleMapView(
             modifier = Modifier.fillMaxSize(),
@@ -251,21 +266,33 @@ internal fun RecordScreen(
 
         // Show search bar only when not recording
         if (!recordingState.isRecording) {
-            SearchBarCompose(
-                modifier = Modifier,
-                queryFieldModifier = Modifier.onSizeChanged { newSize ->
-                    // Ignore linter, this is used for dynamic padding,
-                    searchBarHeight = newSize.height
-                },
-                query = searchQuery,
-                cities = cities,
-                filteredResults = filteredTrails,
-                onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
-                onTrailSelected = viewModel::onTrailSelected,
-                onSearch = viewModel::onSearch,
-                onFocusChanged = viewModel::onSearchFocusChanged,
-                placeholder = "Hae reittiä..."
-            )
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                ) {
+                    SearchBarCompose(
+                        modifier = Modifier,
+                        queryFieldModifier = Modifier.onSizeChanged { newSize ->
+                            // Ignore linter, this is used for dynamic padding,
+                            searchBarHeight = newSize.height
+                        },
+                        query = searchQuery,
+                        cities = cities,
+                        filteredResults = filteredTrails,
+                        onQueryChanged = viewModel::onSearchQueryChanged, // Pass the ViewModel's function directly
+                        onTrailSelected = viewModel::onTrailSelected,
+                        onSearch = viewModel::onSearch,
+                        onFocusChanged = viewModel::onSearchFocusChanged,
+                        placeholder = "Hae reittiä..."
+                    )
+                }
+            }
         }
     }
 }

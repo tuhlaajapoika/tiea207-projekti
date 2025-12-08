@@ -29,8 +29,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import tiea207.projekti.util.toFormattedKilometersString
-import tiea207.projekti.util.toFormattedTimeString
+import tiea207.projekti.utils.toFormattedKilometersString
+import tiea207.projekti.utils.toFormattedTimeString
 import kotlin.math.roundToInt
 
 // Give the handle a fixed, reasonable height (used in Surface element)

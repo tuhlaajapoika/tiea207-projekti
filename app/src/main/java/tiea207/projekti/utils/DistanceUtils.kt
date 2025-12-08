@@ -1,4 +1,4 @@
-package tiea207.projekti.util
+package tiea207.projekti.utils
 
 import java.util.Locale
 

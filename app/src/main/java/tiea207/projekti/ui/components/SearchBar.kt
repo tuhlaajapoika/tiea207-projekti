@@ -1,4 +1,4 @@
-package tiea207.projekti.ui.navigation.searchbar
+package tiea207.projekti.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,14 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +63,8 @@ fun SearchBarCompose(
     onSearch: (String) -> Unit,
     onFocusChanged: (Boolean) -> Unit,
     cities: List<City>,
-    placeholder: String = "Hae reittiä..."
+    placeholder: String = "Hae reittiä...",
+    enableDropdown: Boolean = true
 ) {
 
     val focusManager = LocalFocusManager.current
@@ -76,19 +72,15 @@ fun SearchBarCompose(
         mutableStateOf(filteredResults.isNotEmpty())
     }
     Box(
-        modifier = modifier // Sizes itself to fit the content
+        // Sizes itself to fit the content
+        modifier = modifier
     ) {
         Column(
+            // Use fillMaxWidth so the search UI only takes the horizontal space it needs
+            // and doesn't push the rest of the screen out of view.
             modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 400.dp)
-                .padding(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                        .plus(12.dp),
-                    bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-                ),
+                .fillMaxWidth(),
+            //.widthIn(max = 400.dp) // TODO: remove if not needed for tablets, idea was to limit bar width
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             TextField(
@@ -133,7 +125,7 @@ fun SearchBarCompose(
             )
 
             // Opens dropdown menu with search results
-            if (showDropdown) {
+            if (enableDropdown && showDropdown) {
                 SearchResultsDropdown(
                     modifier = Modifier,
                     cities = cities,

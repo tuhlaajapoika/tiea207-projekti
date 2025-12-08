@@ -9,9 +9,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import tiea207.projekti.ui.navigation.NavBar
-import tiea207.projekti.ui.navigation.PolkuNavHost
-import tiea207.projekti.ui.navigation.TopLevelDestination
+import tiea207.projekti.ui.components.navigation.NavBar
+import tiea207.projekti.ui.components.navigation.PolkuNavHost
+import tiea207.projekti.ui.components.navigation.TopLevelDestination
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 
 /**
@@ -42,7 +42,7 @@ fun PolkuApp(
                 // Prevents screens inside PolkuNavHost from also adding padding for the NavBar if they use insets themselves.
                 .consumeWindowInsets(contentPadding),
             appState,
-            recordViewModel = recordViewModel,
+            recordViewModel,
             startDestination = startDestination
         )
     }

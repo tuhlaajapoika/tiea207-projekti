@@ -8,9 +8,19 @@ import tiea207.projekti.services.lipas.Location
 import tiea207.projekti.services.lipas.Properties
 import java.util.UUID
 
-// Class contain method to create Trails
+/**
+ * Factory helpers for creating Trail instances.
+ *
+ * This class exists for legacy uses; prefer using [LocalTrail.createTrail] directly.
+ */
+@Deprecated("Use LocalTrail.CreateTrail or LipasTrail.CreateTrail instead")
 class TrailFactory {
     companion object {
+        /**
+         * Create a LocalTrail instance for testing or compatibility.
+         *
+         * @deprecated Use [LocalTrail.createTrail] instead
+         */
         @JvmStatic
         @Deprecated("Use LocalTrail.CreateTrail instead")
         fun createLocalTrail(

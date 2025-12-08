@@ -55,7 +55,7 @@ import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.state.LocationButtonState
 import tiea207.projekti.ui.state.RecordingState
-import tiea207.projekti.util.toFormattedTimeString
+import tiea207.projekti.utils.toFormattedTimeString
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val LOG_TAG = "RecordViewModel"

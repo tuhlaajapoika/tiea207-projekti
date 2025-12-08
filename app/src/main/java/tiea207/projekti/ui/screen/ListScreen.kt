@@ -1,36 +1,25 @@
 package tiea207.projekti.ui.screen
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tiea207.projekti.services.trails.LipasTrail
-import tiea207.projekti.ui.components.FilterBox
+import tiea207.projekti.ui.components.SearchBox
+import tiea207.projekti.ui.components.TrailItem
+import tiea207.projekti.ui.components.navigation.TopLevelDestination
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 /**
@@ -39,90 +28,39 @@ import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 @Composable
 internal fun ListScreen(
     modifier: Modifier = Modifier,
+    sharedViewModel: SharedViewModel,
+    navigateToScreen: (TopLevelDestination) -> Unit,
     viewModel: TrailsListViewModel
 ) {
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
-    val trails by viewModel.lipasTrails.collectAsStateWithLifecycle(initialValue = emptyList())
+    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
     ) {
-        // TODO: this should be togglable
-        FilterBox(
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+        SearchBox(
+            viewModel = viewModel,
         )
+
+        HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
-            items(trails, { trail -> trail.id }) { trail ->
-                TrailItem(trail = trail, addToFavourites = viewModel::setFavourite)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrailItem(trail: LipasTrail, addToFavourites: (Long, Boolean) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier
-            .padding(8.dp)
-            .animateContentSize(),
-        onClick = { expanded = !expanded }
-    ) {
-        Row {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = trail.name ?: "Nimetön reitti",
-                    style = MaterialTheme.typography.titleMedium
+            items(filteredTrails, { trail -> trail.id }) { trail ->
+                TrailItem(
+                    trail = trail,
+                    onSelectTrail = { selected ->
+                        sharedViewModel.selectTrail(selected)
+                        navigateToScreen(TopLevelDestination.RECORD)
+                    },
+                    addToFavourites = viewModel::setFavourite,
+                    onSaveTrail = viewModel::saveTrail,
+                    onDeleteTrail = viewModel::deleteTrail
                 )
-                if (expanded) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
-                    Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                    Text(text = "Suosikki: ${(trail.favourite ?: false)}")
-                    val isFavourite = trail.favourite ?: false
-                    Button(
-                        onClick = {
-                            addToFavourites(
-                                trail.id,
-                                !isFavourite
-                            )
-                        }, // use setFavourite
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text(
-                            if (isFavourite) "Remove favourite" else "Add to favourites",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .padding(12.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.End
-            ) {
-                Button(
-                    onClick = {
-                        // TODO: route selection logic here
-                    }
-                ) {
-                    Text(
-                        "Select route", // TODO: Change this
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
             }
         }
     }

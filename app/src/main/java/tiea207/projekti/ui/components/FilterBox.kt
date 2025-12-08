@@ -15,41 +15,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 @Composable
-@Preview(showBackground = true)
-fun FilterBox(modifier: Modifier = Modifier) {
+fun FilterBox(
+    modifier: Modifier = Modifier,
+    viewModel: TrailsListViewModel,
+) {
+    val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
+
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Show local",
+                        "Vain suosikit",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Checkbox(
-                        checked = true,
-                        onCheckedChange = {},
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = MaterialTheme.colorScheme.primary,
-                            uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            checkmarkColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    )
-                }
-            }
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Only favourites",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Checkbox(
-                        checked = false,
-                        onCheckedChange = {},
+                        checked = showOnlyFavourites,
+                        onCheckedChange = {
+                            viewModel.favouritesToggle(!showOnlyFavourites)
+                        },
                         colors = CheckboxDefaults.colors(
                             checkedColor = MaterialTheme.colorScheme.primary,
                             uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -60,7 +49,7 @@ fun FilterBox(modifier: Modifier = Modifier) {
             }
             Column {
                 Text(
-                    "Distance (km)",
+                    "Etäisyys (km)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
