@@ -30,15 +30,15 @@ import tiea207.projekti.services.trails.Trail
 fun TrailItem(
     trail: Trail,
     onSelectTrail: (Trail) -> Unit,
-    addToFavourites: (Long, Boolean) -> Unit
+    addToFavourites: (Long, Boolean) -> Unit,
+    onSaveTrail: (Trail) -> Unit = {},
+    onDeleteTrail: (Trail) -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(trail.favourite ?: false) }
+    var showEditDialog by remember { mutableStateOf(false) }
 
-    SwipeableItemWithActions(
-        trail = trail,
-        onEdit = { println(trail) },
-    ) {
+    SwipeableItemWithActions(trail, onEdit = { _: Trail -> showEditDialog = true }) {
         Card(
             modifier = Modifier
                 .padding(8.dp)
@@ -65,13 +65,12 @@ fun TrailItem(
                             onClick = {
                                 addToFavourites(trail.id, !isFavourite)
                                 isFavourite = !isFavourite
-                            }, // use setFavourite
+                            },
                         ) {
-                            // TODO: Improve the ui
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = "Valitset polku",
-                                tint = if (isFavourite) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.onSurface
+                                tint = if (isFavourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -94,5 +93,24 @@ fun TrailItem(
                 }
             }
         }
+    }
+
+    if (showEditDialog) {
+        EditTrailDialog(
+            trail = trail,
+            onDismiss = { showEditDialog = false },
+            onSave = { updated ->
+                onSaveTrail(updated)
+                showEditDialog = false
+            },
+            onDelete = { t ->
+                onDeleteTrail(t)
+                showEditDialog = false
+            },
+            onToggleFavourite = { id, fav ->
+                addToFavourites(id, fav)
+                isFavourite = fav
+            }
+        )
     }
 }

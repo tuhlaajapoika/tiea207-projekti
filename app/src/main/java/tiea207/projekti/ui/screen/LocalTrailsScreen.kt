@@ -66,7 +66,6 @@ internal fun LocalTrails(
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 
-
         if (trails.isEmpty()) {
             Box(
                 modifier = modifier
@@ -99,7 +98,9 @@ internal fun LocalTrails(
                                 sharedViewModel.selectTrail(selected)
                                 navigateToScreen(TopLevelDestination.RECORD)
                             },
-                        ) { lon: Long, bol: Boolean -> Unit }
+                            addToFavourites = { lon: Long, bol: Boolean -> Unit },
+                            onSaveTrail = {},
+                        )
                     }
                 }
             }
