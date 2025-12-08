@@ -48,9 +48,11 @@ import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
+import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
 import tiea207.projekti.services.trails.LipasTrailDao
+import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.state.LocationButtonState
@@ -109,25 +111,31 @@ class RecordViewModel(
     init {
         viewModelScope.launch {
 
-//            if (localTrailDao.count() == 0) {
-//                try {
-//                    val trail1 = LocalTrail.createTrail(
-//                        name = "00: Test Trail",
-//                        routeLength = 11.11,
-//                        cityCode = "179" // Jyväskylä
-//                    )
-//                    val trail2 = LocalTrail.createTrail(
-//                        name = "01: Test Trail",
-//                        routeLength = 22.22,
-//                        cityCode = "091" // Helsinki
-//                    )
-//                    // Use upsert instead of insert for safety if they might already exist
-//                    // Uncomment if you want to test global search
-//                    //localTrailDao.upsertAll(listOf(trail1, trail2))
-//                } catch (e: Exception) {
-//                    Log.e(LOG_TAG, "Error inserting test trails.", e)
-//                }
-//            }
+            if (localTrailDao.count() == 0) {
+                try {
+                    val trail1 = LocalTrail.createTrail(
+                        id = 1,
+                        name = "#1 Esimerkki reitti",
+                        routeLength = 11.11,
+                        geometry = Geometry(),
+                        address = "Testikatu 7",
+                        cityCode = "179" // Jyväskylä
+                    )
+                    val trail2 = LocalTrail.createTrail(
+                        id = 2,
+                        name = "#2 Esimerkki reitti",
+                        routeLength = 22.22,
+                        geometry = Geometry(),
+                        address = "Testikatu 10",
+                        cityCode = "091" // Helsinki
+                    )
+                    // Use upsert instead of insert for safety if they might already exist
+                    // Uncomment if you want to test global search
+                    localTrailDao.upsertAll(listOf(trail1, trail2))
+                } catch (e: Exception) {
+                    Log.e(LOG_TAG, "Error inserting test trails.", e)
+                }
+            }
 
             // Collect latest location from the foreground service via LocationRepository
             launch {

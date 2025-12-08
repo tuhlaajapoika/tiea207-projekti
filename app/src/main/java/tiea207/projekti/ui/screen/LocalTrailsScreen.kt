@@ -18,15 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tiea207.projekti.services.lipas.Geometry
-import tiea207.projekti.services.trails.LocalTrail
+import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.components.navigation.TopLevelDestination
 import tiea207.projekti.ui.components.navigation.TrailSource
@@ -44,23 +40,12 @@ internal fun LocalTrails(
     viewModel: TrailsListViewModel
 ) {
 
-    val localTrails by viewModel.filteredTrails.collectAsStateWithLifecycle()
+    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle()
 
-    // Set the filter for this screen specifically.
+    // Set Local trails as source data for this screen
     LaunchedEffect(Unit) {
         viewModel.trailSource.value = TrailSource.LOCAL
     }
-
-//    val trail = LocalTrail.createTrail(
-//        name = "Esimerkki reitti",
-//        routeLength = 25.0,
-//        geometry = Geometry(),
-//        address = "Teststreet 7"
-//    )
-
-    //val trails by remember { mutableStateOf(listOf(trail)) }
-    var showFilterBox by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
 
     // TODO: Do we need nested Column elements?
     Column(
@@ -68,11 +53,11 @@ internal fun LocalTrails(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
-//        SearchBox(query = query, viewModel = viewModel)
+        SearchBox(viewModel = viewModel)
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 
-        if (localTrails.isEmpty()) {
+        if (filteredTrails.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -96,15 +81,15 @@ internal fun LocalTrails(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(localTrails, { trail -> trail.id }) { trail ->
+                    items(filteredTrails, { trail -> trail.id }) { trail ->
                         TrailItem(
                             trail = trail,
                             onSelectTrail = { selected ->
                                 sharedViewModel.selectTrail(selected)
                                 navigateToScreen(TopLevelDestination.RECORD)
                             },
-                            // addToFavourites = { _, _ -> } // TODO: Add to favourites
-                        ) { lon: Long, bol: Boolean -> Unit }
+                            addToFavourites = viewModel::setFavourite
+                        )
                     }
                 }
             }

@@ -42,6 +42,9 @@ class TrailsListViewModel(
     private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
     private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
+    // Used as a workaround for over five combined flows
+    private val _filterState = MutableStateFlow(FilterState())
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
     val onlyFavourites = MutableStateFlow(false)
@@ -78,7 +81,8 @@ class TrailsListViewModel(
         )
 
     init {
-        // Not used currently.
+        Log.d("TrailsListViewModel", "ViewModel initialized.")
+        //Log.d("TrailsListViewModel", "SOURCE: ${trailSource.value}") // init has ALL as source, change is done via UI
     }
 
     /**
@@ -91,8 +95,13 @@ class TrailsListViewModel(
     fun setFavourite(id: Long, isFavourite: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                when (trailSource.value) {
+                    TrailSource.LIPAS -> lipasTrailDao.updateFavourite(id, isFavourite)
+                    TrailSource.LOCAL -> localTrailDao.updateFavourite(id, isFavourite)
+                    TrailSource.ALL -> { /* Do nothing, use all trails */ }
+                }
                 // Directly call the DAO method to update the database.
-                lipasTrailDao.updateFavourite(id, isFavourite)
+                //lipasTrailDao.updateFavourite(id, isFavourite)
             } catch (e: Exception) {
                 Log.e("TrailsListViewModel", "Error updating favourite status in database.", e)
                 // If this fails, the UI will simply not update.
@@ -150,12 +159,12 @@ class TrailsListViewModel(
             onlyFavourites,
             sortKey,
             sortIsAscending
-        ) { trails, query, onlyFav, sKey, ascending ->
+        ) { trails, query, onlyFav, sortKey, ascending ->
             FilterState(
                 allTrails = trails,
                 query = query,
                 onlyFavourites = onlyFav,
-                sortKey = sKey,
+                sortKey = sortKey,
                 isAscending = ascending
             )
         }
