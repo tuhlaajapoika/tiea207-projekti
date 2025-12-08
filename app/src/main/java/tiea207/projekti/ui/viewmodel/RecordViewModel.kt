@@ -730,6 +730,10 @@ class RecordViewModel(
 
     private val _allRoutes = MutableStateFlow<List<Route>>(emptyList())
 
+    // tämä muuttuja vain estämään väärään näkymään palaamisen tallennuksen jälkeen
+    // ÄLÄ vaihda stateflowiin tai mihinkään, PITÄÄ lukea vain kerran
+    private var saveCompleted = false
+
     /**
      * Starts the process of collecting location points for a new route.
      * This should be called when the user starts recording.
@@ -832,16 +836,11 @@ class RecordViewModel(
         timerJob?.cancel()
         recordingJob = null
         timerJob = null
-        _recordingState.update { it.copy(isRecording = false) }
+        _recordingState.update { // Luo uuden recordingStaten, nollaa kaiken tarpeellisen
+            RecordingState()
+        }
+        saveCompleted = false
         Log.d(LOG_TAG, "Stopped route recording.")
-    }
-
-    /**
-     * Resets the [RecordingState] to its initial state.
-     * This should be called when the user stops recording and discards the route without saving.
-     */
-    fun resetRecordingState() {
-        _recordingState.update { RecordingState() }
     }
 
     /**
@@ -891,6 +890,25 @@ class RecordViewModel(
      */
     fun removeMarker(marker: Marker) {
         _recordingState.update { it.copy(markers = it.markers - marker) }
+    }
+
+    /**
+     * Marks the save complete, so if the user switches the view after recording is
+     * closed but while the route is still visible, the view automatically closes
+     * the recording view and opens the correct view.
+     * So in short prevents the reopening of recording view after the route is saved
+     * if the view changes before closing the "preview".
+     */
+    fun markSaveAsCompleted() {
+        saveCompleted = true
+    }
+
+    /**
+     * Returns the information if the previous route was saved but the view
+     * was closed at an odd time
+     */
+    fun wasSaveCompleted(): Boolean {
+        return saveCompleted
     }
 
     // Permissions section -------------------------------------------------------------------------
