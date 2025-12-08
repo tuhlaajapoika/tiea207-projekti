@@ -233,10 +233,11 @@ internal fun RecordScreen(
             )
         } else {
             MarkerControl(
-                modifier = Modifier.padding(
-                    start = 12.dp,
-                    bottom = safeBottomPadding.calculateBottomPadding()
-                )
+                modifier = Modifier
+                    .padding(
+                        start = 12.dp,
+                        bottom = safeBottomPadding.calculateBottomPadding()
+                    )
                     //.windowInsetsPadding(WindowInsets.safeDrawing)
                     .align(Alignment.BottomStart)
                     // Moves the buttons together with SwipeUpMenu element calculating the offset
@@ -310,7 +311,17 @@ private fun GoogleMapView(
     cities: List<City>,
     selectedTrail: Trail?
 ) {
+    val isMapReady by viewModel.isMapReady.collectAsStateWithLifecycle()
+
     val cameraPositionState = viewModel.cameraPositionState
+//    val cameraPosition by viewModel.cameraPosition.collectAsStateWithLifecycle()
+//    val cameraPositionState = rememberCameraPositionState {
+//        // This initialization block runs only once.
+//        cameraPosition?.let {
+//            this.position = it
+//        }
+//    }
+
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
@@ -370,6 +381,15 @@ private fun GoogleMapView(
             viewModel.onCameraPositionChanged(cameraPositionState.position.target)
         }
     }
+
+//    LaunchedEffect(cameraPosition, isMapReady) {
+//        if (isMapReady && cameraPosition != null) {
+//            // Animate the camera smoothly to the new position from the ViewModel.
+//            if (cameraPositionState.position != cameraPosition && (cameraPositionState.position.target.latitude != 0.0 && cameraPositionState.position.target.longitude != 0.0)) {
+//                cameraPositionState.animate(CameraUpdateFactory.newCameraPosition(cameraPosition!!))
+//            }
+//        }
+//    }
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles

@@ -106,9 +106,36 @@ class RecordViewModel(
     private val _locationButtonState = MutableStateFlow(LocationButtonState())
     val locationButtonState: StateFlow<LocationButtonState> = _locationButtonState.asStateFlow()
 
+    // Camera position
+    private val _cameraPosition = MutableStateFlow<CameraPosition?>(null)
+    val cameraPosition: StateFlow<CameraPosition?> = _cameraPosition.asStateFlow()
+
     // ViewModel init ------------------------------------------------------------------------------
 
     init {
+
+//        // Read the saved state ONCE and initialize our camera position flow.
+//        val savedLat = savedStateHandle.get<Double>(KEY_CAMERA_LAT)
+//        val savedLng = savedStateHandle.get<Double>(KEY_CAMERA_LNG)
+//        val savedZoom = savedStateHandle.get<Float>(KEY_CAMERA_ZOOM)
+//        val savedBearing = savedStateHandle.get<Float>(KEY_CAMERA_BEARING)
+//        val savedTilt = savedStateHandle.get<Float>(KEY_CAMERA_TILT)
+//
+//        if ((savedLat != null && savedLat != 0.0) && (savedLng != null && savedLng != 0.0)) {
+//            _cameraPosition.value = CameraPosition(
+//                LatLng(savedLat, savedLng),
+//                savedZoom ?: DEFAULT_ZOOM_LEVEL,
+//                savedTilt ?: 0f,
+//                savedBearing ?: 0f
+//            )
+//        } else {
+//            // If no saved state, default to Jyväskylä immediately.
+//            _cameraPosition.value = CameraPosition.fromLatLngZoom(
+//                LatLng(62.24, 25.75), // Jyväskylä
+//                DEFAULT_ZOOM_LEVEL
+//            )
+//        }
+
         viewModelScope.launch {
 
             if (localTrailDao.count() == 0) {
@@ -395,6 +422,7 @@ class RecordViewModel(
     // Google Maps section -------------------------------------------------------------------------
 
     private val _isMapReady = MutableStateFlow(false)
+    val isMapReady = _isMapReady.asStateFlow()
 
     // cameraAnimationJob helps with animation interruptions, initial state as completed job.
     private var cameraAnimationJob: Job = Job().apply { complete() }
@@ -508,6 +536,7 @@ class RecordViewModel(
         val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
         cameraPositionState.position =
             CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
+//      _cameraPosition.value = CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
 
         viewModelScope.launch {
 
@@ -547,6 +576,10 @@ class RecordViewModel(
             }
 
             if (userLocation != null) {
+//                _cameraPosition.value = CameraPosition.fromLatLngZoom(
+//                    LatLng(userLocation.latitude, userLocation.longitude),
+//                    DEFAULT_ZOOM_LEVEL
+//                )
                 // Make location button active
                 _locationButtonState.update {
                     it.copy(isLocationAvailable = true, isCenteredOnUser = true)
