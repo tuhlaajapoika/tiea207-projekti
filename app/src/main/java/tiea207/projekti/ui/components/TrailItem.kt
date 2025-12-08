@@ -35,54 +35,62 @@ fun TrailItem(
     var expanded by remember { mutableStateOf(false) }
     var isFavourite by remember { mutableStateOf(trail.favourite ?: false) }
 
-    Card(
-        modifier = Modifier
-            .padding(8.dp)
-            .animateContentSize(),
-        onClick = { expanded = !expanded }
+    SwipeableItemWithActions(
+        trail = trail,
+        onEdit = { println(trail) },
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // Left column takes remaining space so the name can wrap
-            Column(modifier = Modifier.weight(1f).padding(12.dp)) {
-                Text(
-                    text = trail.name ?: "Nimetön reitti",
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (expanded) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
-                    Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                    Button(
-                        onClick = {
-                            addToFavourites(trail.id, !isFavourite)
-                            isFavourite = !isFavourite
-                        }, // use setFavourite
-                    ) {
-                        // TODO: Improve the ui
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = "Valitset polku",
-                            tint = if (isFavourite) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.onSurface
-                        )
+        Card(
+            modifier = Modifier
+                .padding(8.dp)
+                .animateContentSize(),
+            onClick = { expanded = !expanded }
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left column takes remaining space so the name can wrap
+                Column(modifier = Modifier.weight(1f).padding(12.dp)) {
+                    Text(
+                        text = trail.name ?: "Nimetön reitti",
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (expanded) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
+                        Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
+                        Button(
+                            onClick = {
+                                addToFavourites(trail.id, !isFavourite)
+                                isFavourite = !isFavourite
+                            }, // use setFavourite
+                        ) {
+                            // TODO: Improve the ui
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = "Valitset polku",
+                                tint = if (isFavourite) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
-            }
-            // Trailing column wraps to its content so the arrow is always visible
-            Column(
-                modifier = Modifier.padding(12.dp),
-                horizontalAlignment = Alignment.End
-            ) {
-                Button(
-                    onClick = {
-                        onSelectTrail(trail)
-                    }
+                // Trailing column wraps to its content so the arrow is always visible
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalAlignment = Alignment.End
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Valitse reitti"
-                    )
+                    Button(
+                        onClick = {
+                            onSelectTrail(trail)
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Valitse reitti"
+                        )
+                    }
                 }
             }
         }
