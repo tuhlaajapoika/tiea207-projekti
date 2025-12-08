@@ -1,5 +1,6 @@
 package tiea207.projekti.ui.components
 
+import android.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import tiea207.projekti.services.trails.Trail
 
@@ -70,7 +72,7 @@ fun TrailItem(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = "Valitset polku",
-                                tint = if (isFavourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                tint = if (isFavourite) Color(0xFFFFCC00) else Color(0xFFFFFFFF)
                             )
                         }
                     }
