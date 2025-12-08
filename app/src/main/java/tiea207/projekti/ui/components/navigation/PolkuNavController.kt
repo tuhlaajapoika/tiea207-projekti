@@ -39,6 +39,7 @@ fun PolkuNavHost(
     val sharedViewModel: SharedViewModel = viewModel()
 
     NavHost(
+        modifier = modifier,
         navController = navController,
         startDestination = startDestination
     ) {
