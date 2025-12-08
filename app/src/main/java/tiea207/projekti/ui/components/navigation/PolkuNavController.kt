@@ -10,6 +10,7 @@ import tiea207.projekti.ui.PolkuAppState
 import tiea207.projekti.ui.screen.ListScreen
 import tiea207.projekti.ui.screen.LocalTrails
 import tiea207.projekti.ui.screen.RecordScreen
+import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
@@ -27,6 +28,7 @@ import tiea207.projekti.ui.viewmodel.ViewModelFactory
 fun PolkuNavHost(
     modifier: Modifier = Modifier,
     appState: PolkuAppState,
+    recordViewModel: RecordViewModel,
     startDestination: String = TopLevelDestination.RECORD.route // RECORD as a default destination
 ) {
     val navController = appState.navController
@@ -56,9 +58,7 @@ fun PolkuNavHost(
                     TopLevelDestination.RECORD -> RecordScreen(
                         modifier = modifier,
                         sharedViewModel = sharedViewModel,
-                        viewModel = viewModel(
-                            factory = ViewModelFactory
-                        )
+                        viewModel = recordViewModel
                     )
 
                     TopLevelDestination.TRAIL_LIST -> ListScreen(
