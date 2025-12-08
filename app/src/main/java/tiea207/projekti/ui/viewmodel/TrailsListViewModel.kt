@@ -19,6 +19,8 @@ import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.ui.components.navigation.TrailSource
+import tiea207.projekti.ui.state.FilterState
 import tiea207.projekti.utils.SortKeys
 
 /**
@@ -31,6 +33,9 @@ class TrailsListViewModel(
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
+
+    // Source which Trail type to process.
+    val trailSource = MutableStateFlow(TrailSource.ALL)
 
     // This is now the "source of truth" flow from the database
     private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
@@ -146,34 +151,55 @@ class TrailsListViewModel(
             sortKey,
             sortIsAscending
         ) { trails, query, onlyFav, sKey, ascending ->
-            var result: List<Trail> = trails
+            FilterState(
+                allTrails = trails,
+                query = query,
+                onlyFavourites = onlyFav,
+                sortKey = sKey,
+                isAscending = ascending
+            )
+        }
+            .combine(trailSource) { filterState, source ->
+                val trails = filterState.allTrails
+                val query = filterState.query
+                val onlyFav = filterState.onlyFavourites
+                val sKey = filterState.sortKey
+                val ascending = filterState.isAscending
 
-            val q = query.trim().lowercase()
-            if (q.isNotEmpty()) {
-                result = result.filter { trail ->
-                    val name = trail.name?.lowercase() ?: ""
-                    val owner = trail.owner?.lowercase() ?: ""
-                    name.contains(q) || owner.contains(q)
+                var result: List<Trail> = trails
+
+                when (source) {
+                    TrailSource.LIPAS -> result = result.filterIsInstance<LipasTrail>()
+                    TrailSource.LOCAL -> result = result.filterIsInstance<LocalTrail>()
+                    TrailSource.ALL -> { /* Do nothing, use all trails */ }
                 }
-            }
 
-            if (onlyFav) {
-                result = result.filter { it.favourite == true }
-            }
+                val q = query.trim().lowercase()
+                if (q.isNotEmpty()) {
+                    result = result.filter { trail ->
+                        val name = trail.name?.lowercase() ?: ""
+                        val owner = trail.owner?.lowercase() ?: ""
+                        name.contains(q) || owner.contains(q)
+                    }
+                }
 
-            val comparator = when (sKey) {
-                SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
-                SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-            }
+                if (onlyFav) {
+                    result = result.filter { it.favourite == true }
+                }
 
-            result =
-                if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
+                val comparator = when (sKey) {
+                    SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
+                    SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                    SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                }
 
-            result
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+                result =
+                    if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
+
+                result
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 }

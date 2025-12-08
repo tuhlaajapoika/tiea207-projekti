@@ -12,6 +12,7 @@ import tiea207.projekti.ui.screen.LocalTrails
 import tiea207.projekti.ui.screen.RecordScreen
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.SharedViewModel
+import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 import tiea207.projekti.ui.viewmodel.ViewModelFactory
 
 /**
@@ -33,44 +34,80 @@ fun PolkuNavHost(
 ) {
     val navController = appState.navController
 
+    // Create the shared ViewModel, scoped to the entire NavHost graph.
+    // Shares state between all screens in this graph.
+    val sharedViewModel: SharedViewModel = viewModel()
+
     NavHost(
         navController = navController,
         startDestination = startDestination
     ) {
-        TopLevelDestination.entries.forEach { destination ->
-            composable(destination.route) { backStackEntry ->
-                // Find the NavBackStackEntry for the entire graph
-                val navGraphEntry = remember(backStackEntry) {
-                    navController.getBackStackEntry(navController.graph.id)
-                }
-
-                // Create the shared ViewModel, scoped to the graph's back stack entry
-                val sharedViewModel: SharedViewModel =
-                    viewModel(viewModelStoreOwner = navGraphEntry)
-
-                when (destination) {
-                    TopLevelDestination.LOCAL_TRAILS -> LocalTrails(
-                        modifier = modifier,
-                        navigateToScreen = appState::navigateToTopLevelDestination,
-                        sharedViewModel = sharedViewModel
-                    )
-
-                    TopLevelDestination.RECORD -> RecordScreen(
-                        modifier = modifier,
-                        sharedViewModel = sharedViewModel,
-                        viewModel = recordViewModel
-                    )
-
-                    TopLevelDestination.TRAIL_LIST -> ListScreen(
-                        modifier = modifier,
-                        navigateToScreen = appState::navigateToTopLevelDestination,
-                        sharedViewModel = sharedViewModel,
-                        viewModel = viewModel(
-                            factory = ViewModelFactory
-                        )
-                    )
-                }
-            }
+        // --- Route for the RECORD screen ---
+        composable(TopLevelDestination.RECORD.route) {
+            RecordScreen(
+                sharedViewModel = sharedViewModel,
+                viewModel = recordViewModel // Use the single instance from MainActivity
+            )
         }
+
+        // --- Route for the LOCAL_TRAILS screen ---
+        composable(TopLevelDestination.LOCAL_TRAILS.route) {
+            // Create a TrailsListViewModel scoped ONLY to this destination.
+            val localTrailsViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
+            LocalTrails(
+                navigateToScreen = appState::navigateToTopLevelDestination,
+                sharedViewModel = sharedViewModel,
+                viewModel = localTrailsViewModel
+            )
+        }
+
+        // --- Route for the TRAIL_LIST (LIPAS) screen ---
+        composable(TopLevelDestination.TRAIL_LIST.route) {
+            // Create another, SEPARATE TrailsListViewModel scoped ONLY to this destination.
+            val listViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
+            ListScreen(
+                navigateToScreen = appState::navigateToTopLevelDestination,
+                sharedViewModel = sharedViewModel,
+                viewModel = listViewModel
+            )
+        }
+//        TopLevelDestination.entries.forEach { destination ->
+//            composable(destination.route) { backStackEntry ->
+//
+//                // Find the NavBackStackEntry for the entire graph
+//                val navGraphEntry = remember(backStackEntry) {
+//                    navController.getBackStackEntry(navController.graph.id)
+//                }
+//
+//                val sharedViewModel: SharedViewModel =
+//                    viewModel(viewModelStoreOwner = navGraphEntry)
+//                val localTrailViewModel: TrailsListViewModel =
+//                    viewModel(factory = ViewModelFactory, viewModelStoreOwner = navGraphEntry)
+//                val lipasTrailViewModel: TrailsListViewModel =
+//                    viewModel(factory = ViewModelFactory, viewModelStoreOwner = navGraphEntry)
+//
+//                when (destination) {
+//                    TopLevelDestination.LOCAL_TRAILS -> LocalTrails(
+//                        modifier = modifier,
+//                        navigateToScreen = appState::navigateToTopLevelDestination,
+//                        sharedViewModel = sharedViewModel,
+//                        viewModel = localTrailViewModel
+//                    )
+//
+//                    TopLevelDestination.RECORD -> RecordScreen(
+//                        modifier = modifier,
+//                        sharedViewModel = sharedViewModel,
+//                        viewModel = recordViewModel
+//                    )
+//
+//                    TopLevelDestination.TRAIL_LIST -> ListScreen(
+//                        modifier = modifier,
+//                        navigateToScreen = appState::navigateToTopLevelDestination,
+//                        sharedViewModel = sharedViewModel,
+//                        viewModel = lipasTrailViewModel
+//                    )
+//                }
+//            }
+//        }
     }
 }
