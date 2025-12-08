@@ -506,24 +506,27 @@ private fun GoogleMapView(
             }
         }
 
-        Clustering(
-            items = trailMarkers,
 
-            onClusterItemClick = { item ->
-                viewModel.onTrailSelected(item.itemtrail)
-                false
-            },
+        listOf(trailMarkers).forEach { markers ->
+            Clustering(
+                items = markers,
 
-            onClusterClick = { cluster ->
-                cameraPositionState.move(
-                    update = CameraUpdateFactory.zoomIn()
-                )
-                false
-            }//,
-            // clusterItemContent = { item ->
+                onClusterItemClick = { item ->
+                    viewModel.onTrailSelected(item.itemtrail)
+                    false
+                },
 
-            //}
-        )
+                onClusterClick = { cluster ->
+                    cameraPositionState.move(
+                        update = CameraUpdateFactory.zoomIn()
+                    )
+                    false
+                }//,
+                // clusterItemContent = { item ->
+
+                //}
+            )
+        }
 
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
