@@ -576,19 +576,11 @@ class RecordViewModel(
         timerJob?.cancel()
         recordingJob = null
         timerJob = null
-        _recordingState.update { // Nollataan listat samalla
-            it.copy(isRecording = false, routePoints = emptyList(), markers = emptyList())
+        _recordingState.update { // Luo uuden recordingStaten, nollaa kaiken tarpeellisen
+            RecordingState()
         }
         saveCompleted = false
         Log.d(LOG_TAG, "Stopped route recording.")
-    }
-
-    /**
-     * Resets the [RecordingState] to its initial state.
-     * This should be called when the user stops recording and discards the route without saving.
-     */
-    fun resetRecordingState() {
-        _recordingState.update { RecordingState() }
     }
 
     /**

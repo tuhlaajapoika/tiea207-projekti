@@ -127,7 +127,7 @@ fun MarkerControl(
     var recordingFinished by remember { mutableStateOf(viewModel.wasSaveCompleted()) }
 
     /**
-     * Tämä polku jo talennettu, mutta näkymä suljettu väärään aikaan.
+     * Tämä polku jo tallennettu, mutta näkymä suljettu väärään aikaan.
      * Pakotetaan sulku nyt ja palataan takaisin alkunäkymään.
      * Ei jatketa jo valmiin polun tallentamista.
      */
@@ -596,7 +596,4 @@ private fun startRecording(viewModel: RecordViewModel, context: Context) {
 private fun stopRecording(viewModel: RecordViewModel, context: Context, saveRoute: Boolean = true) {
     //LocationUpdateService.stopService(context) // Stop background location service
     viewModel.stopRouteRecording()
-    if (!saveRoute) {
-        viewModel.resetRecordingState()
-    }
 }
