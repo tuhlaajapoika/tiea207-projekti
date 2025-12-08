@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,17 +65,26 @@ fun TrailItem(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
                         Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                        Button(
-                            onClick = {
-                                addToFavourites(trail.id, !isFavourite)
-                                isFavourite = !isFavourite
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = "Valitset polku",
-                                tint = if (isFavourite) Color(0xFFFFCC00) else Color(0xFFFFFFFF)
-                            )
+                        Row() {
+                            IconButton(
+                                onClick = {
+                                    addToFavourites(trail.id, !isFavourite)
+                                    isFavourite = !isFavourite
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Star,
+                                    contentDescription = "Valitset polku",
+                                    tint = if (isFavourite) Color(0xFFFFCC00) else Color(0xFFFFFFFF)
+                                )
+                            }
+                            IconButton(onClick = { showEditDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = "Muokkaa reittiä",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
                 }
