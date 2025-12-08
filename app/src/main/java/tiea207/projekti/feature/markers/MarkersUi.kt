@@ -123,6 +123,18 @@ fun MarkerControl(
     var viewMarkerListPopUp by remember { mutableStateOf(false) }
     var viewMarker by remember { mutableStateOf(false) }
     var addRoutePopUp by remember { mutableStateOf(false) }
+    var showFinishedRoute by remember { mutableStateOf(false) }
+    var recordingFinished by remember { mutableStateOf(viewModel.wasSaveCompleted()) }
+    println("Recording: $recordingFinished")
+
+    /**
+     * Tämä polku jo talennettu, mutta näkymä suljettu väärään aikaan.
+     * Pakotetaan sulku nyt ja palataan takaisin alkunäkymään.
+     * Ei jatketa jo valmiin polun tallentamista.
+     */
+    if (recordingFinished) {
+        stopRecording(viewModel, context)
+    }
 
     // Main buttons after recording has started.
     Column(
@@ -130,24 +142,32 @@ fun MarkerControl(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Bottom
     ) {
-        Button( // Lisää markkerin
-            onClick = {
-                addMarkerPopUp = true
-            }
-        ) { Text("Lisää merkki") }
+        if (!showFinishedRoute) {
+            Button( // Lisää markkerin
+                onClick = {
+                    addMarkerPopUp = true
+                }
+            ) { Text("Lisää merkki") }
 
-        Button( // Avaa listauksen lisätyistä markkereista
-            onClick = {
-                viewMarkerListPopUp = true
-            }
-        ) { Text("Näytä merkit") }
+            Button( // Avaa listauksen lisätyistä markkereista
+                onClick = {
+                    viewMarkerListPopUp = true
+                }
+            ) { Text("Näytä merkit") }
 
-        Button( // Lopettaa tallentamisen
-            onClick = {
-                viewModel.pauseRecording()
-                addRoutePopUp = true
-            }
-        ) { Text("Lopeta tallennus") }
+            Button( // Lopettaa tallentamisen
+                onClick = {
+                    viewModel.pauseRecording()
+                    addRoutePopUp = true
+                }
+            ) { Text("Lopeta tallennus") }
+        } else {
+            Button(
+                onClick = {
+                    stopRecording(viewModel, context)
+                }
+            ) { Text("Sulje katselu") }
+        }
     }
 
     // Avaa popupin lisäämistä varten ja lisää markkerin listaan
@@ -528,7 +548,10 @@ fun MarkerControl(
                                         markers = allMarkers
                                     )
                                     viewModel.addRoute(route)
-                                    stopRecording(viewModel, context)
+                                    //stopRecording(viewModel, context)
+                                    showFinishedRoute = true
+                                    addRoutePopUp = false
+                                    viewModel.markSaveAsCompleted()
                                 }
                             }
                         ) { Text("Tallenna", maxLines = 1) }
