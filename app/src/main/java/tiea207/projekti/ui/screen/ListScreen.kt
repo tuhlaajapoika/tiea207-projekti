@@ -64,7 +64,9 @@ internal fun ListScreen(
                         sharedViewModel.selectTrail(selected)
                         navigateToScreen(TopLevelDestination.RECORD)
                     },
-                    addToFavourites = viewModel::setFavourite
+                    addToFavourites = viewModel::setFavourite,
+                    onSaveTrail = viewModel::saveTrail,
+                    onDeleteTrail = viewModel::deleteTrail
                 )
             }
         }

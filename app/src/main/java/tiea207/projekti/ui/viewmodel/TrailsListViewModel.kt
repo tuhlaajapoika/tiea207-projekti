@@ -205,10 +205,55 @@ class TrailsListViewModel(
                 result =
                     if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
 
-                result
-            }.stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList()
-            )
+            result
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun saveTrail(trail: Trail) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                when (trail) {
+                    is LocalTrail -> localTrailDao.upsertAll(listOf(trail))
+                    is LipasTrail -> {
+                        // lipasTrailDao.update(trail)
+                        Log.w(
+                            "TrailsListViewModel",
+                            "Cannot edit LipasTrail from local DB via UI: ${trail.id}"
+                        )
+                    }
+
+                    else -> Log.w(
+                        "TrailsListViewModel",
+                        "Attempted to save unknown Trail subtype: ${trail::class}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("TrailsListViewModel", "Error saving trail", e)
+            }
+        }
+    }
+
+    fun deleteTrail(trail: Trail) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                when (trail) {
+                    is LocalTrail -> localTrailDao.delete(trail)
+                    is LipasTrail -> Log.w(
+                        "TrailsListViewModel",
+                        "Cannot delete LipasTrail from local DB via UI: ${trail.id}"
+                    )
+
+                    else -> Log.w(
+                        "TrailsListViewModel",
+                        "Attempted to delete unknown Trail subtype: ${trail::class}"
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("TrailsListViewModel", "Error deleting trail", e)
+            }
+        }
+    }
 }

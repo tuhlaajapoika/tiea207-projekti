@@ -88,7 +88,8 @@ internal fun LocalTrails(
                                 sharedViewModel.selectTrail(selected)
                                 navigateToScreen(TopLevelDestination.RECORD)
                             },
-                            addToFavourites = viewModel::setFavourite
+                            addToFavourites = viewModel::setFavourite,
+                            onSaveTrail = {},
                         )
                     }
                 }
