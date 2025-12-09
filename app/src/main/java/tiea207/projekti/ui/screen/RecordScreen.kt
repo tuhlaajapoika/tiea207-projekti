@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
+import com.google.maps.android.compose.CameraMoveStartedReason
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
@@ -53,6 +54,7 @@ import com.google.maps.android.compose.Polyline
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
 import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
@@ -81,23 +83,25 @@ internal fun RecordScreen(
     sharedViewModel: SharedViewModel,
     viewModel: RecordViewModel
 ) {
-    // Context is by LocationUpdateService if we start the service at app start up
-    //val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-
-    val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
-    // Initial camera movement
-    val isCameraInitDone by viewModel.cameraInitLocationDone.collectAsStateWithLifecycle()
-
-    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
-
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
-    val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // SharedViewModel's StateFlows
     val cities by sharedViewModel.cities.collectAsStateWithLifecycle()
-    val sharedSelectedTrail by sharedViewModel.selectedTrail.collectAsStateWithLifecycle()
+
+    // MyLocationButton
+    val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
+
+    // Initial camera movement
+    val isCameraInitDone by viewModel.cameraInitLocationDone.collectAsStateWithLifecycle()
+
+    // TODO: Siirrä SharedViewModeliin, jos on tarve estää haut, reittisiirtymät tms. tallennuksen aikana
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
+
+    // Search and trail selection
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
+    val selectedTrailState by viewModel.selectedTrailState.collectAsStateWithLifecycle()
+    val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // Padding related
     val safeBottomPadding =
@@ -105,28 +109,56 @@ internal fun RecordScreen(
     var swipeMenuOffset by remember { mutableFloatStateOf(0f) } // SwipeUpMenu specifics
     var searchBarHeight by remember { mutableIntStateOf(0) } // Search bar specifics
 
+    // Permissions
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = viewModel::onPermissionResult
     )
 
+    // One-time LaunchedEffect block for event listeners etc.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     LaunchedEffect(Unit) {
         // This block runs only ONCE when RecordScreen enters the composition.
         // At this point, the map is ready to be initialized.
 
-        // Logic to save camera position on change, used for SavedState.
-        snapshotFlow { viewModel.cameraPositionState.position }
-            .debounce(500)
-            .collect { position ->
-                viewModel.saveCameraPosition(position) // We'll create this function in the ViewModel
+        // SharedViewModel event listener
+        launch {
+            sharedViewModel.trailSelectEvents.collect { trail ->
+                Log.d(LOG_TAG, "New trail selection event received from SharedViewModel.")
+                // Pass the trail to the RecordViewModel
+                viewModel.onTrailSelected(trail)
             }
+        }
+
+        launch {
+            // Logic to save camera position on change, used for SavedState.
+            snapshotFlow { viewModel.cameraPositionState.position }
+                .debounce(500)
+                .collect { position ->
+                    // This block will only execute after the camera has settled.
+
+                    // Call your existing onCameraPositionChanged function
+                    //viewModel.onCameraPositionChanged(position.target)
+
+                    // Update SavedStateHandle
+                    viewModel.saveCameraPositionState(position)
+                }
+        }
     }
 
-    var triggerMyLocationClick by remember { mutableStateOf(false) }
+    // React to the trail selection event
+    LaunchedEffect(selectedTrailState) {
+        // If there's a trail and its event has not been consumed yet...
+        if (selectedTrailState.trail != null && !selectedTrailState.isConsumed) {
+            // Move camera to the selected trail
+            viewModel.consumeTrailSelection()
+        }
+    }
 
     // Trigger MyLocationButton's normal behaviour after system's permissions dialog (async call)
+    var triggerMyLocationClick by remember { mutableStateOf(false) }
+
     LaunchedEffect(permissionState.hasLocationPermission, triggerMyLocationClick) {
         // This block runs whenever permissionState or triggerMyLocationClick changes.
 
@@ -145,6 +177,7 @@ internal fun RecordScreen(
 
     // Move camera to the initial position once.
     LaunchedEffect(isCameraInitDone) {
+        Log.d(LOG_TAG, "isCameraInitDone: $isCameraInitDone, setting initial location...")
         viewModel.setInitialLocation()
     }
 
@@ -179,17 +212,6 @@ internal fun RecordScreen(
             top = dynTopPadding,
             bottom = dynBottomPadding
         )
-    }
-
-    // Select the trail from shared ViewModel.
-    LaunchedEffect(sharedSelectedTrail) {
-        sharedSelectedTrail?.let { trail ->
-            Log.d(LOG_TAG, "CameraPosition.value: ${viewModel.cameraPosition.value}; CameraPositionState.position: ${viewModel.cameraPositionState.position}") // TODO: Remove after debugging
-            // Pass the trail to the RecordViewModel
-            viewModel.onTrailSelected(trail)
-            // Consume the event so it's not processed again on recompose
-            sharedViewModel.consumeTrailSelection()
-        }
     }
 
     // Build UI based on the `hasPermissions` state
@@ -314,16 +336,7 @@ private fun GoogleMapView(
     cities: List<City>,
     selectedTrail: Trail?
 ) {
-    val isMapReady by viewModel.isMapReady.collectAsStateWithLifecycle()
-
     val cameraPositionState = viewModel.cameraPositionState
-//    val cameraPosition by viewModel.cameraPosition.collectAsStateWithLifecycle()
-//    val cameraPositionState = rememberCameraPositionState {
-//        // This initialization block runs only once.
-//        cameraPosition?.let {
-//            this.position = it
-//        }
-//    }
 
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
@@ -377,22 +390,11 @@ private fun GoogleMapView(
 
     LaunchedEffect(cameraPositionState.isMoving) {
         // This block will run whenever the 'isMoving' state changes.
-
-        if (!cameraPositionState.isMoving) {
-            Log.d(LOG_TAG, "Camera stopped moving, saving position...") // TODO: Remove after debugging
-            // If the camera has stopped moving, call the ViewModel function with the final, resting position.
-            viewModel.onCameraPositionChanged(cameraPositionState.position.target)
+        if (cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE) {
+            // Tell the ViewModel that the user has manually moved the map.
+            viewModel.onUserGesture()
         }
     }
-
-//    LaunchedEffect(cameraPosition, isMapReady) {
-//        if (isMapReady && cameraPosition != null) {
-//            // Animate the camera smoothly to the new position from the ViewModel.
-//            if (cameraPositionState.position != cameraPosition && (cameraPositionState.position.target.latitude != 0.0 && cameraPositionState.position.target.longitude != 0.0)) {
-//                cameraPositionState.animate(CameraUpdateFactory.newCameraPosition(cameraPosition!!))
-//            }
-//        }
-//    }
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -410,6 +412,7 @@ private fun GoogleMapView(
     val mapOptionsFactory = remember(backgroundColorArgb) {
         {
             GoogleMapOptions().apply {
+                camera(cameraPositionState.position) // Fixes animations when navigating from another screen
                 //backgroundColor(backgroundColorArgb)
                 mapColorScheme(MapColorScheme.FOLLOW_SYSTEM)
                 //mapId(cloudMapId)

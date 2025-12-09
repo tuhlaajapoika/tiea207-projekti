@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,8 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import tiea207.projekti.services.cities.City
-import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
@@ -32,15 +29,16 @@ private const val LOG_TAG = "TrailsListViewModel"
  */
 class TrailsListViewModel(
     sharedViewModel: SharedViewModel,
+    trailSource: TrailSource,
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
     // Source which Trail type to process.
-    val trailSource = MutableStateFlow(TrailSource.ALL)
+    private val _trailSource = MutableStateFlow(trailSource)
 
     // Used as a workaround for over five combined flows
-    private val _filterState = MutableStateFlow(FilterState())
+    //private val _filterState = MutableStateFlow(FilterState())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -49,8 +47,7 @@ class TrailsListViewModel(
     val sortIsAscending = MutableStateFlow(true)
 
     init {
-        Log.d(LOG_TAG, "ViewModel initialized.")
-        //Log.d(LOG_TAG, "SOURCE: ${trailSource.value}") // init has ALL as source, change is done via UI
+        Log.d(LOG_TAG, "ViewModel initialized. SOURCE: $trailSource")
     }
 
     /**
@@ -63,7 +60,7 @@ class TrailsListViewModel(
     fun setFavourite(id: Long, isFavourite: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                when (trailSource.value) {
+                when (_trailSource.value) {
                     TrailSource.LIPAS -> lipasTrailDao.updateFavourite(id, isFavourite)
                     TrailSource.LOCAL -> localTrailDao.updateFavourite(id, isFavourite)
                     TrailSource.ALL -> { /* Do nothing, use all trails */ }
@@ -114,7 +111,6 @@ class TrailsListViewModel(
         _searchQuery.value = query
     }
 
-    // New: filtered and sorted view of all trails based on search, favourites and sort settings
     /**
      * Public StateFlow that emits the list of trails filtered by the search query,
      * filtered for favourites if requested, and sorted according to the selected
@@ -136,49 +132,55 @@ class TrailsListViewModel(
                 isAscending = ascending
             )
         }
-            .combine(trailSource) { filterState, source ->
+            .combine(_trailSource) { filterState, source ->
                 val trails = filterState.allTrails
                 val query = filterState.query
                 val onlyFav = filterState.onlyFavourites
                 val sKey = filterState.sortKey
                 val ascending = filterState.isAscending
-
                 var result: List<Trail> = trails
 
-                when (source) {
-                    TrailSource.LIPAS -> result = result.filterIsInstance<LipasTrail>()
-                    TrailSource.LOCAL -> result = result.filterIsInstance<LocalTrail>()
-                    TrailSource.ALL -> { /* Do nothing, use all trails */ }
-                }
-
-                val q = query.trim().lowercase()
-                if (q.isNotEmpty()) {
-                    result = result.filter { trail ->
-                        val name = trail.name?.lowercase() ?: ""
-                        val owner = trail.owner?.lowercase() ?: ""
-                        name.contains(q) || owner.contains(q)
+                try {
+                    result = when (source) {
+                        TrailSource.LIPAS -> result.filterIsInstance<LipasTrail>()
+                        TrailSource.LOCAL -> result.filterIsInstance<LocalTrail>()
+                        TrailSource.ALL -> throw Exception("Trail type not supported: TrailSource.ALL")
                     }
+
+                    val q = query.trim().lowercase()
+                    if (q.isNotEmpty()) {
+                        result = result.filter { trail ->
+                            val name = trail.name?.lowercase() ?: ""
+                            val owner = trail.owner?.lowercase() ?: ""
+                            name.contains(q) || owner.contains(q)
+                        }
+                    }
+
+                    if (onlyFav) {
+                        result = result.filter { it.favourite == true }
+                    }
+
+                    val comparator = when (sKey) {
+                        SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
+                        SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                        SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                    }
+
+                    result =
+                        if (ascending) result.sortedWith(comparator) else result.sortedWith(
+                            comparator.reversed()
+                        )
+
+                    result
+                } catch (e: Exception) {
+                    Log.e(LOG_TAG, "Error filtering trails.", e)
+                    emptyList()
                 }
-
-                if (onlyFav) {
-                    result = result.filter { it.favourite == true }
-                }
-
-                val comparator = when (sKey) {
-                    SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
-                    SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                    SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                }
-
-                result =
-                    if (ascending) result.sortedWith(comparator) else result.sortedWith(comparator.reversed())
-
-            result
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 
     fun saveTrail(trail: Trail) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -190,10 +192,10 @@ class TrailsListViewModel(
                         Log.w(LOG_TAG, "Cannot edit LipasTrail from local DB via UI: ${trail.id}")
                     }
 
-                    else -> Log.w(LOG_TAG, "Attempted to save unknown Trail subtype: ${trail::class}")
+                    else -> throw Exception("Trail type not supported: ${trail::class}")
                 }
             } catch (e: Exception) {
-                Log.e(LOG_TAG, "Error saving trail", e)
+                Log.e(LOG_TAG, "Error saving trail.", e)
             }
         }
     }
@@ -203,12 +205,15 @@ class TrailsListViewModel(
             try {
                 when (trail) {
                     is LocalTrail -> localTrailDao.delete(trail)
-                    is LipasTrail -> Log.w(LOG_TAG, "Cannot delete LipasTrail from local DB via UI: ${trail.id}")
+                    is LipasTrail -> Log.w(
+                        LOG_TAG,
+                        "Cannot delete LipasTrail from local DB via UI: ${trail.id}"
+                    )
 
-                    else -> Log.w(LOG_TAG, "Attempted to delete unknown Trail subtype: ${trail::class}")
+                    else -> throw Exception("Trail type not supported: ${trail::class}")
                 }
             } catch (e: Exception) {
-                Log.e(LOG_TAG, "Error deleting trail", e)
+                Log.e(LOG_TAG, "Error deleting trail.", e)
             }
         }
     }
