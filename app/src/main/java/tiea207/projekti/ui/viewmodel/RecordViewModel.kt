@@ -179,6 +179,7 @@ class RecordViewModel(
     private val _selectedTrailState = MutableStateFlow(SelectedTrailState())
     val selectedTrailState: StateFlow<SelectedTrailState> = _selectedTrailState.asStateFlow()
 
+    // Provided for simplicity and ease of use for the UI.
     val selectedTrail: StateFlow<Trail?> = _selectedTrailState
         .map { it.trail }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
