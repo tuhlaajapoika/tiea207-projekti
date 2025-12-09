@@ -3,7 +3,7 @@ package tiea207.projekti.ui.viewmodel
 import android.app.Application
 import android.location.Location
 import android.util.Log
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -49,12 +50,9 @@ import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
 import tiea207.projekti.services.MyClusterItem
-import tiea207.projekti.services.cities.City
-import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
-import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
 import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
@@ -87,7 +85,7 @@ class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
     val permissionManager: PermissionManager,
     private val lipasTrailDao: LipasTrailDao,
-    private val localTrailDao: LocalTrailDao,
+    private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
     // If this ViewModel is ready
@@ -96,16 +94,6 @@ class RecordViewModel(
 
     // Uses LocationUpdateService to get the current location even when app is out of focus
     private val _currentLocation = MutableStateFlow<Location?>(null)
-
-    // These are now the "source of truth" flows from the database
-    val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
-//    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
-    val allTrails: StateFlow<List<Trail>> = databaseLipasTrailsFlow.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
-    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
@@ -937,13 +925,22 @@ class RecordViewModel(
     private val _clusterItems = MutableStateFlow<List<MyClusterItem>>(emptyList())
     val clusterItems: StateFlow<List<MyClusterItem>> = _clusterItems.asStateFlow()
 
+    private val _allTrails = MutableStateFlow<List<Trail>>(emptyList())
+
     init {
-        loadTrails()
+        observeTrails()
     }
 
-    private fun loadTrails() {
+    private fun observeTrails() {
         viewModelScope.launch {
-            _trailMarkers.value = getAllMarkers(allTrails.value)
+            lipasTrailDao.getAll().collectLatest { trails ->
+                _allTrails.value = trails
+
+                val markers = getAllMarkers(trails)
+
+                _trailMarkers.value = markers
+                _clusterItems.value = markers
+            }
         }
     }
 
@@ -957,7 +954,7 @@ class RecordViewModel(
 
             if (latitude != null && longitude != null) {
                 MyClusterItem(
-                    itemtrail = trail,
+                    itemtrail = trail, // Varmista parametrien nimet (itemTrail vs itemtrail)
                     itemposition = LatLng(latitude, longitude),
                     itemtitle = trail.name ?: "Ei nimeä",
                     itemsnippet = trail.location?.address ?: "Ei osoitetta"
@@ -967,5 +964,4 @@ class RecordViewModel(
             }
         }
     }
-
 }

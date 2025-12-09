@@ -352,7 +352,7 @@ private fun GoogleMapView(
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
-    val lipasTrails by viewModel.allTrails.collectAsStateWithLifecycle()
+    //val lipasTrails by viewModel.allTrails.collectAsStateWithLifecycle()
 
     val isRecording = recordingState.isRecording
     val allMarkers = recordingState.markers
@@ -508,21 +508,23 @@ private fun GoogleMapView(
         }
 
 
-        Clustering(
-            items = trailMarkers,
+        listOf(trailMarkers).forEach { markers ->
+            Clustering(
+                items = markers,
 
-            onClusterItemClick = { item ->
-                viewModel.onTrailSelected(item.itemtrail)
-                false
-            },
+                onClusterItemClick = { item ->
+                    viewModel.onTrailSelected(item.itemtrail)
+                    false
+                },
 
-            onClusterClick = { cluster ->
-                cameraPositionState.move(
-                    update = CameraUpdateFactory.zoomIn()
-                )
-                false
-            }
-        )
+                onClusterClick = { cluster ->
+                    cameraPositionState.move(
+                        update = CameraUpdateFactory.zoomIn()
+                    )
+                    false
+                }
+            )
+        }
 
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
