@@ -49,7 +49,7 @@ fun SortControls(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Jäjestä:",
+                text = "Järjestä:",
                 style = MaterialTheme.typography.labelMedium
             )
 
