@@ -81,23 +81,25 @@ internal fun RecordScreen(
     sharedViewModel: SharedViewModel,
     viewModel: RecordViewModel
 ) {
-    // Context is by LocationUpdateService if we start the service at app start up
-    //val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-
-    val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
-    // Initial camera movement
-    val isCameraInitDone by viewModel.cameraInitLocationDone.collectAsStateWithLifecycle()
-
-    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
-
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
-    val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // SharedViewModel's StateFlows
     val cities by sharedViewModel.cities.collectAsStateWithLifecycle()
-    val sharedSelectedTrail by sharedViewModel.selectedTrail.collectAsStateWithLifecycle()
+
+    // MyLocationButton
+    val locationButtonState by viewModel.locationButtonState.collectAsStateWithLifecycle()
+
+    // Initial camera movement
+    val isCameraInitDone by viewModel.cameraInitLocationDone.collectAsStateWithLifecycle()
+
+    // TODO: Siirrä SharedViewModeliin, jos on tarve estää haut, reittisiirtymät tms.
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
+
+    // Search and trail selection
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
+    val selectedTrailState by viewModel.selectedTrailState.collectAsStateWithLifecycle()
+    val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // Padding related
     val safeBottomPadding =
@@ -105,28 +107,46 @@ internal fun RecordScreen(
     var swipeMenuOffset by remember { mutableFloatStateOf(0f) } // SwipeUpMenu specifics
     var searchBarHeight by remember { mutableIntStateOf(0) } // Search bar specifics
 
+    // Permissions
     val permissionState by viewModel.permissionState.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = viewModel::onPermissionResult
     )
 
+    // One-time LaunchedEffect block for event listeners etc.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     LaunchedEffect(Unit) {
         // This block runs only ONCE when RecordScreen enters the composition.
         // At this point, the map is ready to be initialized.
 
+        // SharedViewModel event listener
+        sharedViewModel.trailSelectEvents.collect { trail ->
+            Log.d(LOG_TAG, "New trail selection event received from SharedViewModel.")
+            // Pass the trail to the RecordViewModel
+            viewModel.onTrailSelected(trail)
+        }
+
         // Logic to save camera position on change, used for SavedState.
         snapshotFlow { viewModel.cameraPositionState.position }
             .debounce(500)
             .collect { position ->
-                viewModel.saveCameraPosition(position) // We'll create this function in the ViewModel
+                viewModel.saveCameraPosition(position)
             }
     }
 
-    var triggerMyLocationClick by remember { mutableStateOf(false) }
+    // React to the trail selection event
+    LaunchedEffect(selectedTrailState) {
+        // If there's a trail and its event has not been consumed yet...
+        if (selectedTrailState.trail != null && !selectedTrailState.isConsumed) {
+            // Move camera to the selected trail
+            viewModel.consumeTrailSelection()
+        }
+    }
 
     // Trigger MyLocationButton's normal behaviour after system's permissions dialog (async call)
+    var triggerMyLocationClick by remember { mutableStateOf(false) }
+
     LaunchedEffect(permissionState.hasLocationPermission, triggerMyLocationClick) {
         // This block runs whenever permissionState or triggerMyLocationClick changes.
 
@@ -179,17 +199,6 @@ internal fun RecordScreen(
             top = dynTopPadding,
             bottom = dynBottomPadding
         )
-    }
-
-    // Select the trail from shared ViewModel.
-    LaunchedEffect(sharedSelectedTrail) {
-        sharedSelectedTrail?.let { trail ->
-            Log.d(LOG_TAG, "CameraPosition.value: ${viewModel.cameraPosition.value}; CameraPositionState.position: ${viewModel.cameraPositionState.position}") // TODO: Remove after debugging
-            // Pass the trail to the RecordViewModel
-            viewModel.onTrailSelected(trail)
-            // Consume the event so it's not processed again on recompose
-            sharedViewModel.consumeTrailSelection()
-        }
     }
 
     // Build UI based on the `hasPermissions` state

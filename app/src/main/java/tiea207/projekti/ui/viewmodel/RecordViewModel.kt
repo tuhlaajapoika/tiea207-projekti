@@ -57,6 +57,7 @@ import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.state.LocationButtonState
 import tiea207.projekti.ui.state.RecordingState
+import tiea207.projekti.ui.state.SelectedTrailState
 import tiea207.projekti.utils.toFormattedTimeString
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -204,17 +205,24 @@ class RecordViewModel(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    private val _selectedTrail = MutableStateFlow<Trail?>(null)
-    val selectedTrail: StateFlow<Trail?> = _selectedTrail.asStateFlow()
-
     private val _isSearchFocused = MutableStateFlow(false)
 
-    // UI dropdown menu reacts to trail selection
-    private val _trailIsSelected = MutableStateFlow(false)
+//    private val _selectedTrail = MutableStateFlow<Trail?>(null)
+//    val selectedTrail: StateFlow<Trail?> = _selectedTrail.asStateFlow()
+//
+//    // UI dropdown menu reacts to trail selection
+//    private val _trailIsSelected = MutableStateFlow(false)
+//
+//    // Helps as a state when selecting the same trail again
+//    private val _hasMovedTrailSelection = MutableStateFlow(false)
+//    //val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
 
-    // Helps as a state when selecting the same trail again
-    private val _hasMovedTrailSelection = MutableStateFlow(false)
-    //val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
+    private val _selectedTrailState = MutableStateFlow(SelectedTrailState())
+    val selectedTrailState: StateFlow<SelectedTrailState> = _selectedTrailState.asStateFlow()
+
+    val selectedTrail: StateFlow<Trail?> = _selectedTrailState
+        .map { it.trail }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // Using SQL queries enable better filtering and performance.
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -224,7 +232,7 @@ class RecordViewModel(
         }
             .debounce(200)
             .flatMapLatest { (query, isFocused) ->
-                if (!isFocused || query.length < 2 || _trailIsSelected.value) {
+                if (!isFocused || query.length < 2 || (_selectedTrailState.value.trail != null && _selectedTrailState.value.isConsumed)) {
                     flowOf(emptyList())
                 } else {
                     flow {
@@ -249,7 +257,8 @@ class RecordViewModel(
         _isSearchFocused.value = isFocused
         // If the user focuses the search bar, we should allow a new search.
         if (isFocused) {
-            _trailIsSelected.value = false
+            //_trailIsSelected.value = false
+            _selectedTrailState.update { it.copy(isConsumed = true) }
         }
     }
 
@@ -263,14 +272,12 @@ class RecordViewModel(
     fun onSearch(query: String) {
         val currentResults = searchedTrails.value
         if (currentResults.size == 1) {
-            _trailIsSelected.value = false
-            _hasMovedTrailSelection.value = false
             // If there's only one result, select it automatically.
             onTrailSelected(currentResults.first())
         } else {
             _isSearchFocused.value = false
         }
-        // If there are 0 or >1 results, do nothing and let the user pick from the dropdown.
+        // If there are 0 or > 1 results, do nothing and let the user pick from the dropdown.
         Log.d(
             LOG_TAG,
             "Search triggered for query: '$query'. Found ${currentResults.size} results."
@@ -286,10 +293,10 @@ class RecordViewModel(
         // If the user clears the query, we should also clear the selection
         if (query.isBlank()) {
             resetTrailSelection()
+        } else {
+            // When user starts typing, allow a new selection
+            _selectedTrailState.update { it.copy(isConsumed = true) }
         }
-        // Query changed, set to false here so that dropdown menu is visible again.
-        _trailIsSelected.value = false
-        _hasMovedTrailSelection.value = false
     }
 
     /**
@@ -297,23 +304,46 @@ class RecordViewModel(
      * @param trail The trail that was selected.
      */
     fun onTrailSelected(trail: Trail) {
-        if (_hasMovedTrailSelection.value) {
-            Log.d(LOG_TAG, "onTrailSelected called and camera has already moved to trail.")
+        // If the new selection is the same trail AND the camera has already moved, do nothing.
+        if (_selectedTrailState.value.trail?.id == trail.id && _selectedTrailState.value.isConsumed) {
+            Log.d(LOG_TAG, "Re-selection of the same trail, action already consumed. Ignoring.")
+            // Hide dropdown by ensuring search is not focused
+            _isSearchFocused.value = false
             return
         }
+
+        // A new trail is selected and the event is NOT consumed yet.
+        _selectedTrailState.value = SelectedTrailState(trail = trail, isConsumed = false)
+
+        Log.d(LOG_TAG, "cameraPosition.value: ${cameraPosition.value}; cameraPositionState.position: ${cameraPositionState.position}") // TODO: Remove after debugging
+        // Also update the query to show the selected trail's name
+        _searchQuery.value = trail.name ?: ""
+        _isSearchFocused.value = false // TODO: Check if valid here
+    }
+
+
+    /**
+     * The function that performs the camera move. It should be called by the UI
+     * after observing an un-consumed state.
+     */
+    fun consumeTrailSelection() {
+        val currentState = _selectedTrailState.value
+        val trail = currentState.trail
+
+        // (safeguard) Should not happen if called correctly.
+        if (currentState.isConsumed || trail == null) {
+            Log.e(LOG_TAG, "consumeTrailSelection called with invalid trail state.")
+            return
+        }
+
+        // Mark as consumed immediately to prevent re-execution
+        _selectedTrailState.update { it.copy(isConsumed = true) }
 
         // User has selected a trail, skip the initial camera movement.
         if (!_cameraInitLocationDone.value) {
             Log.d(LOG_TAG, "onTrailSelected called, skip the initial camera movement.")
             _cameraInitLocationDone.value = true
         }
-
-        Log.d(LOG_TAG, "cameraPosition.value: ${cameraPosition.value}; cameraPositionState.position: ${cameraPositionState.position}") // TODO: Remove after debugging
-        _selectedTrail.value = trail
-        // Also update the query to show the selected trail's name
-        _searchQuery.value = trail.name ?: ""
-        _trailIsSelected.value = true
-        _hasMovedTrailSelection.value = true
 
         val allCoordinates = trail.location?.geometries?.features
             ?.flatMap { it.geometry?.coordinates ?: emptyList() }
@@ -351,13 +381,13 @@ class RecordViewModel(
             } catch (e: CancellationException) {
                 Log.d(LOG_TAG, "onTrailSelected animation was cancelled.", e)
                 // Prepare state for camera movement (re-selection)
-                _trailIsSelected.value = false
-                _hasMovedTrailSelection.value = false
+//                _trailIsSelected.value = false
+//                _hasMovedTrailSelection.value = false
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Error in onTrailSelected animation.", e)
                 // Prepare state for camera movement on error
-                _trailIsSelected.value = false
-                _hasMovedTrailSelection.value = false
+//                _trailIsSelected.value = false
+//                _hasMovedTrailSelection.value = false
             }
         }
     }
@@ -412,12 +442,10 @@ class RecordViewModel(
     }
 
     /**
-     * Resets trail selection and state related to trail selection.
+     * Resets trail selection state.
      */
-    private fun resetTrailSelection() {
-        _selectedTrail.value = null
-        _trailIsSelected.value = false
-        _hasMovedTrailSelection.value = false
+    fun resetTrailSelection() {
+        _selectedTrailState.value = SelectedTrailState()
     }
 
     // Google Maps section -------------------------------------------------------------------------
@@ -521,19 +549,17 @@ class RecordViewModel(
      * Moves camera position when location is available, otherwise defaults to Jyväskylä.
      */
     fun setInitialLocation() {
-        // If a trail has been selected, interpret it as equal to moving to the initial location.
-        // This is for the user actions if one is quick enough to search and select before we've done
-        // the initial camera movement.
-        if (_trailIsSelected.value) {
+        // If a trail selection has been consumed already, skip the initial camera movement.
+        if (_selectedTrailState.value.trail != null && _selectedTrailState.value.isConsumed) {
             _cameraInitLocationDone.value = true
         }
 
-        // If we have already done the initial camera movement (safeguard).
+        // (safeguard) If we have already done the initial camera movement.
         if (_cameraInitLocationDone.value) {
             return
         }
 
-        Log.d(LOG_TAG, "setInitialLocation() called") // TODO: Remove after debugging
+        Log.d(LOG_TAG, "setInitialLocation() processing...") // TODO: Remove after debugging
 
         // Start from Jyväskylä and adjust from there...
         val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
@@ -698,7 +724,8 @@ class RecordViewModel(
                 _locationButtonState.update { it.copy(isPressed = true, isFollowing = true) }
 
                 // Reset the state so we can move back to the same (selected) trail's location
-                _hasMovedTrailSelection.value = false
+                //_hasMovedTrailSelection.value = false
+                _selectedTrailState.update { it.copy(isConsumed = false) }
 
                 val location: Location? = locationClient.lastLocation.await()
 
