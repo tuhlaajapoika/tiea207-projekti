@@ -22,25 +22,24 @@ object ViewModelFactory : ViewModelProvider.Factory {
         // Get the SavedStateHandle from the CreationExtras
         val savedStateHandle = extras.createSavedStateHandle()
 
-        // When RecordViewModel is requested...
-        if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
+        if (modelClass.isAssignableFrom(SharedViewModel::class.java)) {
+            return SharedViewModel(
+                cityDao = container.cityDao,
+                lipasTrailDao = container.lipasTrailDao,
+                localTrailDao = container.localTrailDao
+            ) as T
+        } else if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
             return RecordViewModel(
                 application = application,
                 savedStateHandle = savedStateHandle,
                 locationClient = container.locationClient,
                 permissionManager = container.permissionManager,
-                cityDao = container.cityDao,
-                lipasTrailDao = container.lipasTrailDao,
-                localTrailDao = container.localTrailDao
-            ) as T
-        } else if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return TrailsListViewModel(
-                cityDao = container.cityDao,
                 lipasTrailDao = container.lipasTrailDao,
                 localTrailDao = container.localTrailDao
             ) as T
         }
+        // Factory for TrailsListViewModel moved to a private function within PolkuNavController.kt
+        // We need to share data via SharedViewModel and this Factory doesn't have information about the created instance.
 
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

@@ -1,11 +1,21 @@
 package tiea207.projekti.ui.components.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import tiea207.projekti.AppContainer
+import tiea207.projekti.MainApplication
 import tiea207.projekti.ui.PolkuAppState
 import tiea207.projekti.ui.screen.ListScreen
 import tiea207.projekti.ui.screen.LocalTrails
@@ -36,7 +46,18 @@ fun PolkuNavHost(
 
     // Create the shared ViewModel, scoped to the entire NavHost graph.
     // Shares state between all screens in this graph.
-    val sharedViewModel: SharedViewModel = viewModel()
+    val sharedViewModel: SharedViewModel = viewModel(factory = ViewModelFactory)
+
+    // Check if RecordViewModel is ready and initialise SharedViewModel.
+    val isRecordViewModelReady by recordViewModel.isReady.collectAsStateWithLifecycle()
+    var isSharedDataLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRecordViewModelReady, isSharedDataLoaded) {
+        if (isRecordViewModelReady && !isSharedDataLoaded) {
+            sharedViewModel.loadData() // Initialise SharedViewModel flows.
+            isSharedDataLoaded = true // (Ignore linter) Mark as loaded to prevent re-triggering.
+        }
+    }
 
     NavHost(
         modifier = modifier,
@@ -54,23 +75,48 @@ fun PolkuNavHost(
         // Route for the LOCAL_TRAILS screen
         composable(TopLevelDestination.LOCAL_TRAILS.route) {
             // Create a TrailsListViewModel scoped ONLY to this destination.
-            val localTrailsViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
+            //val localTrailsViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
+            val listViewModel: TrailsListViewModel = viewModel(
+                factory = TrailsListViewModelFactory(sharedViewModel, (LocalContext.current.applicationContext as MainApplication).container)
+            )
             LocalTrails(
                 navigateToScreen = appState::navigateToTopLevelDestination,
-                sharedViewModel = sharedViewModel,
-                viewModel = localTrailsViewModel
+                sharedViewModel = sharedViewModel, // Still needed for onSelectTrail
+                viewModel = listViewModel
             )
         }
 
         // Route for the TRAIL_LIST (LIPAS) screen
         composable(TopLevelDestination.TRAIL_LIST.route) {
             // Create another, SEPARATE TrailsListViewModel scoped ONLY to this destination.
-            val listViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
+            //val listViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
+            val listViewModel: TrailsListViewModel = viewModel(
+                factory = TrailsListViewModelFactory(sharedViewModel, (LocalContext.current.applicationContext as MainApplication).container)
+            )
             ListScreen(
                 navigateToScreen = appState::navigateToTopLevelDestination,
-                sharedViewModel = sharedViewModel,
+                sharedViewModel = sharedViewModel, // Still needed for onSelectTrail
                 viewModel = listViewModel
             )
         }
+    }
+}
+
+// Helper factory for TrailsListViewModel that takes SharedViewModel as a dependency.
+// Otherwise SharedViewModel would need to be created in AppContainer, making it live through the entire app lifecycle.
+private class TrailsListViewModelFactory(
+    private val sharedViewModel: SharedViewModel,
+    private val container: AppContainer
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
+            return TrailsListViewModel(
+                sharedViewModel = sharedViewModel,
+                lipasTrailDao = container.lipasTrailDao,
+                localTrailDao = container.localTrailDao
+            ) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

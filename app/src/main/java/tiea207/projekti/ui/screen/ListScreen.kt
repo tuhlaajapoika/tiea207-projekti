@@ -14,9 +14,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.flowOf
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.components.navigation.TopLevelDestination
@@ -34,6 +36,7 @@ internal fun ListScreen(
     navigateToScreen: (TopLevelDestination) -> Unit,
     viewModel: TrailsListViewModel
 ) {
+
     // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
     val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle(initialValue = emptyList())
 

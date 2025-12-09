@@ -91,10 +91,12 @@ internal fun RecordScreen(
 
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
 
-    val cities by viewModel.cities.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
+
+    // SharedViewModel's StateFlows
+    val cities by sharedViewModel.cities.collectAsStateWithLifecycle()
     val sharedSelectedTrail by sharedViewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // Padding related
@@ -179,9 +181,10 @@ internal fun RecordScreen(
         )
     }
 
-    // Draw UI based on the result of `permissionState.hasLocationPermission`
+    // Select the trail from shared ViewModel.
     LaunchedEffect(sharedSelectedTrail) {
         sharedSelectedTrail?.let { trail ->
+            Log.d(LOG_TAG, "CameraPosition.value: ${viewModel.cameraPosition.value}; CameraPositionState.position: ${viewModel.cameraPositionState.position}") // TODO: Remove after debugging
             // Pass the trail to the RecordViewModel
             viewModel.onTrailSelected(trail)
             // Consume the event so it's not processed again on recompose
@@ -233,10 +236,11 @@ internal fun RecordScreen(
             )
         } else {
             MarkerControl(
-                modifier = Modifier.padding(
-                    start = 12.dp,
-                    bottom = safeBottomPadding.calculateBottomPadding()
-                )
+                modifier = Modifier
+                    .padding(
+                        start = 12.dp,
+                        bottom = safeBottomPadding.calculateBottomPadding()
+                    )
                     //.windowInsetsPadding(WindowInsets.safeDrawing)
                     .align(Alignment.BottomStart)
                     // Moves the buttons together with SwipeUpMenu element calculating the offset
@@ -310,7 +314,17 @@ private fun GoogleMapView(
     cities: List<City>,
     selectedTrail: Trail?
 ) {
+    val isMapReady by viewModel.isMapReady.collectAsStateWithLifecycle()
+
     val cameraPositionState = viewModel.cameraPositionState
+//    val cameraPosition by viewModel.cameraPosition.collectAsStateWithLifecycle()
+//    val cameraPositionState = rememberCameraPositionState {
+//        // This initialization block runs only once.
+//        cameraPosition?.let {
+//            this.position = it
+//        }
+//    }
+
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
     val selectedTrailFeatures = selectedTrail?.location?.geometries?.features
@@ -365,11 +379,20 @@ private fun GoogleMapView(
         // This block will run whenever the 'isMoving' state changes.
 
         if (!cameraPositionState.isMoving) {
-            // If the camera has stopped moving, call the ViewModel function
-            // with the final, resting position.
+            Log.d(LOG_TAG, "Camera stopped moving, saving position...") // TODO: Remove after debugging
+            // If the camera has stopped moving, call the ViewModel function with the final, resting position.
             viewModel.onCameraPositionChanged(cameraPositionState.position.target)
         }
     }
+
+//    LaunchedEffect(cameraPosition, isMapReady) {
+//        if (isMapReady && cameraPosition != null) {
+//            // Animate the camera smoothly to the new position from the ViewModel.
+//            if (cameraPositionState.position != cameraPosition && (cameraPositionState.position.target.latitude != 0.0 && cameraPositionState.position.target.longitude != 0.0)) {
+//                cameraPositionState.animate(CameraUpdateFactory.newCameraPosition(cameraPosition!!))
+//            }
+//        }
+//    }
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -469,7 +492,6 @@ private fun GoogleMapView(
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
             Marker(
-                //TODO: Katso tarviiko erroria hoitaa
                 state = MarkerState(
                     LatLng(
                         marker.coordinates.latitude,
