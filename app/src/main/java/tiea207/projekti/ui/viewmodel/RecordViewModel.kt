@@ -934,6 +934,9 @@ class RecordViewModel(
     private val _trailMarkers = MutableStateFlow<List<MyClusterItem>>(emptyList())
     val trailMarkers: StateFlow<List<MyClusterItem>> = _trailMarkers.asStateFlow()
 
+    private val _clusterItems = MutableStateFlow<List<MyClusterItem>>(emptyList())
+    val clusterItems: StateFlow<List<MyClusterItem>> = _clusterItems.asStateFlow()
+
     init {
         loadTrails()
     }
