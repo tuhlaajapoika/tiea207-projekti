@@ -57,12 +57,12 @@ fun SearchBarCompose(
     modifier: Modifier = Modifier,
     queryFieldModifier: Modifier = Modifier, // Calculate size for dynamic padding
     query: String,
-    filteredResults: List<Trail>,
+    filteredResults: List<Trail> = emptyList(),
     onQueryChanged: (String) -> Unit,
     onTrailSelected: (Trail) -> Unit,
     onSearch: (String) -> Unit,
     onFocusChanged: (Boolean) -> Unit,
-    cities: List<City>,
+    cities: List<City> = emptyList(),
     placeholder: String = "Hae reittiä...",
     enableDropdown: Boolean = true
 ) {
@@ -87,7 +87,7 @@ fun SearchBarCompose(
                 value = query,
                 shape = RoundedCornerShape(20.dp),
                 onValueChange = onQueryChanged, // Function passed from ViewModel
-                placeholder = { Text(placeholder) }, // TODO: Tekstin sävyä enemmän taustalle projektia viimeistellessä
+                placeholder = { Text(placeholder) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()

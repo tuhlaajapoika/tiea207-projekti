@@ -8,11 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tiea207.projekti.services.cities.City
+import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
 @Composable
 fun SearchBox(
-    viewModel: TrailsListViewModel,
+    viewModel: TrailsListViewModel
 ) {
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
 
@@ -23,8 +25,6 @@ fun SearchBox(
     ) {
         SearchBarCompose(
             query = query,
-            cities = emptyList(),
-            filteredResults = emptyList(),
             onQueryChanged = viewModel::onSearchQueryChanged,
             onTrailSelected = {},
             placeholder = "Hae reittiä...",

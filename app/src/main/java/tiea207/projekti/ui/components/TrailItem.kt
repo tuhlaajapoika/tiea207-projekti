@@ -32,6 +32,7 @@ import tiea207.projekti.services.trails.Trail
 @Composable
 fun TrailItem(
     trail: Trail,
+    cityName: String? = null,
     onSelectTrail: (Trail) -> Unit,
     addToFavourites: (Long, Boolean) -> Unit,
     onSaveTrail: (Trail) -> Unit = {},
@@ -53,7 +54,11 @@ fun TrailItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Left column takes remaining space so the name can wrap
-                Column(modifier = Modifier.weight(1f).padding(12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(12.dp)
+                ) {
                     Text(
                         text = trail.name ?: "Nimetön reitti",
                         style = MaterialTheme.typography.titleMedium,
@@ -63,6 +68,9 @@ fun TrailItem(
                     if (expanded) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
+                        if (!cityName.isNullOrBlank()) {
+                            Text(text = "Kaupunki: $cityName")
+                        }
                         Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
                         Row() {
                             IconButton(

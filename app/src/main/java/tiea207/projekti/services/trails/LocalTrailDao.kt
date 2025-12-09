@@ -1,11 +1,14 @@
 package tiea207.projekti.services.trails
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -23,6 +26,12 @@ interface LocalTrailDao {
      */
     @Query("SELECT * FROM LocalTrail")
     fun getAll(): Flow<List<LocalTrail>>
+
+    @Query("SELECT * FROM LocalTrail")
+    fun getAllPaged(): PagingSource<Int, LocalTrail>
+
+    @RawQuery(observedEntities = [LocalTrail::class])
+    fun getAllPagedSorted(query: SimpleSQLiteQuery): PagingSource<Int, LocalTrail>
 
     /**
      * Returns a simple list of all local trails matching a query.

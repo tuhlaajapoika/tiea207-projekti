@@ -1,11 +1,14 @@
 package tiea207.projekti.services.trails
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 import tiea207.projekti.services.lipas.SportSite
 
@@ -21,6 +24,13 @@ interface LipasTrailDao {
      */
     @Query("SELECT * FROM LipasTrail")
     fun getAll(): Flow<List<LipasTrail>>
+
+
+    @Query("SELECT * FROM LipasTrail")
+    fun getAllPaged(): PagingSource<Int, LipasTrail>
+
+    @RawQuery(observedEntities = [LipasTrail::class])
+    fun getAllPagedSorted(query: SimpleSQLiteQuery): PagingSource<Int, LipasTrail>
 
     /**
      * Returns a simple list of all trails matching a query.

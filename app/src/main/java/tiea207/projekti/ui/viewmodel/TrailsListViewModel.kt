@@ -3,13 +3,21 @@ package tiea207.projekti.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
+import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import tiea207.projekti.services.trails.LipasTrail
 import tiea207.projekti.services.trails.LipasTrailDao
@@ -17,7 +25,6 @@ import tiea207.projekti.services.trails.LocalTrail
 import tiea207.projekti.services.trails.LocalTrailDao
 import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.navigation.TrailSource
-import tiea207.projekti.ui.state.FilterState
 import tiea207.projekti.utils.SortKeys
 
 private const val LOG_TAG = "TrailsListViewModel"
@@ -37,8 +44,11 @@ class TrailsListViewModel(
     // Source which Trail type to process.
     private val _trailSource = MutableStateFlow(trailSource)
 
-    // Used as a workaround for over five combined flows
-    //private val _filterState = MutableStateFlow(FilterState())
+    // Pager configuration
+    private val pagingConfig = PagingConfig(
+        pageSize = 20, // How many items to load at a time.
+        enablePlaceholders = false
+    )
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -49,6 +59,89 @@ class TrailsListViewModel(
     init {
         Log.d(LOG_TAG, "ViewModel initialized. SOURCE: $trailSource")
     }
+
+    /**
+     * Creates flow of PagedData consisting of filtered trails.
+     * Dynamic SQL queries are created based on used filters.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val filteredTrails: Flow<PagingData<Trail>> =
+        // Combine all filter states, including sorting
+        combine(
+            searchQuery,
+            onlyFavourites,
+            sortKey,
+            sortIsAscending
+        ) { query, onlyFav, sKey, isAsc ->
+            // Create a tuple or data class of all filter parameters
+            object {
+                val query = query
+                val onlyFav = onlyFav
+                val sortKey = sKey
+                val sortAsc = isAsc
+            }
+        }
+            // Use flatMapLatest to create a new Pager whenever filters change
+            .flatMapLatest { filters ->
+                val sKey = filters.sortKey
+                val isAsc = filters.sortAsc
+                val q = filters.query.trim()
+
+                // 1. Map your SortKeys enum to actual database column names
+                val columnName = when (sKey) {
+                    SortKeys.NAME -> "name"
+                    SortKeys.LENGTH -> "CAST(json_extract(properties, '$.\"route-length-km\"') AS REAL)"
+                    //SortKeys.DISTANCE -> "CAST(json_extract(properties, '$.\"route-length-km\"') AS REAL)"
+                }
+                val sortDirection = if (isAsc) "ASC" else "DESC"
+
+                val tableName = when (_trailSource.value) {
+                    TrailSource.LIPAS -> "LipasTrail"
+                    TrailSource.LOCAL -> "LocalTrail"
+                    else -> "LipasTrail" // Default
+                }
+
+                val args = mutableListOf<Any>()
+                val whereClauses = mutableListOf<String>()
+
+                if (q.isNotEmpty()) {
+                    val likeQuery = "%$q%"
+
+                    val searchParts = mutableListOf("name LIKE ?")
+                    args.add(likeQuery) // Argument for name
+
+                    searchParts.add("city_code IN (SELECT code FROM City WHERE name LIKE ?)")
+                    args.add(likeQuery) // Argument for city name
+                }
+
+                if (filters.onlyFav) {
+                    whereClauses.add("favourite = 1") // In SQLite, true is represented by 1
+                }
+
+                // Build the dynamic SQL query
+                val sqlQuery = buildString {
+                    append("SELECT * FROM $tableName")
+                    if (whereClauses.isNotEmpty()) {
+                        append(" WHERE ")
+                        append(whereClauses.joinToString(" AND "))
+                    }
+                    append(" ORDER BY $columnName $sortDirection")
+                }
+                val simpleSQLiteQuery = SimpleSQLiteQuery(sqlQuery, args.toTypedArray())
+
+                // 3. Create the Pager with the new sorted PagingSource
+                Pager(pagingConfig) {
+                    when (_trailSource.value) {
+                        TrailSource.LIPAS -> lipasTrailDao.getAllPagedSorted(simpleSQLiteQuery)
+                        TrailSource.LOCAL -> localTrailDao.getAllPagedSorted(simpleSQLiteQuery)
+                        else -> throw IllegalArgumentException("Unsupported TrailSource")
+                    }
+                }.flow
+                    .map { pagingData ->
+                        pagingData.map { it as Trail }
+                    }
+            }
+            .cachedIn(viewModelScope)  // Cache the final result
 
     /**
      * Updates the favorite status for a given trail directly in the database.
@@ -110,77 +203,6 @@ class TrailsListViewModel(
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
-
-    /**
-     * Public StateFlow that emits the list of trails filtered by the search query,
-     * filtered for favourites if requested, and sorted according to the selected
-     * sort key and direction.
-     */
-    val filteredTrails: StateFlow<List<Trail>> =
-        combine(
-            sharedViewModel.allTrails,
-            searchQuery,
-            onlyFavourites,
-            sortKey,
-            sortIsAscending
-        ) { trails, query, onlyFav, sortKey, ascending ->
-            FilterState(
-                allTrails = trails,
-                query = query,
-                onlyFavourites = onlyFav,
-                sortKey = sortKey,
-                isAscending = ascending
-            )
-        }
-            .combine(_trailSource) { filterState, source ->
-                val trails = filterState.allTrails
-                val query = filterState.query
-                val onlyFav = filterState.onlyFavourites
-                val sKey = filterState.sortKey
-                val ascending = filterState.isAscending
-                var result: List<Trail> = trails
-
-                try {
-                    result = when (source) {
-                        TrailSource.LIPAS -> result.filterIsInstance<LipasTrail>()
-                        TrailSource.LOCAL -> result.filterIsInstance<LocalTrail>()
-                        TrailSource.ALL -> throw Exception("Trail type not supported: TrailSource.ALL")
-                    }
-
-                    val q = query.trim().lowercase()
-                    if (q.isNotEmpty()) {
-                        result = result.filter { trail ->
-                            val name = trail.name?.lowercase() ?: ""
-                            val owner = trail.owner?.lowercase() ?: ""
-                            name.contains(q) || owner.contains(q)
-                        }
-                    }
-
-                    if (onlyFav) {
-                        result = result.filter { it.favourite == true }
-                    }
-
-                    val comparator = when (sKey) {
-                        SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
-                        SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                        SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                    }
-
-                    result =
-                        if (ascending) result.sortedWith(comparator) else result.sortedWith(
-                            comparator.reversed()
-                        )
-
-                    result
-                } catch (e: Exception) {
-                    Log.e(LOG_TAG, "Error filtering trails.", e)
-                    emptyList()
-                }
-            }.stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList()
-            )
 
     fun saveTrail(trail: Trail) {
         viewModelScope.launch(Dispatchers.IO) {

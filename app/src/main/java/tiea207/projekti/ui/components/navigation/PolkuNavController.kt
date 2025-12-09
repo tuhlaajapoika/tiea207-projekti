@@ -50,14 +50,14 @@ fun PolkuNavHost(
 
     // Check if RecordViewModel is ready and initialise SharedViewModel.
     val isRecordViewModelReady by recordViewModel.isReady.collectAsStateWithLifecycle()
-    var isSharedDataLoaded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isRecordViewModelReady, isSharedDataLoaded) {
-        if (isRecordViewModelReady && !isSharedDataLoaded) {
-            sharedViewModel.loadData() // Initialise SharedViewModel flows.
-            isSharedDataLoaded = true // Ignore linter, mark as loaded to prevent re-triggering.
-        }
-    }
+//    var isSharedDataLoaded by remember { mutableStateOf(false) }
+//
+//    LaunchedEffect(isRecordViewModelReady, isSharedDataLoaded) {
+//        if (isRecordViewModelReady && !isSharedDataLoaded) {
+//            sharedViewModel.loadData() // Initialise SharedViewModel flows.
+//            isSharedDataLoaded = true // Ignore linter, mark as loaded to prevent re-triggering.
+//        }
+//    }
 
     NavHost(
         modifier = modifier,

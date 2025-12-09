@@ -47,14 +47,14 @@ fun FilterBox(
                     )
                 }
             }
-            Column {
-                Text(
-                    "Etäisyys (km)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                DistanceSlider()
-            }
+//            Column {
+//                Text(
+//                    "Etäisyys (km)",
+//                    style = MaterialTheme.typography.bodyMedium,
+//                    color = MaterialTheme.colorScheme.onSurface
+//                )
+//                DistanceSlider()
+//            }
         }
     }
 }

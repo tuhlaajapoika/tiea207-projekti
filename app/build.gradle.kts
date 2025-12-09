@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.media3.test.utils)
+    implementation(libs.androidx.paging)
 
     implementation(libs.google.android.material)
 

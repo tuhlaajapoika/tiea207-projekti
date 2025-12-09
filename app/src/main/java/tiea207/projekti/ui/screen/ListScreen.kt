@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import tiea207.projekti.services.trails.Trail
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
 import tiea207.projekti.ui.viewmodel.SharedViewModel
@@ -31,18 +34,19 @@ internal fun ListScreen(
     navigateToRecordScreen: () -> Unit,
     viewModel: TrailsListViewModel
 ) {
+    val filteredTrails: LazyPagingItems<Trail> = viewModel.filteredTrails.collectAsLazyPagingItems()
+    val cities by sharedViewModel.cities.collectAsStateWithLifecycle()
 
-    // Collect trails in a @Composable context (can't collect inside LazyColumn scope)
-    val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle(initialValue = emptyList())
+    val cityCodeToNameMap = remember(cities) {
+        cities.associate { it.code to (it.name) }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
     ) {
-        SearchBox(
-            viewModel = viewModel,
-        )
+        SearchBox(viewModel = viewModel)
 
         HorizontalDivider(modifier = Modifier.padding(5.dp), 2.dp)
 
@@ -50,17 +54,28 @@ internal fun ListScreen(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
-            items(filteredTrails, { trail -> trail.id }) { trail ->
-                TrailItem(
-                    trail = trail,
-                    onSelectTrail = { selected ->
-                        sharedViewModel.selectTrail(selected)
-                        navigateToRecordScreen()
-                    },
-                    addToFavourites = viewModel::setFavourite,
-                    onSaveTrail = viewModel::saveTrail,
-                    onDeleteTrail = viewModel::deleteTrail
-                )
+            items(
+                count = filteredTrails.itemCount,
+                // Providing a key is crucial for performance and stability
+                key = { index -> filteredTrails.peek(index)?.id ?: index }
+            ) { index ->
+                val trail = filteredTrails[index] // Access item by index
+                if (trail != null) {
+                    val cityName = trail.cityCode?.let { cityCode ->
+                        cityCodeToNameMap[cityCode.toInt()] ?: ""
+                    }
+                    TrailItem(
+                        trail = trail,
+                        cityName = cityName,
+                        onSelectTrail = { selected ->
+                            sharedViewModel.selectTrail(selected)
+                            navigateToRecordScreen()
+                        },
+                        addToFavourites = viewModel::setFavourite,
+                        onSaveTrail = viewModel::saveTrail,
+                        onDeleteTrail = viewModel::deleteTrail
+                    )
+                }
             }
         }
     }
