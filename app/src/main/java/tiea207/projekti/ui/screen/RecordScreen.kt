@@ -131,8 +131,11 @@ internal fun RecordScreen(
         snapshotFlow { viewModel.cameraPositionState.position }
             .debounce(500)
             .collect { position ->
-                viewModel.saveCameraPosition(position)
+                viewModel.saveCameraPositionState(position)
             }
+
+        Log.d(LOG_TAG, "LaunchedEffect(Unit): Setting initial location...")
+        viewModel.setInitialLocation()
     }
 
     // React to the trail selection event
@@ -324,16 +327,7 @@ private fun GoogleMapView(
     cities: List<City>,
     selectedTrail: Trail?
 ) {
-    val isMapReady by viewModel.isMapReady.collectAsStateWithLifecycle()
-
     val cameraPositionState = viewModel.cameraPositionState
-//    val cameraPosition by viewModel.cameraPosition.collectAsStateWithLifecycle()
-//    val cameraPositionState = rememberCameraPositionState {
-//        // This initialization block runs only once.
-//        cameraPosition?.let {
-//            this.position = it
-//        }
-//    }
 
     val mapUiSettings by viewModel.mapUiSettings.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_UI_SETTINGS)
     val mapProperties by viewModel.mapProperties.collectAsStateWithLifecycle(initialValue = RecordViewModel.INITIAL_MAP_PROPERTIES)
@@ -387,22 +381,12 @@ private fun GoogleMapView(
 
     LaunchedEffect(cameraPositionState.isMoving) {
         // This block will run whenever the 'isMoving' state changes.
-
         if (!cameraPositionState.isMoving) {
-            Log.d(LOG_TAG, "Camera stopped moving, saving position...") // TODO: Remove after debugging
+            Log.d(LOG_TAG, "Camera stopped moving, saving position...") // TODO: Remove after debugging call spam
             // If the camera has stopped moving, call the ViewModel function with the final, resting position.
             viewModel.onCameraPositionChanged(cameraPositionState.position.target)
         }
     }
-
-//    LaunchedEffect(cameraPosition, isMapReady) {
-//        if (isMapReady && cameraPosition != null) {
-//            // Animate the camera smoothly to the new position from the ViewModel.
-//            if (cameraPositionState.position != cameraPosition && (cameraPositionState.position.target.latitude != 0.0 && cameraPositionState.position.target.longitude != 0.0)) {
-//                cameraPositionState.animate(CameraUpdateFactory.newCameraPosition(cameraPosition!!))
-//            }
-//        }
-//    }
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -420,6 +404,7 @@ private fun GoogleMapView(
     val mapOptionsFactory = remember(backgroundColorArgb) {
         {
             GoogleMapOptions().apply {
+                camera(cameraPositionState.position) // Fixes animations when navigating from another screen
                 //backgroundColor(backgroundColorArgb)
                 mapColorScheme(MapColorScheme.FOLLOW_SYSTEM)
                 //mapId(cloudMapId)

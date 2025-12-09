@@ -83,7 +83,7 @@ fun PolkuNavHost(
                 )
             )
             LocalTrails(
-                navigateToScreen = appState::navigateToTopLevelDestination,
+                navigateToRecordScreen = { navController.navigate(TopLevelDestination.RECORD.route) },
                 sharedViewModel = sharedViewModel, // Still needed for onSelectTrail
                 viewModel = listViewModel
             )
@@ -100,7 +100,7 @@ fun PolkuNavHost(
                 )
             )
             ListScreen(
-                navigateToScreen = appState::navigateToTopLevelDestination,
+                navigateToRecordScreen = { navController.navigate(TopLevelDestination.RECORD.route) },
                 sharedViewModel = sharedViewModel, // Still needed for onSelectTrail
                 viewModel = listViewModel
             )
