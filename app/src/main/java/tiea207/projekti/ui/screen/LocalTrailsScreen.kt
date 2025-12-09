@@ -16,7 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,8 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tiea207.projekti.ui.components.SearchBox
 import tiea207.projekti.ui.components.TrailItem
-import tiea207.projekti.ui.components.navigation.TopLevelDestination
-import tiea207.projekti.ui.components.navigation.TrailSource
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
@@ -36,7 +33,7 @@ import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 internal fun LocalTrails(
     modifier: Modifier = Modifier,
     sharedViewModel: SharedViewModel,
-    navigateToScreen: (TopLevelDestination) -> Unit,
+    navigateToRecordScreen: () -> Unit,
     viewModel: TrailsListViewModel
 ) {
 
@@ -81,7 +78,7 @@ internal fun LocalTrails(
                             trail = trail,
                             onSelectTrail = { selected ->
                                 sharedViewModel.selectTrail(selected)
-                                navigateToScreen(TopLevelDestination.RECORD)
+                                navigateToRecordScreen()
                             },
                             addToFavourites = viewModel::setFavourite,
                             onSaveTrail = {},

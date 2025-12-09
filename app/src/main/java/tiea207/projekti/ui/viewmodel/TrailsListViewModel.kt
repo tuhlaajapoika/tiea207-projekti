@@ -29,7 +29,7 @@ private const val LOG_TAG = "TrailsListViewModel"
  */
 class TrailsListViewModel(
     sharedViewModel: SharedViewModel,
-    private val trailSource: TrailSource,
+    trailSource: TrailSource,
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
@@ -38,7 +38,7 @@ class TrailsListViewModel(
     private val _trailSource = MutableStateFlow(trailSource)
 
     // Used as a workaround for over five combined flows
-    private val _filterState = MutableStateFlow(FilterState())
+    //private val _filterState = MutableStateFlow(FilterState())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
