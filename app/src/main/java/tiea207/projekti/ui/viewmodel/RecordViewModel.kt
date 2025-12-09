@@ -46,8 +46,6 @@ import tiea207.projekti.PermissionState
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
-import tiea207.projekti.services.cities.City
-import tiea207.projekti.services.cities.CityDao
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
@@ -232,7 +230,7 @@ class RecordViewModel(
         }
             .debounce(200)
             .flatMapLatest { (query, isFocused) ->
-                if (!isFocused || query.length < 2 || (_selectedTrailState.value.trail != null && _selectedTrailState.value.isConsumed)) {
+                if (!isFocused || query.length < 2 || (_selectedTrailState.value.trail != null && !_selectedTrailState.value.isConsumed)) {
                     flowOf(emptyList())
                 } else {
                     flow {
@@ -271,8 +269,14 @@ class RecordViewModel(
      */
     fun onSearch(query: String) {
         val currentResults = searchedTrails.value
+
+        // If there's only one result, select it automatically.
         if (currentResults.size == 1) {
-            // If there's only one result, select it automatically.
+            // If ID's match, reset state for re-selection.
+            // Setting `isConsumed = false` here would trigger movement during recomposition (LaunchedEffect).
+            if (_selectedTrailState.value.trail?.id == currentResults.first().id) {
+                resetTrailState()
+            }
             onTrailSelected(currentResults.first())
         } else {
             _isSearchFocused.value = false
@@ -292,7 +296,7 @@ class RecordViewModel(
         _searchQuery.value = query
         // If the user clears the query, we should also clear the selection
         if (query.isBlank()) {
-            resetTrailSelection()
+            resetTrailState()
         } else {
             // When user starts typing, allow a new selection
             _selectedTrailState.update { it.copy(isConsumed = true) }
@@ -444,7 +448,7 @@ class RecordViewModel(
     /**
      * Resets trail selection state.
      */
-    fun resetTrailSelection() {
+    fun resetTrailState() {
         _selectedTrailState.value = SelectedTrailState()
     }
 
@@ -720,12 +724,7 @@ class RecordViewModel(
         cameraAnimationJob = viewModelScope.launch {
             try {
                 // Set the button to pressed state
-                //_locationButtonState.update { it.copy(isPressed = true) }
                 _locationButtonState.update { it.copy(isPressed = true, isFollowing = true) }
-
-                // Reset the state so we can move back to the same (selected) trail's location
-                //_hasMovedTrailSelection.value = false
-                _selectedTrailState.update { it.copy(isConsumed = false) }
 
                 val location: Location? = locationClient.lastLocation.await()
 
