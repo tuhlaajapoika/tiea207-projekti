@@ -384,14 +384,8 @@ class RecordViewModel(
                 _locationButtonState.update { it.copy(isCenteredOnUser = false) }
             } catch (e: CancellationException) {
                 Log.d(LOG_TAG, "onTrailSelected animation was cancelled.", e)
-                // Prepare state for camera movement (re-selection)
-//                _trailIsSelected.value = false
-//                _hasMovedTrailSelection.value = false
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Error in onTrailSelected animation.", e)
-                // Prepare state for camera movement on error
-//                _trailIsSelected.value = false
-//                _hasMovedTrailSelection.value = false
             }
         }
     }
@@ -472,9 +466,9 @@ class RecordViewModel(
         val bearing = savedStateHandle.get<Float>(KEY_CAMERA_BEARING)
         val tilt = savedStateHandle.get<Float>(KEY_CAMERA_TILT)
 
-        if (lat != null && lng != null && zoom != null && bearing != null && tilt != null) {
+        if (lat != null && lng != null && zoom != null) {
             Log.d(LOG_TAG, "Restoring camera position from SavedStateHandle.")
-            val position = CameraPosition(LatLng(lat, lng), zoom, tilt, bearing)
+            val position = CameraPosition(LatLng(lat, lng), zoom, tilt ?: 0f, bearing ?: 0f)
             CameraPositionState(position = position)
         } else {
             Log.d(LOG_TAG, "No saved camera position found. Initializing new state.")
@@ -563,7 +557,7 @@ class RecordViewModel(
             return
         }
 
-        Log.d(LOG_TAG, "setInitialLocation() processing...") // TODO: Remove after debugging
+        Log.d(LOG_TAG, "setInitialLocation() processing continued...") // TODO: Remove after debugging
 
         // Start from Jyväskylä and adjust from there...
         val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä
@@ -572,10 +566,10 @@ class RecordViewModel(
 //      _cameraPosition.value = CameraPosition.fromLatLngZoom(defaultLatLng, DEFAULT_ZOOM_LEVEL)
 
         viewModelScope.launch {
+            _isMapReady.first { it } // Wait until the map composable confirms it is ready.
 
             val userLocation: Location? = try {
                 withTimeout(7000) { // 7s timeout
-                    _isMapReady.first { it } // Wait until the map is loaded
                     Log.d(LOG_TAG, "Map is ready. Attempting to get fresh location...")
                     //_currentLocation.first { it != null }
                     locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
@@ -583,7 +577,7 @@ class RecordViewModel(
             } catch (_: TimeoutCancellationException) {
                 Log.w(
                     LOG_TAG,
-                    "Timed out getting fresh location. Falling back to last known location."
+                    "Timed out getting fresh location. Using last known location as a fallback."
                 )
                 locationClient.lastLocation.await()
             } catch (e: SecurityException) {

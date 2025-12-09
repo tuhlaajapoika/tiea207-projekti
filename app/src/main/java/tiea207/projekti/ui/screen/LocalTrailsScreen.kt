@@ -42,11 +42,6 @@ internal fun LocalTrails(
 
     val filteredTrails by viewModel.filteredTrails.collectAsStateWithLifecycle()
 
-    // Set Local trails as source data for this screen
-    LaunchedEffect(Unit) {
-        viewModel.trailSource.value = TrailSource.LOCAL
-    }
-
     // TODO: Do we need nested Column elements?
     Column(
         modifier = modifier

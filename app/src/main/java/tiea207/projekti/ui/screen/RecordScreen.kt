@@ -92,7 +92,7 @@ internal fun RecordScreen(
     // Initial camera movement
     val isCameraInitDone by viewModel.cameraInitLocationDone.collectAsStateWithLifecycle()
 
-    // TODO: Siirrä SharedViewModeliin, jos on tarve estää haut, reittisiirtymät tms.
+    // TODO: Siirrä SharedViewModeliin, jos on tarve estää haut, reittisiirtymät tms. tallennuksen aikana
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
 
     // Search and trail selection
@@ -165,6 +165,7 @@ internal fun RecordScreen(
 
     // Move camera to the initial position once.
     LaunchedEffect(isCameraInitDone) {
+        Log.d(LOG_TAG, "isCameraInitDone: $isCameraInitDone, setting initial location...")
         viewModel.setInitialLocation()
     }
 

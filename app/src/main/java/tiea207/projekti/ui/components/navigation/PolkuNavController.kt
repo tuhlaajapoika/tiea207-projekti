@@ -55,7 +55,7 @@ fun PolkuNavHost(
     LaunchedEffect(isRecordViewModelReady, isSharedDataLoaded) {
         if (isRecordViewModelReady && !isSharedDataLoaded) {
             sharedViewModel.loadData() // Initialise SharedViewModel flows.
-            isSharedDataLoaded = true // (Ignore linter) Mark as loaded to prevent re-triggering.
+            isSharedDataLoaded = true // Ignore linter, mark as loaded to prevent re-triggering.
         }
     }
 
@@ -75,9 +75,12 @@ fun PolkuNavHost(
         // Route for the LOCAL_TRAILS screen
         composable(TopLevelDestination.LOCAL_TRAILS.route) {
             // Create a TrailsListViewModel scoped ONLY to this destination.
-            //val localTrailsViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
             val listViewModel: TrailsListViewModel = viewModel(
-                factory = TrailsListViewModelFactory(sharedViewModel, (LocalContext.current.applicationContext as MainApplication).container)
+                factory = TrailsListViewModelFactory(
+                    container = (LocalContext.current.applicationContext as MainApplication).container,
+                    sharedViewModel = sharedViewModel,
+                    trailSource = TrailSource.LOCAL
+                )
             )
             LocalTrails(
                 navigateToScreen = appState::navigateToTopLevelDestination,
@@ -89,9 +92,12 @@ fun PolkuNavHost(
         // Route for the TRAIL_LIST (LIPAS) screen
         composable(TopLevelDestination.TRAIL_LIST.route) {
             // Create another, SEPARATE TrailsListViewModel scoped ONLY to this destination.
-            //val listViewModel: TrailsListViewModel = viewModel(factory = ViewModelFactory)
             val listViewModel: TrailsListViewModel = viewModel(
-                factory = TrailsListViewModelFactory(sharedViewModel, (LocalContext.current.applicationContext as MainApplication).container)
+                factory = TrailsListViewModelFactory(
+                    container = (LocalContext.current.applicationContext as MainApplication).container,
+                    sharedViewModel = sharedViewModel,
+                    trailSource = TrailSource.LIPAS
+                )
             )
             ListScreen(
                 navigateToScreen = appState::navigateToTopLevelDestination,
@@ -102,17 +108,24 @@ fun PolkuNavHost(
     }
 }
 
-// Helper factory for TrailsListViewModel that takes SharedViewModel as a dependency.
-// Otherwise SharedViewModel would need to be created in AppContainer, making it live through the entire app lifecycle.
+/**
+ * Helper factory for class for creating instances of [TrailsListViewModel] that takes SharedViewModel as a dependency.
+ * Otherwise SharedViewModel would need to be created in AppContainer, making it live through the entire app lifecycle.
+ * @param container container used for database access
+ * @param sharedViewModel shared ViewModel for the app
+ * @param trailSource trail source type to process within the ViewModel
+ */
 private class TrailsListViewModelFactory(
+    private val container: AppContainer,
     private val sharedViewModel: SharedViewModel,
-    private val container: AppContainer
+    private val trailSource: TrailSource
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
             return TrailsListViewModel(
                 sharedViewModel = sharedViewModel,
+                trailSource = trailSource,
                 lipasTrailDao = container.lipasTrailDao,
                 localTrailDao = container.localTrailDao
             ) as T

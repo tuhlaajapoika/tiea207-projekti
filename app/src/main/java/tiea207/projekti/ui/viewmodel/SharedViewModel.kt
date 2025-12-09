@@ -35,13 +35,7 @@ class SharedViewModel(
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
-//    private val _selectedTrail = MutableStateFlow<Trail?>(null)
-//    val selectedTrail = _selectedTrail.asStateFlow()
-//
-//    private val _hasMovedTrailSelection = MutableStateFlow(false)
-//    val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
-
-    // allTrails and cities are initialised manually after the UI is ready.
+    // allTrails and cities are initialised during startup.
     private val _allTrails = MutableStateFlow<List<Trail>>(emptyList())
     val allTrails: StateFlow<List<Trail>> = _allTrails.asStateFlow()
 
