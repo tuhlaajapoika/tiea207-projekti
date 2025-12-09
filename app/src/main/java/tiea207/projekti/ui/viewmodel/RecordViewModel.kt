@@ -81,7 +81,7 @@ class RecordViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val locationClient: FusedLocationProviderClient,
     val permissionManager: PermissionManager,
-    cityDao: CityDao,
+    //cityDao: CityDao, // TODO: Remove, moved to SharedViewModel
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao,
 ) : ViewModel() {
@@ -97,11 +97,12 @@ class RecordViewModel(
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
 
-    val cities: StateFlow<List<City>> = cityDao.getAll().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    // TODO: Remove, moved to SharedViewModel
+//    val cities: StateFlow<List<City>> = cityDao.getAll().stateIn(
+//        scope = viewModelScope,
+//        started = SharingStarted.WhileSubscribed(5000),
+//        initialValue = emptyList()
+//    )
 
     private val _locationButtonState = MutableStateFlow(LocationButtonState())
     val locationButtonState: StateFlow<LocationButtonState> = _locationButtonState.asStateFlow()
@@ -308,6 +309,14 @@ class RecordViewModel(
             Log.d(LOG_TAG, "onTrailSelected called and camera has already moved to trail.")
             return
         }
+
+        // User has selected a trail, skip the initial camera movement.
+        if (!_cameraInitLocationDone.value) {
+            Log.d(LOG_TAG, "onTrailSelected called, skip the initial camera movement.")
+            _cameraInitLocationDone.value = true
+        }
+
+        Log.d(LOG_TAG, "cameraPosition.value: ${cameraPosition.value}; cameraPositionState.position: ${cameraPositionState.position}") // TODO: Remove after debugging
         _selectedTrail.value = trail
         // Also update the query to show the selected trail's name
         _searchQuery.value = trail.name ?: ""
@@ -531,6 +540,8 @@ class RecordViewModel(
         if (_cameraInitLocationDone.value) {
             return
         }
+
+        Log.d(LOG_TAG, "setInitialLocation() called") // TODO: Remove after debugging
 
         // Start from Jyväskylä and adjust from there...
         val defaultLatLng = LatLng(62.24, 25.75) // Jyväskylä

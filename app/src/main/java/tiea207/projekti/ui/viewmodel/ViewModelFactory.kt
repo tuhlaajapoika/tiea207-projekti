@@ -22,25 +22,31 @@ object ViewModelFactory : ViewModelProvider.Factory {
         // Get the SavedStateHandle from the CreationExtras
         val savedStateHandle = extras.createSavedStateHandle()
 
-        // When RecordViewModel is requested...
-        if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
+        if (modelClass.isAssignableFrom(SharedViewModel::class.java)) {
+            return SharedViewModel(
+                cityDao = container.cityDao,
+                lipasTrailDao = container.lipasTrailDao,
+                localTrailDao = container.localTrailDao
+            ) as T
+        } else if (modelClass.isAssignableFrom(RecordViewModel::class.java)) {
             return RecordViewModel(
                 application = application,
                 savedStateHandle = savedStateHandle,
                 locationClient = container.locationClient,
                 permissionManager = container.permissionManager,
-                cityDao = container.cityDao,
-                lipasTrailDao = container.lipasTrailDao,
-                localTrailDao = container.localTrailDao
-            ) as T
-        } else if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return TrailsListViewModel(
-                cityDao = container.cityDao,
+                //cityDao = container.cityDao, // TODO: Remove, moved to SharedViewModel
                 lipasTrailDao = container.lipasTrailDao,
                 localTrailDao = container.localTrailDao
             ) as T
         }
+//        else if (modelClass.isAssignableFrom(TrailsListViewModel::class.java)) {
+//            @Suppress("UNCHECKED_CAST")
+//            return TrailsListViewModel(
+//                //cityDao = container.cityDao, // TODO: Remove, moved to SharedViewModel
+//                lipasTrailDao = container.lipasTrailDao,
+//                localTrailDao = container.localTrailDao
+//            ) as T
+//        }
 
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

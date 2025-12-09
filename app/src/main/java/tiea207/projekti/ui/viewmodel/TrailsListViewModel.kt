@@ -23,13 +23,16 @@ import tiea207.projekti.ui.components.navigation.TrailSource
 import tiea207.projekti.ui.state.FilterState
 import tiea207.projekti.utils.SortKeys
 
+private const val LOG_TAG = "TrailsListViewModel"
+
 /**
  * A ViewModel that handles the state of ListScreen.
  *
  * @param lipasTrailDao database interface
  */
 class TrailsListViewModel(
-    cityDao: CityDao,
+    private val sharedViewModel: SharedViewModel,
+    //cityDao: CityDao, // TODO: Remove, moved to SharedViewModel
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
@@ -37,10 +40,11 @@ class TrailsListViewModel(
     // Source which Trail type to process.
     val trailSource = MutableStateFlow(TrailSource.ALL)
 
-    // This is now the "source of truth" flow from the database
-    private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
-    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
-    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
+    // TODO: Remove, moved to SharedViewModel
+//    // This is now the "source of truth" flow from the database
+//    private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
+//    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
+//    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
     // Used as a workaround for over five combined flows
     private val _filterState = MutableStateFlow(FilterState())
@@ -55,34 +59,35 @@ class TrailsListViewModel(
     // private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
     // val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
 
-    val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow
-        .stateIn( // Used for expensive operations
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    val allTrails: StateFlow<List<Trail>> =
-        combine(databaseLipasTrailsFlow, databaseLocalTrailsFlow) { lipasTrails, localTrails ->
-            // The `+` operator works perfectly here because both LipasTrail and LocalTrail
-            // implement the `Trail` interface. The result is a single `List<Trail>`.
-            lipasTrails + localTrails
-        }.stateIn( // Used for expensive operations
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    val cities: StateFlow<List<City>> = databaseCitiesFlow
-        .stateIn( // Used for expensive operations
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    // TODO: Remove this section, moved to SharedViewModel
+//    val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow
+//        .stateIn( // Used for expensive operations
+//            scope = viewModelScope,
+//            started = SharingStarted.WhileSubscribed(5000),
+//            initialValue = emptyList()
+//        )
+//
+//    val allTrails: StateFlow<List<Trail>> =
+//        combine(databaseLipasTrailsFlow, databaseLocalTrailsFlow) { lipasTrails, localTrails ->
+//            // The `+` operator works perfectly here because both LipasTrail and LocalTrail
+//            // implement the `Trail` interface. The result is a single `List<Trail>`.
+//            lipasTrails + localTrails
+//        }.stateIn( // Used for expensive operations
+//            scope = viewModelScope,
+//            started = SharingStarted.WhileSubscribed(5000),
+//            initialValue = emptyList()
+//        )
+//
+//    val cities: StateFlow<List<City>> = databaseCitiesFlow
+//        .stateIn( // Used for expensive operations
+//            scope = viewModelScope,
+//            started = SharingStarted.WhileSubscribed(5000),
+//            initialValue = emptyList()
+//        )
 
     init {
-        Log.d("TrailsListViewModel", "ViewModel initialized.")
-        //Log.d("TrailsListViewModel", "SOURCE: ${trailSource.value}") // init has ALL as source, change is done via UI
+        Log.d(LOG_TAG, "ViewModel initialized.")
+        //Log.d(LOG_TAG, "SOURCE: ${trailSource.value}") // init has ALL as source, change is done via UI
     }
 
     /**
@@ -103,7 +108,7 @@ class TrailsListViewModel(
                 // Directly call the DAO method to update the database.
                 //lipasTrailDao.updateFavourite(id, isFavourite)
             } catch (e: Exception) {
-                Log.e("TrailsListViewModel", "Error updating favourite status in database.", e)
+                Log.e(LOG_TAG, "Error updating favourite status in database.", e)
                 // If this fails, the UI will simply not update.
             }
         }
@@ -129,7 +134,7 @@ class TrailsListViewModel(
 //            try {
 //                addLipasTrailToFavourites(id, favourite)
 //            } catch (e: Exception) {
-//                Log.w("TrailsListViewModel", "Error updating favourite in database.", e)
+//                Log.w(LOG_TAG, "Error updating favourite in database.", e)
 //                // revert optimistic change on failure
 //                _lipasTrails.update { list ->
 //                    list.map { (if (it.id == id) it.copy(favourite = previous) else it) }
@@ -154,7 +159,7 @@ class TrailsListViewModel(
      */
     val filteredTrails: StateFlow<List<Trail>> =
         combine(
-            allTrails,
+            sharedViewModel.allTrails,
             searchQuery,
             onlyFavourites,
             sortKey,
@@ -219,19 +224,13 @@ class TrailsListViewModel(
                     is LocalTrail -> localTrailDao.upsertAll(listOf(trail))
                     is LipasTrail -> {
                         // lipasTrailDao.update(trail)
-                        Log.w(
-                            "TrailsListViewModel",
-                            "Cannot edit LipasTrail from local DB via UI: ${trail.id}"
-                        )
+                        Log.w(LOG_TAG, "Cannot edit LipasTrail from local DB via UI: ${trail.id}")
                     }
 
-                    else -> Log.w(
-                        "TrailsListViewModel",
-                        "Attempted to save unknown Trail subtype: ${trail::class}"
-                    )
+                    else -> Log.w(LOG_TAG, "Attempted to save unknown Trail subtype: ${trail::class}")
                 }
             } catch (e: Exception) {
-                Log.e("TrailsListViewModel", "Error saving trail", e)
+                Log.e(LOG_TAG, "Error saving trail", e)
             }
         }
     }
@@ -241,18 +240,12 @@ class TrailsListViewModel(
             try {
                 when (trail) {
                     is LocalTrail -> localTrailDao.delete(trail)
-                    is LipasTrail -> Log.w(
-                        "TrailsListViewModel",
-                        "Cannot delete LipasTrail from local DB via UI: ${trail.id}"
-                    )
+                    is LipasTrail -> Log.w(LOG_TAG, "Cannot delete LipasTrail from local DB via UI: ${trail.id}")
 
-                    else -> Log.w(
-                        "TrailsListViewModel",
-                        "Attempted to delete unknown Trail subtype: ${trail::class}"
-                    )
+                    else -> Log.w(LOG_TAG, "Attempted to delete unknown Trail subtype: ${trail::class}")
                 }
             } catch (e: Exception) {
-                Log.e("TrailsListViewModel", "Error deleting trail", e)
+                Log.e(LOG_TAG, "Error deleting trail", e)
             }
         }
     }
