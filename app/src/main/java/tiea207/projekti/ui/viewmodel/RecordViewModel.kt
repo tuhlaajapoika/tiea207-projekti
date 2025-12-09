@@ -135,16 +135,14 @@ class RecordViewModel(
                 }
             }
 
-            // Perform initial "work"
+            // Perform initial check for location.
             try {
-                withTimeout(666) { // delay
-                    if (permissionState.value.hasLocationPermission) {
-                        Log.d(
-                            LOG_TAG,
-                            "INIT: Location permission granted. Attempting to get location..."
-                        )
-                        locationClient.lastLocation.await()
-                    }
+                if (permissionState.value.hasLocationPermission) {
+                    Log.d(
+                        LOG_TAG,
+                        "INIT: Location permission granted. Attempting to get location..."
+                    )
+                    locationClient.lastLocation.await()
                 }
             } catch (_: TimeoutCancellationException) {
                 // If no location arrives within the timeout, just continue.

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Add this splash screen theme -->
+    <!-- Theme.App.Starting theme is used only while the app is launching.-->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <!-- The background of the splash screen -->
-        <item name="windowSplashScreenBackground">#1C1B1F</item> <!-- Example dark color -->
+        <!-- Example light color -->
+        <item name="windowSplashScreenBackground">#FFFBFE</item>
         <!-- The icon shown on the splash screen -->
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
         <!-- The theme to use after the splash screen is dismissed -->

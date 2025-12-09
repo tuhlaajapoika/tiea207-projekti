@@ -23,7 +23,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Projekti"
+            android:theme="@style/Theme.App.Starting"
             android:launchMode="singleTop"> <!-- Prevent from launching multiple instances of this activity -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
