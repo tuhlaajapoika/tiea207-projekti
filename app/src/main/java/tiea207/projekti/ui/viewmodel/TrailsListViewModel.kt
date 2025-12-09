@@ -31,20 +31,13 @@ private const val LOG_TAG = "TrailsListViewModel"
  * @param lipasTrailDao database interface
  */
 class TrailsListViewModel(
-    private val sharedViewModel: SharedViewModel,
-    //cityDao: CityDao, // TODO: Remove, moved to SharedViewModel
+    sharedViewModel: SharedViewModel,
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
     // Source which Trail type to process.
     val trailSource = MutableStateFlow(TrailSource.ALL)
-
-    // TODO: Remove, moved to SharedViewModel
-//    // This is now the "source of truth" flow from the database
-//    private val databaseLipasTrailsFlow: Flow<List<LipasTrail>> = lipasTrailDao.getAll()
-//    private val databaseLocalTrailsFlow: Flow<List<LocalTrail>> = localTrailDao.getAll()
-//    private val databaseCitiesFlow: Flow<List<City>> = cityDao.getAll()
 
     // Used as a workaround for over five combined flows
     private val _filterState = MutableStateFlow(FilterState())
@@ -54,36 +47,6 @@ class TrailsListViewModel(
     val onlyFavourites = MutableStateFlow(false)
     val sortKey = MutableStateFlow(SortKeys.NAME)
     val sortIsAscending = MutableStateFlow(true)
-
-    // Expose Lipas trails as a StateFlow so UI can collect and display names
-    // private val _lipasTrails = MutableStateFlow<List<LipasTrail>>(emptyList())
-    // val lipasTrails: StateFlow<List<LipasTrail>> = _lipasTrails.asStateFlow()
-
-    // TODO: Remove this section, moved to SharedViewModel
-//    val lipasTrails: StateFlow<List<LipasTrail>> = databaseLipasTrailsFlow
-//        .stateIn( // Used for expensive operations
-//            scope = viewModelScope,
-//            started = SharingStarted.WhileSubscribed(5000),
-//            initialValue = emptyList()
-//        )
-//
-//    val allTrails: StateFlow<List<Trail>> =
-//        combine(databaseLipasTrailsFlow, databaseLocalTrailsFlow) { lipasTrails, localTrails ->
-//            // The `+` operator works perfectly here because both LipasTrail and LocalTrail
-//            // implement the `Trail` interface. The result is a single `List<Trail>`.
-//            lipasTrails + localTrails
-//        }.stateIn( // Used for expensive operations
-//            scope = viewModelScope,
-//            started = SharingStarted.WhileSubscribed(5000),
-//            initialValue = emptyList()
-//        )
-//
-//    val cities: StateFlow<List<City>> = databaseCitiesFlow
-//        .stateIn( // Used for expensive operations
-//            scope = viewModelScope,
-//            started = SharingStarted.WhileSubscribed(5000),
-//            initialValue = emptyList()
-//        )
 
     init {
         Log.d(LOG_TAG, "ViewModel initialized.")

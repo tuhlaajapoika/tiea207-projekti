@@ -81,7 +81,6 @@ class RecordViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val locationClient: FusedLocationProviderClient,
     val permissionManager: PermissionManager,
-    //cityDao: CityDao, // TODO: Remove, moved to SharedViewModel
     private val lipasTrailDao: LipasTrailDao,
     private val localTrailDao: LocalTrailDao,
 ) : ViewModel() {
@@ -96,13 +95,6 @@ class RecordViewModel(
 
     // Expose the PermissionState object directly from the manager.
     val permissionState: StateFlow<PermissionState> = permissionManager.permissionState
-
-    // TODO: Remove, moved to SharedViewModel
-//    val cities: StateFlow<List<City>> = cityDao.getAll().stateIn(
-//        scope = viewModelScope,
-//        started = SharingStarted.WhileSubscribed(5000),
-//        initialValue = emptyList()
-//    )
 
     private val _locationButtonState = MutableStateFlow(LocationButtonState())
     val locationButtonState: StateFlow<LocationButtonState> = _locationButtonState.asStateFlow()

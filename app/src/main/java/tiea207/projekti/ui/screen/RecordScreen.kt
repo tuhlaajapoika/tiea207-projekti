@@ -91,10 +91,12 @@ internal fun RecordScreen(
 
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
 
-    val cities by sharedViewModel.cities.collectAsStateWithLifecycle() // TODO: siirrä SharedViewModeliin?
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val filteredTrails by viewModel.searchedTrails.collectAsStateWithLifecycle()
     val selectedTrail by viewModel.selectedTrail.collectAsStateWithLifecycle()
+
+    // SharedViewModel's StateFlows
+    val cities by sharedViewModel.cities.collectAsStateWithLifecycle()
     val sharedSelectedTrail by sharedViewModel.selectedTrail.collectAsStateWithLifecycle()
 
     // Padding related
@@ -490,7 +492,6 @@ private fun GoogleMapView(
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
             Marker(
-                //TODO: Katso tarviiko erroria hoitaa
                 state = MarkerState(
                     LatLng(
                         marker.coordinates.latitude,

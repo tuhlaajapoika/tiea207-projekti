@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.cities.CityDao
@@ -20,9 +22,9 @@ private const val LOG_TAG = "SharedViewModel"
  * A ViewModel that can be used to share data between multiple destinations in the app.
  */
 class SharedViewModel(
-    cityDao: CityDao,
-    lipasTrailDao: LipasTrailDao,
-    localTrailDao: LocalTrailDao
+    private val cityDao: CityDao,
+    private val lipasTrailDao: LipasTrailDao,
+    private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
     private val _selectedTrail = MutableStateFlow<Trail?>(null)
@@ -31,21 +33,29 @@ class SharedViewModel(
     private val _hasMovedTrailSelection = MutableStateFlow(false)
     val hasMovedTrailSelection: StateFlow<Boolean> = _hasMovedTrailSelection.asStateFlow()
 
-    val allTrails: StateFlow<List<Trail>> =
+    // allTrails and cities are initialised manually after the UI is ready.
+    private val _allTrails = MutableStateFlow<List<Trail>>(emptyList())
+    val allTrails: StateFlow<List<Trail>> = _allTrails.asStateFlow()
+
+    private val _cities = MutableStateFlow<List<City>>(emptyList())
+    val cities: StateFlow<List<City>> = _cities.asStateFlow()
+
+    /**
+     * Loads all trails and cities from the database.
+     */
+    fun loadData() {
+        // Collect all trails
         combine(lipasTrailDao.getAll(), localTrailDao.getAll()) { lipasTrails, localTrails ->
             lipasTrails + localTrails
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+        }.onEach { combinedTrails ->
+            _allTrails.value = combinedTrails
+        }.launchIn(viewModelScope)
 
-    val cities: StateFlow<List<City>> = cityDao.getAll()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+        // Collect all cities
+        cityDao.getAll().onEach { cityList ->
+            _cities.value = cityList
+        }.launchIn(viewModelScope)
+    }
 
     /**
      * Sets the selected trail.

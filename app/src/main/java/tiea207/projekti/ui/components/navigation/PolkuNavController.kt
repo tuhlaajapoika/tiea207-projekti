@@ -1,11 +1,16 @@
 package tiea207.projekti.ui.components.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,6 +47,17 @@ fun PolkuNavHost(
     // Create the shared ViewModel, scoped to the entire NavHost graph.
     // Shares state between all screens in this graph.
     val sharedViewModel: SharedViewModel = viewModel(factory = ViewModelFactory)
+
+    // Check if RecordViewModel is ready and initialise SharedViewModel.
+    val isRecordViewModelReady by recordViewModel.isReady.collectAsStateWithLifecycle()
+    var isSharedDataLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRecordViewModelReady, isSharedDataLoaded) {
+        if (isRecordViewModelReady && !isSharedDataLoaded) {
+            sharedViewModel.loadData() // Initialise SharedViewModel flows.
+            isSharedDataLoaded = true // (Ignore linter) Mark as loaded to prevent re-triggering.
+        }
+    }
 
     NavHost(
         modifier = modifier,
