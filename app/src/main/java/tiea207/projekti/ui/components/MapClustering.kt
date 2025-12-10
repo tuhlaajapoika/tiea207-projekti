@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.google.maps.android.clustering.Cluster
 import com.google.maps.android.clustering.ClusterManager
 import com.google.maps.android.clustering.view.DefaultClusterRenderer
 import com.google.maps.android.compose.MapEffect
@@ -26,6 +27,7 @@ import tiea207.projekti.services.MyClusterItem
 @Composable
 fun MapClustering(
     items: List<MyClusterItem>,
+    onClusterClick: (Cluster<MyClusterItem>) -> Boolean,
     onClusterItemClick: (MyClusterItem) -> Boolean
 ) {
     val context = LocalContext.current
@@ -44,6 +46,10 @@ fun MapClustering(
 
         manager.setOnClusterItemClickListener { item ->
             onClusterItemClick(item)
+        }
+
+        manager.setOnClusterClickListener { cluster ->
+            onClusterClick(cluster)
         }
     }
 

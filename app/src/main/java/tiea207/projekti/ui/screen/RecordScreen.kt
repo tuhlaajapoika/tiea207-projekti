@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.tooling.data.position
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -528,6 +529,12 @@ private fun GoogleMapView(
 
         MapClustering(
             items = clusterItems,
+            onClusterClick = {
+                cameraPositionState.move(
+                    update = CameraUpdateFactory.zoomIn()
+                )
+                false
+            },
             onClusterItemClick = { clusterItem ->
                 sharedViewModel.selectTrail(clusterItem.trail)
                 // Return true to indicate we've handled the click and prevent the default camera move.
