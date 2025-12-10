@@ -81,7 +81,7 @@ class RecordViewModel(
     private val locationClient: FusedLocationProviderClient,
     val permissionManager: PermissionManager,
     private val lipasTrailDao: LipasTrailDao,
-    private val localTrailDao: LocalTrailDao,
+    private val localTrailDao: LocalTrailDao
 ) : ViewModel() {
 
     // If this ViewModel is ready

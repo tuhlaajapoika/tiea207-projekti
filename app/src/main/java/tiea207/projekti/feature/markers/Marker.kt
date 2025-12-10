@@ -28,7 +28,7 @@ class Marker(
          */
         @JvmStatic
         fun createMarker(
-            name: String = "Nimetön",
+            name: String = "Ei nimeä",
             description: String = "",
             latitude: Double,
             longitude: Double,

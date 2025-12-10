@@ -18,7 +18,7 @@ enum class TopLevelDestination(
     val icon: ImageVector,
     val contentDescription: String
 ) {
-    LOCAL_TRAILS("local_trails", "Your routes", Icons.AutoMirrored.Filled.DirectionsWalk, "Your routes"),
-    RECORD("record", "Record", Icons.Default.FiberManualRecord, "Record"),
-    TRAIL_LIST("trail_list", "List", Icons.AutoMirrored.Filled.List, "Trail list")
+    LOCAL_TRAILS("local_trails", "Omat reitit", Icons.AutoMirrored.Filled.DirectionsWalk, "Omat reitit"),
+    RECORD("record", "Luo reitti", Icons.Default.FiberManualRecord, "Luo reitti"),
+    TRAIL_LIST("trail_list", "Valmiit reitit", Icons.AutoMirrored.Filled.List, "Valmiit reitit")
 }

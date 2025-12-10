@@ -97,6 +97,7 @@ fun MarkerControl(
     val allMarkers = recordingState.markers
     val routePoints = recordingState.routePoints
     val totalDistance = recordingState.totalDistance
+    //val allRoutes by viewModel.allRoutes.collectAsStateWithLifecycle(initialValue = emptyList())
 
 //    var messageTest by remember { mutableStateOf("No location yet") } // TODO: POISTA
 //    val allRoutes by viewModel.allRoutes.collectAsStateWithLifecycle(initialValue = emptyList()) // TODO: POISTA
@@ -262,7 +263,7 @@ fun MarkerControl(
                         )
                     }
                     if (allMarkers.isEmpty()) {
-                        Text("Ei merkkejä")
+                        Text("Ei merkkejä lisätty")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
