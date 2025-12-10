@@ -3,7 +3,6 @@ package tiea207.projekti.ui.viewmodel
 import android.app.Application
 import android.location.Location
 import android.util.Log
-import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,7 +22,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +35,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -49,7 +46,6 @@ import tiea207.projekti.PermissionState
 import tiea207.projekti.feature.markers.Coordinates
 import tiea207.projekti.feature.markers.Marker
 import tiea207.projekti.feature.markers.Route
-import tiea207.projekti.services.MyClusterItem
 import tiea207.projekti.services.lipas.Geometry
 import tiea207.projekti.services.location.LocationRepository
 import tiea207.projekti.services.location.LocationUpdateService
