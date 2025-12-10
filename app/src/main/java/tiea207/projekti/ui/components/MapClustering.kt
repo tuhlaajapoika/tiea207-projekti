@@ -21,6 +21,7 @@ import tiea207.projekti.services.MyClusterItem
  * Uses MapsComposeExperimentalApi function [MapEffect]
  *
  * @param items The list of items to cluster.
+ * @param onClusterClick Callback to handle cluster clicks.
  * @param onClusterItemClick Callback to handle cluster item clicks.
  */
 @OptIn(MapsComposeExperimentalApi::class)
