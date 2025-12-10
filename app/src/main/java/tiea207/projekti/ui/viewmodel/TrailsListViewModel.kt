@@ -1,6 +1,7 @@
 package tiea207.projekti.ui.viewmodel
 
 import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +64,8 @@ class TrailsListViewModel(
                 when (_trailSource.value) {
                     TrailSource.LIPAS -> lipasTrailDao.updateFavourite(id, isFavourite)
                     TrailSource.LOCAL -> localTrailDao.updateFavourite(id, isFavourite)
-                    TrailSource.ALL -> { /* Do nothing, use all trails */ }
+                    TrailSource.ALL -> { /* Do nothing, use all trails */
+                    }
                 }
                 // Directly call the DAO method to update the database.
                 //lipasTrailDao.updateFavourite(id, isFavourite)
@@ -188,8 +190,7 @@ class TrailsListViewModel(
                 when (trail) {
                     is LocalTrail -> localTrailDao.upsertAll(listOf(trail))
                     is LipasTrail -> {
-                        // lipasTrailDao.update(trail)
-                        Log.w(LOG_TAG, "Cannot edit LipasTrail from local DB via UI: ${trail.id}")
+                        lipasTrailDao.update(trail)
                     }
 
                     else -> throw Exception("Trail type not supported: ${trail::class}")
