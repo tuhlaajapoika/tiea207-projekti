@@ -41,7 +41,7 @@ fun TrailItem(
     var isFavourite by remember { mutableStateOf(trail.favourite ?: false) }
     var showEditDialog by remember { mutableStateOf(false) }
 
-    SwipeableItemWithActions(trail, onEdit = { _: Trail -> showEditDialog = true }) {
+    SwipeableItemWithActions(trail, onEdit = { showEditDialog = true }) {
         Card(
             modifier = Modifier
                 .padding(8.dp)
@@ -53,7 +53,11 @@ fun TrailItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Left column takes remaining space so the name can wrap
-                Column(modifier = Modifier.weight(1f).padding(12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(12.dp)
+                ) {
                     Text(
                         text = trail.name ?: "Nimetön reitti",
                         style = MaterialTheme.typography.titleMedium,
@@ -64,7 +68,7 @@ fun TrailItem(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(text = "Osoite: ${trail.location?.address ?: "Ei tiedossa"}")
                         Text(text = "Pituus: ${trail.properties?.routeLength ?: "-"} km")
-                        Row() {
+                        Row {
                             IconButton(
                                 onClick = {
                                     addToFavourites(trail.id, !isFavourite)

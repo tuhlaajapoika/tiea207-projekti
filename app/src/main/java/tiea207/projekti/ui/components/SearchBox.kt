@@ -23,8 +23,6 @@ fun SearchBox(
     ) {
         SearchBarCompose(
             query = query,
-            cities = emptyList(),
-            filteredResults = emptyList(),
             onQueryChanged = viewModel::onSearchQueryChanged,
             onTrailSelected = {},
             placeholder = "Hae reittiä...",
