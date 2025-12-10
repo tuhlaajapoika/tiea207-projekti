@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.DragIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -141,7 +145,17 @@ fun SwipeUpMenu(
                     .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "AIKA: $formattedTime")
+                Icon(
+                    //imageVector = Icons.Default.DragHandle, //TÄMÄ
+                    imageVector = Icons.Default.DragIndicator, //TAI TÄMÄ
+                    contentDescription = "Icon to indicate drag",
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
+
+                Text(
+                    text = "AIKA: $formattedTime",
+                    //modifier = Modifier.padding(12.dp)
+                )
             }
         }
     }
