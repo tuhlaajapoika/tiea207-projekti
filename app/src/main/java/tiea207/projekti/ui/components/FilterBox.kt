@@ -24,6 +24,7 @@ fun FilterBox(
     viewModel: TrailsListViewModel,
 ) {
     val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
+    val currentMaxDistance by viewModel.maxDistance.collectAsStateWithLifecycle()
 
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -49,35 +50,41 @@ fun FilterBox(
             }
             Column {
                 Text(
-                    "Etäisyys (km)",
+                    "Etäisyys (alle ${"%.1f".format(currentMaxDistance)} km)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                DistanceSlider()
+                DistanceSlider(
+                    value = currentMaxDistance,
+                    onValueChange = { viewModel.updateDistance(it) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun DistanceSlider() {
-    var sliderPosition by remember { mutableFloatStateOf(5f) }
+fun DistanceSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit
+) {
+    //var sliderPosition by remember { mutableFloatStateOf(5f) }
     Column {
         Slider(
-            value = sliderPosition,
-            onValueChange = { sliderPosition = it },
-            steps = 5,
-            valueRange = 5f..100f,
+            value = value,
+            onValueChange = onValueChange,
+            steps = 19,
+            valueRange = 2f..30f,
             colors = SliderDefaults.colors(
                 activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                 thumbColor = MaterialTheme.colorScheme.primary
             )
         )
-        Text(
-            text = "${"%.1f".format(sliderPosition)} km",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        //Text(
+        //    text = "${"%.1f".format(sliderPosition)} km",
+        //    style = MaterialTheme.typography.bodySmall,
+        //    color = MaterialTheme.colorScheme.onSurfaceVariant
+        //)
     }
 }
