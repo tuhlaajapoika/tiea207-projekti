@@ -435,10 +435,10 @@ fun MarkerControl(
         }
     }
 
-    /*
- * TODO: Voisiko tämän siistiä tai yhdistää markkerien lisäämisen/muokkaamisen kanssa
- * Sillä nyt menee aika paljon samaa molemmissa. Eroavat reknteeltaan mutta silti
- */
+    /**
+     * TODO: Voisiko tämän siistiä tai yhdistää markkerien lisäämisen/muokkaamisen kanssa
+     * Sillä nyt menee aika paljon samaa molemmissa. Eroavat reknteeltaan mutta silti
+     */
     if (addRoutePopUp) {
         Dialog(
             onDismissRequest = {
