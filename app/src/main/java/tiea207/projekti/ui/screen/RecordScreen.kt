@@ -47,15 +47,15 @@ import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapColorScheme
-import com.google.maps.android.clustering.ClusterItem
 import com.google.maps.android.compose.CameraMoveStartedReason
-import com.google.maps.android.compose.clustering.Clustering
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapEffect
 import com.google.maps.android.compose.MapsComposeExperimentalApi
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
+import com.google.maps.android.compose.clustering.Clustering
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -64,6 +64,7 @@ import tiea207.projekti.feature.markers.MarkerControl
 import tiea207.projekti.feature.markers.RecordingControl
 import tiea207.projekti.services.cities.City
 import tiea207.projekti.services.trails.Trail
+import tiea207.projekti.ui.components.MapClustering
 import tiea207.projekti.ui.components.MyLocationButton
 import tiea207.projekti.ui.components.SearchBarCompose
 import tiea207.projekti.ui.components.SwipeMenuHandleHeight
@@ -72,10 +73,6 @@ import tiea207.projekti.ui.state.RecordingState
 import tiea207.projekti.ui.viewmodel.RecordViewModel
 import tiea207.projekti.ui.viewmodel.SharedViewModel
 import kotlin.math.roundToInt
-import tiea207.projekti.ui.viewmodel.ViewModelFactory
-import kotlin.collections.forEach
-import com.google.maps.android.compose.clustering.Clustering
-import tiea207.projekti.services.MyClusterItem
 
 private const val LOG_TAG = "RecordScreen"
 
@@ -228,6 +225,7 @@ internal fun RecordScreen(
         GoogleMapView(
             modifier = Modifier.fillMaxSize(),
             viewModel = viewModel,
+            sharedViewModel = sharedViewModel,
             recordingState = recordingState,
             cities = cities,
             selectedTrail = selectedTrail,
@@ -341,6 +339,7 @@ internal fun RecordScreen(
 private fun GoogleMapView(
     modifier: Modifier = Modifier,
     viewModel: RecordViewModel,
+    sharedViewModel: SharedViewModel,
     recordingState: RecordingState,
     dynamicPadding: PaddingValues,
     focusManager: FocusManager,
@@ -400,6 +399,8 @@ private fun GoogleMapView(
 
     // GoogleMap specific --------------------------------------------------------------------------
 
+    val clusterItems by sharedViewModel.clusterItems.collectAsState()
+
     LaunchedEffect(cameraPositionState.isMoving) {
         // This block will run whenever the 'isMoving' state changes.
         if (cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE) {
@@ -407,7 +408,6 @@ private fun GoogleMapView(
             viewModel.onUserGesture()
         }
     }
-    val lipasTrails by viewModel.allTrails.collectAsStateWithLifecycle()
 
     /*
      * Custom Cloud Map Styles - https://console.cloud.google.com/google/maps-apis/studio/styles
@@ -433,8 +433,6 @@ private fun GoogleMapView(
         }
     }
 
-    val trailMarkers by viewModel.trailMarkers.collectAsState()
-
     GoogleMap(
         modifier = modifier.background(themeBackground),
         cameraPositionState = cameraPositionState,
@@ -457,6 +455,7 @@ private fun GoogleMapView(
             bottom = dynamicPadding.calculateBottomPadding()
         )
     ) {
+
         // Only for the selected trail marker for now.
         val selectedMarkerState = remember { MarkerState() }
 
@@ -508,23 +507,33 @@ private fun GoogleMapView(
         }
 
 
-        listOf(trailMarkers).forEach { markers ->
-            Clustering(
-                items = markers,
+        // Worked fine but runs on main thread which resulted in tens and sometimes hundreds of skipped frames.
+//        listOf(clusterItems).forEach { markers ->
+//            Clustering(
+//                items = markers,
+//
+//                onClusterItemClick = { item ->
+//                    viewModel.onTrailSelected(item.trail)
+//                    false
+//                },
+//
+//                onClusterClick = { _ ->
+//                    cameraPositionState.move(
+//                        update = CameraUpdateFactory.zoomIn()
+//                    )
+//                    false
+//                }
+//            )
+//        }
 
-                onClusterItemClick = { item ->
-                    viewModel.onTrailSelected(item.itemtrail)
-                    false
-                },
-
-                onClusterClick = { cluster ->
-                    cameraPositionState.move(
-                        update = CameraUpdateFactory.zoomIn()
-                    )
-                    false
-                }
-            )
-        }
+        MapClustering(
+            items = clusterItems,
+            onClusterItemClick = { clusterItem ->
+                sharedViewModel.selectTrail(clusterItem.trail)
+                // Return true to indicate we've handled the click and prevent the default camera move.
+                true
+            }
+        )
 
         // NAUHOITUKSEN AIKAISET PIIRROKSET: ================================
         allMarkers.forEach { marker ->
