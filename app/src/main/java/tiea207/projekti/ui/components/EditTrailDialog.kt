@@ -54,17 +54,17 @@ fun EditTrailDialog(
     var showAddMarkerDialog by remember { mutableStateOf(false) }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
 
-    // Temporary states for marker form
+    // Temporary states for marker form. Use string fields for lat/lng and parse on save.
     var markerName by remember { mutableStateOf("") }
     var markerDesc by remember { mutableStateOf("") }
-    var markerLat by remember { mutableStateOf(0.0) }
-    var markerLng by remember { mutableStateOf(0.0) }
+    var markerLatStr by remember { mutableStateOf("0.0") }
+    var markerLngStr by remember { mutableStateOf("0.0") }
 
     fun openAddDialog() {
         markerName = ""
         markerDesc = ""
-        markerLat = 0.0
-        markerLng = 0.0
+        markerLatStr = "0.0"
+        markerLngStr = "0.0"
         editingIndex = null
         showAddMarkerDialog = true
     }
@@ -73,8 +73,8 @@ fun EditTrailDialog(
         val m = markerList[index]
         markerName = m.name
         markerDesc = m.description
-        markerLat = m.lat
-        markerLng = m.lng
+        markerLatStr = m.lat.toString()
+        markerLngStr = m.lng.toString()
         editingIndex = index
         showAddMarkerDialog = true
     }
@@ -113,7 +113,6 @@ fun EditTrailDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        // Quick action buttons placed below text field
                         Button(
                             onClick = {
                                 val newFav = !isFavState.value
@@ -139,24 +138,31 @@ fun EditTrailDialog(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        // MARKERS header and Add button
                         Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                             Text(text = "Merkinnät:", modifier = Modifier.weight(1f))
                             Button(onClick = { openAddDialog() }) { Text(text = "Lisää merkki") }
                         }
 
-                        // List markers
                         if (markerList.isEmpty()) {
                             Text(text = "Ei merkintöjä", modifier = Modifier.padding(top = 8.dp))
                         } else {
                             for ((index, m) in markerList.withIndex()) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                    Text(text = "${m.name} (${m.lat}, ${m.lng})", modifier = Modifier.weight(1f))
+                                    Text(
+                                        text = "${m.name} (${m.lat}, ${m.lng})",
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     IconButton(onClick = { openEditDialog(index) }) {
-                                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Muokkaa")
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "Muokkaa"
+                                        )
                                     }
                                     IconButton(onClick = { markerList.removeAt(index) }) {
-                                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Poista")
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Poista"
+                                        )
                                     }
                                 }
                             }
@@ -186,6 +192,19 @@ fun EditTrailDialog(
                         label = { Text("Kuvaus") },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                     )
+                    OutlinedTextField(
+                        value = markerLatStr,
+                        onValueChange = { markerLatStr = it },
+                        label = { Text("Lat") },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = markerLngStr,
+                        onValueChange = { markerLngStr = it },
+                        label = { Text("Lon") },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    )
                 }
             },
             confirmButton = {
@@ -196,11 +215,14 @@ fun EditTrailDialog(
                             System.currentTimeMillis()
                         } else markerList[editingIndex!!].id
 
+                        val lat = markerLatStr.toDoubleOrNull() ?: 0.0
+                        val lng = markerLngStr.toDoubleOrNull() ?: 0.0
+
                         val newMarker = LipasMarker(
                             name = nameTrim,
                             description = markerDesc,
-                            lat = markerLat,
-                            lng = markerLng,
+                            lat = lat,
+                            lng = lng,
                             id = id
                         )
 
