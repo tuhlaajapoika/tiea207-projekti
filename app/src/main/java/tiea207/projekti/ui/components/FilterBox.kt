@@ -2,19 +2,17 @@ package tiea207.projekti.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
@@ -26,7 +24,7 @@ fun FilterBox(
     val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
     val currentRange by viewModel.distanceRange.collectAsStateWithLifecycle()
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
