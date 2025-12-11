@@ -18,5 +18,5 @@ data class FilterState(
     val onlyFavourites: Boolean = false,
     val sortKey: SortKeys = SortKeys.NAME,
     val isAscending: Boolean = true,
-    val maxDistance: Float = 30f
+    val distanceRange: ClosedFloatingPointRange<Float> = 0f..50f
 )

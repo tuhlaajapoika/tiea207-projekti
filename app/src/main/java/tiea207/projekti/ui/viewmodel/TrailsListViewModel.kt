@@ -111,10 +111,9 @@ class TrailsListViewModel(
         _searchQuery.value = query
     }
 
-    val maxDistance = MutableStateFlow(30f)
-
-    fun updateDistance(newDistance: Float) {
-        maxDistance.value = newDistance
+    val distanceRange = MutableStateFlow(0f..50f)
+    fun updateDistanceRange(newRange: ClosedFloatingPointRange<Float>) {
+        distanceRange.value = newRange
     }
 
     fun updateSort(option: SortKeys, isAscending: Boolean) {
@@ -141,11 +140,11 @@ class TrailsListViewModel(
                 onlyFavourites = onlyFav,
                 sortKey = sortKey,
                 isAscending = ascending,
-                maxDistance = 30f
+                distanceRange = 0f..50f
             )
         }
-            .combine(maxDistance) { state, distLimit ->
-                state.copy(maxDistance = distLimit)
+            .combine(distanceRange) { state, distRange ->
+                state.copy(distanceRange = distRange)
             }
             .combine(_trailSource) { filterState, source ->
                 val trails = filterState.allTrails
@@ -153,7 +152,7 @@ class TrailsListViewModel(
                 val onlyFav = filterState.onlyFavourites
                 val sKey = filterState.sortKey
                 val ascending = filterState.isAscending
-                val distLimit = filterState.maxDistance
+                val distRange = filterState.distanceRange
 
                 var result: List<Trail> = trails
 
@@ -165,8 +164,8 @@ class TrailsListViewModel(
                     }
 
                     result = result.filter { trail ->
-                        val length = trail.properties?.routeLength ?: 0.0
-                        length <= distLimit
+                        val length = trail.properties?.routeLength?.toFloat() ?: 0f
+                        length in distRange
                     }
 
                     val q = query.trim().lowercase()

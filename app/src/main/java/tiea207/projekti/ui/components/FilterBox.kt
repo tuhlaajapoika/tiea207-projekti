@@ -24,7 +24,7 @@ fun FilterBox(
     viewModel: TrailsListViewModel,
 ) {
     val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
-    val currentMaxDistance by viewModel.maxDistance.collectAsStateWithLifecycle()
+    val currentRange by viewModel.distanceRange.collectAsStateWithLifecycle()
 
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -50,13 +50,13 @@ fun FilterBox(
             }
             Column {
                 Text(
-                    "Etäisyys (alle ${"%.1f".format(currentMaxDistance)} km)",
+                    "Etäisyys ${"%.1f".format(currentRange.start)} - ${"%.1f".format(currentRange.endInclusive)} km",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                DistanceSlider(
-                    value = currentMaxDistance,
-                    onValueChange = { viewModel.updateDistance(it) }
+                DistanceRangeSlider(
+                    range = currentRange,
+                    onValueChange = { viewModel.updateDistanceRange(it) }
                 )
             }
         }
@@ -64,27 +64,21 @@ fun FilterBox(
 }
 
 @Composable
-fun DistanceSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit
+fun DistanceRangeSlider(
+    range: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit
 ) {
-    //var sliderPosition by remember { mutableFloatStateOf(5f) }
     Column {
-        Slider(
-            value = value,
+        androidx.compose.material3.RangeSlider(
+            value = range,
             onValueChange = onValueChange,
-            steps = 19,
-            valueRange = 2f..30f,
+            valueRange = 0f..50f,
+            steps = 30,
             colors = SliderDefaults.colors(
                 activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                 thumbColor = MaterialTheme.colorScheme.primary
             )
         )
-        //Text(
-        //    text = "${"%.1f".format(sliderPosition)} km",
-        //    style = MaterialTheme.typography.bodySmall,
-        //    color = MaterialTheme.colorScheme.onSurfaceVariant
-        //)
     }
 }
