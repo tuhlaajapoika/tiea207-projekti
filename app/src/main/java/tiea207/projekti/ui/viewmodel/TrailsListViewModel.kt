@@ -184,7 +184,7 @@ class TrailsListViewModel(
                     val comparator = when (sKey) {
                         SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
                         SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                        SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                        //SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
                     }
 
                     result =

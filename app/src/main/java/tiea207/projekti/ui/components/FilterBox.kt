@@ -48,7 +48,7 @@ fun FilterBox(
             }
             Column {
                 Text(
-                    "Etäisyys ${"%.1f".format(currentRange.start)} - ${"%.1f".format(currentRange.endInclusive)} km",
+                    "Pituus ${"%.1f".format(currentRange.start)} - ${"%.1f".format(currentRange.endInclusive)} km",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )

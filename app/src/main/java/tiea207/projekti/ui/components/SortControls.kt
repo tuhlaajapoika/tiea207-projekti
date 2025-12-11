@@ -65,7 +65,7 @@ fun SortControls(
                             text = when (selectedSortBy) {
                                 SortKeys.NAME -> "Nimi"
                                 SortKeys.LENGTH -> "Pituus"
-                                SortKeys.DISTANCE -> "Etäisyys"
+                                //SortKeys.DISTANCE -> "Etäisyys"
                             }
                         )
                         Icon(
@@ -95,14 +95,14 @@ fun SortControls(
                             }
                         )
 
-                        DropdownMenuItem(
-                            text = { Text("Etäisyys") },
-                            onClick = {
-                                selectedSortBy = SortKeys.DISTANCE
-                                dropdownExpanded = false
-                                onSortChanged(selectedSortBy, ascending)
-                            }
-                        )
+//                        DropdownMenuItem(
+//                            text = { Text("Etäisyys") },
+//                            onClick = {
+//                                selectedSortBy = SortKeys.DISTANCE
+//                                dropdownExpanded = false
+//                                onSortChanged(selectedSortBy, ascending)
+//                            }
+//                        )
                     }
                 }
 
