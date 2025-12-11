@@ -113,6 +113,16 @@ class TrailsListViewModel(
         _searchQuery.value = query
     }
 
+    val distanceRange = MutableStateFlow(0f..50f)
+    fun updateDistanceRange(newRange: ClosedFloatingPointRange<Float>) {
+        distanceRange.value = newRange
+    }
+
+    fun updateSort(option: SortKeys, isAscending: Boolean) {
+        sortKey.value = option
+        sortIsAscending.value = isAscending
+    }
+
     /**
      * Public StateFlow that emits the list of trails filtered by the search query,
      * filtered for favourites if requested, and sorted according to the selected
@@ -131,15 +141,21 @@ class TrailsListViewModel(
                 query = query,
                 onlyFavourites = onlyFav,
                 sortKey = sortKey,
-                isAscending = ascending
+                isAscending = ascending,
+                distanceRange = 0f..50f
             )
         }
+            .combine(distanceRange) { state, distRange ->
+                state.copy(distanceRange = distRange)
+            }
             .combine(_trailSource) { filterState, source ->
                 val trails = filterState.allTrails
                 val query = filterState.query
                 val onlyFav = filterState.onlyFavourites
                 val sKey = filterState.sortKey
                 val ascending = filterState.isAscending
+                val distRange = filterState.distanceRange
+
                 var result: List<Trail> = trails
 
                 try {
@@ -147,6 +163,11 @@ class TrailsListViewModel(
                         TrailSource.LIPAS -> result.filterIsInstance<LipasTrail>()
                         TrailSource.LOCAL -> result.filterIsInstance<LocalTrail>()
                         TrailSource.ALL -> throw Exception("Trail type not supported: TrailSource.ALL")
+                    }
+
+                    result = result.filter { trail ->
+                        val length = trail.properties?.routeLength?.toFloat() ?: 0f
+                        length in distRange
                     }
 
                     val q = query.trim().lowercase()
@@ -165,7 +186,7 @@ class TrailsListViewModel(
                     val comparator = when (sKey) {
                         SortKeys.NAME -> compareBy<Trail> { it.name?.lowercase() ?: "" }
                         SortKeys.LENGTH -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
-                        SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
+                        //SortKeys.DISTANCE -> compareBy<Trail> { it.properties?.routeLength ?: 0.0 }
                     }
 
                     result =

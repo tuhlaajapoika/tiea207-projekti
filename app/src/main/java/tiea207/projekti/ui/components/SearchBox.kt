@@ -41,8 +41,7 @@ fun SearchBox(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         onSortChanged = { sortBy, ascending ->
             // Update the view model's sort parameters so filtered results update automatically
-            viewModel.sortKey.value = sortBy
-            viewModel.sortIsAscending.value = ascending
+            viewModel.updateSort(sortBy, ascending)
         }
     )
 }

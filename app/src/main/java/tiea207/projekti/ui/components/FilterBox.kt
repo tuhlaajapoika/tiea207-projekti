@@ -2,19 +2,17 @@ package tiea207.projekti.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tiea207.projekti.ui.viewmodel.TrailsListViewModel
 
@@ -24,8 +22,9 @@ fun FilterBox(
     viewModel: TrailsListViewModel,
 ) {
     val showOnlyFavourites by viewModel.onlyFavourites.collectAsStateWithLifecycle()
+    val currentRange by viewModel.distanceRange.collectAsStateWithLifecycle()
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -49,35 +48,35 @@ fun FilterBox(
             }
             Column {
                 Text(
-                    "Etäisyys (km)",
+                    "Pituus ${"%.1f".format(currentRange.start)} - ${"%.1f".format(currentRange.endInclusive)} km",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                DistanceSlider()
+                DistanceRangeSlider(
+                    range = currentRange,
+                    onValueChange = { viewModel.updateDistanceRange(it) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun DistanceSlider() {
-    var sliderPosition by remember { mutableFloatStateOf(5f) }
+fun DistanceRangeSlider(
+    range: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit
+) {
     Column {
-        Slider(
-            value = sliderPosition,
-            onValueChange = { sliderPosition = it },
-            steps = 5,
-            valueRange = 5f..100f,
+        androidx.compose.material3.RangeSlider(
+            value = range,
+            onValueChange = onValueChange,
+            valueRange = 0f..50f,
+            steps = 30,
             colors = SliderDefaults.colors(
                 activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                 thumbColor = MaterialTheme.colorScheme.primary
             )
-        )
-        Text(
-            text = "${"%.1f".format(sliderPosition)} km",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

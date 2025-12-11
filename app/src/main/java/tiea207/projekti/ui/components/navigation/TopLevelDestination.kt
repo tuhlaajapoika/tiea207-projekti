@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -18,7 +19,12 @@ enum class TopLevelDestination(
     val icon: ImageVector,
     val contentDescription: String
 ) {
-    LOCAL_TRAILS("local_trails", "Omat reitit", Icons.AutoMirrored.Filled.DirectionsWalk, "Omat reitit"),
-    RECORD("record", "Luo reitti", Icons.Default.FiberManualRecord, "Luo reitti"),
+    LOCAL_TRAILS(
+        "local_trails",
+        "Omat reitit",
+        Icons.AutoMirrored.Filled.DirectionsWalk,
+        "Omat reitit"
+    ),
+    RECORD("record", "Kartta", Icons.Outlined.Map, "Kartta"),
     TRAIL_LIST("trail_list", "Valmiit reitit", Icons.AutoMirrored.Filled.List, "Valmiit reitit")
 }
