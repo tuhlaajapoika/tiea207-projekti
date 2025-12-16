@@ -396,8 +396,8 @@ private fun GoogleMapView(
 
     val clusterItems by sharedViewModel.clusterItems.collectAsState()
 
-    LaunchedEffect(cameraPositionState.isMoving) {
-        // This block will run whenever the 'isMoving' state changes.
+    // Detect user gesture and trigger action.
+    LaunchedEffect(cameraPositionState.cameraMoveStartedReason) {
         if (cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE) {
             // Tell the ViewModel that the user has manually moved the map.
             viewModel.onUserGesture()
