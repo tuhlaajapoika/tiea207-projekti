@@ -15,6 +15,8 @@ Anna, Jasper, Jenna ja Perttu
 <b>Käytetyt teknologiat:</b><br>
 Kotlin, Jetpack Compose, SQLite
 
+<br>
+
 Jyväskylän Yliopisto, TIEA207 projektityö, 11.09.2025-14.01.2026
 
 ## Kuvankaappaukset
