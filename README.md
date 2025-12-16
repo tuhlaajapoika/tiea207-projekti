@@ -1,7 +1,3 @@
-<p align="center">
-<img width="192" height="192" alt="Logo" src=".github/assets/1.svg?sanitize=true"/>
-</p>
-
 <h1>Polut for Android</h1>
 
 <b>Luo. Löydä.<br>Lähde liikkeelle.</b>
@@ -29,9 +25,9 @@ Jyväskylän Yliopisto, TIEA207 projektityö, 11.09.2025-14.01.2026
 
 ## Avoin data
 
-- [LIPAS tietokanta, avoin data](https://lipas.fi/etusivu)
-- [Tilastokeskus, kunnat (2025)](https://stat.fi/fi/luokitukset/kunta/kunta_1_20250101)
-
----
-
-LICENSE
+- [Jyväskylän yliopisto Lipas-tietokanta, 16.12.2025](https://lipas.fi)
+    - [Avoin data](https://www.jyu.fi/fi/liikunta/yhteistyo/lipas-liikunnan-paikkatietojarjestelma/avoimet-rajapinnat-ja-ladattavat-lipas-aineistot) 
+    - [CC Nimeä 4.0 Kansainvälinen -lisenssi](https://creativecommons.org/licenses/by/4.0/)
+- [Tilastokeskus kunnat 2025, 16.12.2025](https://stat.fi/fi/luokitukset/kunta/kunta_1_20250101)
+    - [Avoin data](https://stat.fi/tup/avoin-data/index.html)
+    - [CC Nimeä 4.0 Kansainvälinen -lisenssi](https://creativecommons.org/licenses/by/4.0/)
