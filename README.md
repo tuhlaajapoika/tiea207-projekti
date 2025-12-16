@@ -1,13 +1,37 @@
-# Polut for Android
+<p align="center">
+<img width="256" height="256" alt="Logo" src=".github/assets/1.svg?sanitize=true"/>
+</p>
 
-TIEA207 course project, 11.09.2025-14.01.2026
+<h1>Polut for Android</h1>
 
-## Posteri 
-![Projektin posteri](.github/assets/Polut.pdf)
+<b>Luo. Löydä.<br>Lähde liikkeelle.</b>
 
-## Linkkejä dokumentaatioon ja oppimisen avuksi
+Kehitimme Android sovelluksen, jonka avulla käyttäjä löytää valmiita
+ulkoilureittejä sekä pystyy luomaan omia täysin uusia reittejä.
 
-## External resources
+<b>Tekijät:</b><br>
+Anna, Jasper, Jenna ja Perttu
 
-- [LIPAS Open Data](https://lipas.fi/etusivu)
-- [Tilastokeskus, municipalities (2025)](https://stat.fi/fi/luokitukset/kunta/kunta_1_20250101)
+<b>Käytetyt teknologiat:</b><br>
+Kotlin, Jetpack Compose, SQLite
+
+Jyväskylän Yliopisto, TIEA207 projektityö, 11.09.2025-14.01.2026
+
+## Kuvankaappaukset
+
+<p align="center">
+<img alt="Screenshots" src=".github/assets/screenshots.jpg"/>
+</p>
+
+## Posteri
+
+[Projektin posteri](.github/assets/Polut.pdf)
+
+## Avoin data
+
+- [LIPAS tietokanta, avoin data](https://lipas.fi/etusivu)
+- [Tilastokeskus, kunnat (2025)](https://stat.fi/fi/luokitukset/kunta/kunta_1_20250101)
+
+---
+
+LICENSE
