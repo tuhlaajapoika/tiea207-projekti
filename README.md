@@ -19,9 +19,7 @@ Jyväskylän Yliopisto, TIEA207 projektityö, 11.09.2025-14.01.2026
 
 ## Kuvankaappaukset
 
-<p align="center">
-<img alt="Screenshots" src=".github/assets/screenshots.jpg"/>
-</p>
+![Kuvankaappaukset](.github/assets/screenshots.jpg)
 
 ## Posteri
 
