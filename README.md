@@ -1,5 +1,5 @@
 <p align="center">
-<img width="256" height="256" alt="Logo" src=".github/assets/1.svg?sanitize=true"/>
+<img width="192" height="192" alt="Logo" src=".github/assets/1.svg?sanitize=true"/>
 </p>
 
 <h1>Polut for Android</h1>
