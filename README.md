@@ -2,6 +2,9 @@
 
 TIEA207 Aineopintojen projektityö, 11.09.2025 - 14.01.2026
 
+## Posteri 
+![Projektin posteri](.github/assets/Polut.pdf)
+
 ## Linkkejä dokumentaatioon ja oppimisen avuksi
 
 ### Kotlin
