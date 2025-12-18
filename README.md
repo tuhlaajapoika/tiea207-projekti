@@ -6,7 +6,7 @@ Kehitimme Android sovelluksen, jonka avulla käyttäjä löytää valmiita
 ulkoilureittejä sekä pystyy luomaan omia täysin uusia reittejä.
 
 <b>Tekijät:</b><br>
-Anna, Jasper, Jenna ja Perttu
+Anna Kärkkäinen, Jasper Lehikoinen, Jenna ja Perttu Nurmi
 
 <b>Käytetyt teknologiat:</b><br>
 Kotlin, Jetpack Compose, SQLite
