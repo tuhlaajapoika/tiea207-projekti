@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.androidx.room)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -38,22 +37,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-// Deprecated way of setting Kotlin target which Android Studio GUI uses by default.
-//    kotlinOptions {
-//        jvmTarget = "11"
-//    }
-
-    kotlin {
-        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-    }
-
     buildFeatures {
+        buildConfig = true
         compose = true
     }
+}
 
-    room {
-        schemaDirectory("$projectDir/schemas")
-    }
+// Not needed with built-in Kotlin (AGP 9.0+) which defaults to android.compileOptions.targetCompatibility
+//kotlin {
+//    compilerOptions {
+//        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+//    }
+//}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 secrets {
@@ -89,7 +87,7 @@ dependencies {
     implementation(libs.google.android.material)
 
     implementation(libs.google.maps.compose)
-    implementation("com.google.maps.android:maps-compose-utils:6.1.0")
+    implementation(libs.google.maps.compose.utils)
     implementation(libs.play.services.location)
 
     implementation(libs.kotlinx.coroutines.play.services)
