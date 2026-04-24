@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "tiea207.projekti"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "tiea207.projekti"
